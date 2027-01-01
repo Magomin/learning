@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Q-learning et SARSA · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Reinforcement Learning</p>
+<h1>Q-learning et SARSA</h1>
+<p class="lede">Ce que tu gagnes : faire à la main une mise à jour de Q-learning et une de SARSA, et dire lequel des deux choisir quand l'agent continue d'explorer.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le <i>temporal difference</i> corrige après chaque pas : <b>Q ← Q + α × (cible − Q)</b>. L'écart « cible − Q » est l'erreur TD.</li>
+<li>Q-learning : cible = r + γ × la <b>meilleure</b> valeur de l'état suivant. SARSA : cible = r + γ × la valeur de l'action <b>réellement faite</b> ensuite. Si l'épisode s'arrête, la cible est r seul.</li>
+<li>Q-learning (<i>off-policy</i>) apprend le meilleur chemin même en explorant ; SARSA (<i>on-policy</i>) apprend le chemin le plus sûr pour un agent qui explore. Près d'un danger, avec de l'exploration en service, SARSA.</li>
+<li>Le max retient l'estimation la plus chanceuse : Q-learning surestime. Double Q-learning corrige avec deux tables.</li>
+<li>Le dépôt nomme aussi Expected SARSA (la moyenne des valeurs des actions suivantes au lieu d'une seule tirée) et le TD à n pas (attendre n récompenses avant de s'appuyer sur la table).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/09-reinforcement-learning/04-q-learning-sarsa">AI Engineering from Scratch, « Temporal Difference — Q-Learning &amp; SARSA »</a> (phase 09, leçon 04). Les deux règles, α = 0,1, ε = 0,1, le contraste de la falaise et le biais du max en viennent ; le monde 3 × 4, γ = 0,9, les valeurs de la table et les quatre estimations bruitées sont inventés ici, et les chemins, les courbes et les chutes viennent d'une simulation faite ici (1 000 entraînements de 500 épisodes).</p>
+<p class="cite">Source à lire : <a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton et Barto, <i>Reinforcement Learning: An Introduction</i> (2018), chapitre 6, « Temporal-Difference Learning »</a> : TD(0), SARSA, Q-learning, Expected SARSA.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Q(s, a) = 2. L'agent reçoit r = 1 et arrive dans un état dont les trois actions valent 4, 6 et 0. γ = 0,5, α = 0,1. Que vaut Q(s, a) après une mise à jour de Q-learning ?</p>
+<button type="button">2,1</button>
+<button type="button" data-right>2,2</button>
+<button type="button">4</button>
+<p class="why">Cible : 1 + 0,5 × 6 = 4 (le max, pas le 4 de la première action). Erreur TD : 4 − 2 = 2. Nouvelle valeur : 2 + 0,1 × 2 = 2,2. On avance d'un dixième vers la cible, on ne saute pas dessus.</p>
+</div>
+<div class="quiz">
+<p>Q(s, a) = 10, r = −1, γ = 1, α = 0,5. Dans l'état suivant, deux actions valent 8 et 20 ; l'agent, qui explore, fait celle qui vaut 8. Que vaut Q(s, a) après une mise à jour de SARSA ?</p>
+<button type="button" data-right>8,5</button>
+<button type="button">14,5</button>
+<button type="button">7</button>
+<p class="why">SARSA prend l'action réellement faite : cible = −1 + 1 × 8 = 7, erreur 7 − 10 = −3, nouvelle valeur 10 + 0,5 × (−3) = 8,5. Avec le max (20) on aurait 14,5 : c'est Q-learning.</p>
+</div>
+<div class="quiz">
+<p>Une falaise coûte −100, chaque pas −1, et l'agent joue au hasard une fois sur dix. SARSA apprend à passer loin du bord, Q-learning au ras. Pourquoi SARSA s'écarte-t-il ?</p>
+<button type="button">Il explore beaucoup moins souvent</button>
+<button type="button">Son α est plus petit</button>
+<button type="button" data-right>Sa cible compte les chutes</button>
+<p class="why">La cible de SARSA contient la valeur de l'action réellement faite, pas au hasard compris : les cases du bord héritent des −100. Q-learning ne regarde que la meilleure action suivante, comme si l'agent ne tombait jamais.</p>
+</div>
+<div class="quiz">
+<p>Q(s, a) = 0. L'agent tombe : r = −100 et l'épisode s'arrête. α = 0,1, γ = 0,9. Dans la table, les actions de la case d'arrivée valent encore 5. Nouvelle valeur de Q(s, a) ?</p>
+<button type="button" data-right>−10</button>
+<button type="button">−9,55</button>
+<button type="button">−100</button>
+<p class="why">Quand l'épisode s'arrête il n'y a pas de suite : la cible est r seul, −100. Nouvelle valeur : 0 + 0,1 × (−100 − 0) = −10. Ajouter 0,9 × 5 donnerait −9,55 : une suite qui n'existe pas.</p>
+</div>
+<div class="quiz">
+<p>Q(s, a) = −3, r = −1, γ = 0,9, et la meilleure action de l'état suivant vaut −5. Que vaut l'erreur TD de Q-learning ?</p>
+<button type="button">2,5</button>
+<button type="button" data-right>−2,5</button>
+<button type="button">−5,5</button>
+<p class="why">Cible : −1 + 0,9 × (−5) = −5,5. Erreur TD = cible − ancienne valeur = −5,5 − (−3) = −2,5. Négative : la table voyait ce pas trop beau, Q(s, a) va baisser.</p>
+</div>
+<div class="quiz">
+<p>Une transition : état s, action a, récompense r, état suivant, puis a', l'action que l'agent y fait. À quelle condition Q-learning et SARSA calculent-ils exactement la même mise à jour ?</p>
+<button type="button">Si α vaut exactement un</button>
+<button type="button">Si r vaut exactement zéro</button>
+<button type="button" data-right>Si a' est la meilleure</button>
+<p class="why">Les deux cibles ne diffèrent que par un terme : le max pour Q-learning, la valeur de a' pour SARSA. Si a' est l'action de plus grande valeur, c'est le même nombre. α et r entrent de la même façon dans les deux règles.</p>
+</div>
+<div class="quiz">
+<p>Quatre actions valent toutes 0 en vérité. Après peu d'essais, la table les estime à 0,8, −0,5, 0,3 et −0,6. Avec r = 0 et γ = 1, quelle cible Q-learning calcule-t-il ?</p>
+<button type="button" data-right>0,8</button>
+<button type="button">0</button>
+<button type="button">−0,6</button>
+<p class="why">Cible = 0 + 1 × max = 0,8, alors que la vraie valeur est 0. Le max retient toujours l'estimation la plus chanceuse : Q-learning surestime. Double Q-learning fait choisir l'action par une table et lire sa valeur dans une autre.</p>
+</div>
+<div class="quiz">
+<p>Expected SARSA met dans la cible la moyenne des valeurs des actions suivantes, chacune pesée par sa chance d'être faite. État suivant : une action à 10, faite 9 fois sur 10 ; une à −10, faite 1 fois sur 10. r = 0, γ = 1. Sa cible ?</p>
+<button type="button">10</button>
+<button type="button" data-right>8</button>
+<button type="button">0</button>
+<p class="why">0,9 × 10 + 0,1 × (−10) = 9 − 1 = 8. Q-learning dirait 10 (le max) ; SARSA dirait 10 ou −10 selon le tirage. La moyenne donne la même cible en moyenne que SARSA, sans le hasard du tirage.</p>
+</div>
+<div class="quiz">
+<p>Un agent entraîné par Q-learning a appris à marcher au ras d'une falaise. En service, on lui laisse 10 % d'actions au hasard. À quoi t'attendre ?</p>
+<button type="button">Il s'écarte du bord</button>
+<button type="button">Rien ne change vraiment</button>
+<button type="button" data-right>Il tombe assez souvent</button>
+<p class="why">Ses valeurs supposent qu'il jouera toujours la meilleure action ensuite. Avec des pas au hasard, le chemin du bord redevient dangereux, et rien dans sa table ne le lui dit. Pour un agent qui explore en service, SARSA apprend le chemin prudent.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0179-q-learning-et-sarsa.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
