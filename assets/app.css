@@ -21,20 +21,25 @@ a { color: inherit; }
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 20px; font-size: 16px; font-weight: 500; text-decoration: none; }
 .brand svg { flex: none; }
-.sidebar details { margin-top: 4px; }
-.sidebar summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 6px 8px; border-radius: 8px; font-weight: 500; cursor: pointer; list-style: none; }
+.sidebar a { text-decoration: none; }
+.sidebar .subject, .sidebar summary, .sidebar li a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; }
+.sidebar .subject { justify-content: space-between; min-height: 36px; margin-top: 2px; font-weight: 500; }
+.sidebar .subject:hover, .sidebar summary:hover, .sidebar li a:hover { background: var(--rule); }
+.sidebar [aria-current="page"] { background: var(--active); }
+.sidebar .count { flex: none; color: var(--muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+/* The open subject's tree hangs from one line: chapters, then the lessons of the chapter that is open. */
+.sidebar .tree { margin: 2px 0 10px 15px; padding-left: 6px; border-left: 1px solid var(--border); }
+.sidebar summary { justify-content: space-between; min-height: 32px; font-size: 13px; cursor: pointer; list-style: none; }
 .sidebar summary::-webkit-details-marker { display: none; }
-.sidebar summary:hover { background: var(--rule); }
-.sidebar details[open] > summary { margin-bottom: 2px; }
-.sidebar ul { margin: 0 0 8px; padding: 0; list-style: none; }
-.sidebar .chapter { margin: 10px 8px 2px; font-size: 12px; line-height: 16px; color: var(--muted); }
-.sidebar li a {
-  display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 6px 8px;
-  border-radius: 8px; text-decoration: none;
-}
-.sidebar li a:hover { background: var(--rule); }
-.sidebar li a[aria-current] { background: var(--active); }
-.sidebar .done { flex: none; color: var(--muted); font-size: 12px; }
+.sidebar details[open] > summary { font-weight: 500; }
+.sidebar ul { margin: 0 0 6px; padding: 0; list-style: none; }
+.sidebar li a { align-items: start; min-height: 30px; padding: 5px 8px; font-size: 13px; line-height: 20px; color: var(--muted); }
+.sidebar li a:hover, .sidebar li a[aria-current] { color: var(--text); }
+.sidebar li a span:nth-child(2) { flex: 1; }
+.sidebar .n { flex: none; width: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+.sidebar .tick { margin-top: 3px; width: 14px; height: 14px; }
+.tick { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--control); border-radius: 50%; }
+.tick.on { border-color: var(--text); background: var(--text) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 5.2 4.2 7.4 8 3' fill='none' stroke='%23fff' stroke-width='1.6'/%3E%3C/svg%3E") center / 10px no-repeat; }
 .sidebar .tally { margin-top: auto; padding: 20px 8px 0; font-size: 13px; color: var(--muted); }
 .topbar { display: none; }
 
@@ -78,23 +83,36 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
 .subjects .source { margin: auto 0 0; padding-top: 12px; font-size: 13px; }
 .subjects a.picture:empty { height: 0; margin-bottom: 20px; border: 0; }
 
-/* A subject's page: the whole programme, chapter by chapter. */
-.chapters { margin-top: var(--gap); padding: 4px 20px; }
-.chapters section { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 24px; padding: 14px 0; border-top: 1px solid var(--rule); }
-.chapters section:first-child { border-top: 0; }
-.chapters h2 { margin: 6px 0 0; font-size: 14px; line-height: 20px; }
-.chapters ul { margin: 0; padding: 0; list-style: none; }
-.chapters li a { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto; gap: 16px; padding: 6px 8px; margin: 0 -8px; border-radius: 6px; text-decoration: none; }
-.chapters li a:hover { background: var(--ground); }
-.chapters li b { font-weight: 500; }
-.chapters li span, .chapters li i, .chapters .empty p, .chapters .empty h2 { color: var(--muted); font-style: normal; }
-.chapters .empty p { margin: 6px 0 0; }
-.chapters .empty h2 { font-weight: 400; }
-.planned { margin: 6px 0; color: var(--muted); }
-.planned summary { cursor: pointer; width: fit-content; }
-.planned ul { margin-top: 6px; columns: 2; column-gap: 24px; }
+/* A subject's page: one reading column. Progress, the next lesson, then a block per chapter with its numbered lessons. */
+[data-subject] > * { max-width: 820px; }
+.meter { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meter div { width: 200px; height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--text); }
+.next-up small { display: block; font-size: 13px; line-height: 20px; color: var(--muted); }
+.next-up small + b { display: block; font-size: 17px; }
+.chapters { display: grid; gap: var(--gap); margin-top: 32px; }
+.chapter { padding: 0; }
+.chapter header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 20px 12px; border-bottom: 1px solid var(--rule); }
+.chapter h2 { margin: 0; font-size: 17px; }
+.chapter header span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chapter ol { margin: 0; padding: 6px; list-style: none; }
+.chapter li a { display: grid; grid-template-columns: 16px 20px minmax(0, 1fr); gap: 12px; padding: 10px 14px; border-radius: 6px; text-decoration: none; }
+.chapter li a:hover { background: var(--ground); }
+.chapter .tick { margin-top: 3px; }
+.chapter .n { text-align: right; line-height: 22px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chapter .what { color: var(--muted); }
+.chapter .what b { display: block; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--text); }
+.planned { color: var(--muted); font-size: 13px; }
+.planned summary { cursor: pointer; padding: 10px 0; }
+.planned ul { margin: 0 0 12px; padding: 0; list-style: none; columns: 2; column-gap: 24px; }
 .planned li { padding: 3px 0; break-inside: avoid; }
 .planned a { color: inherit; }
+.chapter > .planned { padding: 0 20px; border-top: 1px solid var(--rule); }
+.later h2 { margin-bottom: 8px; }
+.later .planned + .planned, .later p + p, .later .planned + p, .later p + .planned { border-top: 1px solid var(--rule); }
+.later p { margin: 0; padding: 10px 0; font-size: 14px; color: var(--muted); }
+.later summary { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--text); }
+.later summary span + span { color: var(--muted); font-size: 13px; }
 
 /* Lesson: the scene across the canvas, then what to keep (7 of 12) beside the questions (5 of 12). */
 .after { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); align-items: start; }
@@ -130,7 +148,8 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
   .topbar button { height: 44px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; font-weight: 500; cursor: pointer; }
   .sidebar { display: none; inset: 48px 0 0 0; width: auto; border: 0; z-index: 2; padding: 12px 12px 32px; }
   .sidebar .brand { display: none; }
-  .sidebar li a { min-height: 44px; font-size: 15px; }
+  .sidebar .subject, .sidebar summary, .sidebar li a { min-height: 44px; font-size: 15px; }
+  .sidebar li a { align-items: center; }
   .menu-open .sidebar { display: flex; }
   .menu-open { overflow: hidden; }
   .canvas { margin-left: 0; padding: 24px 16px 56px; }
@@ -138,8 +157,7 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
   .next-up { flex-direction: column; align-items: flex-start; }
   .onward { flex-direction: column; align-items: flex-start; }
   .subjects { grid-template-columns: minmax(0, 1fr); }
-  .chapters section, .chapters li a { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .chapters li a { padding: 8px; }
+  .chapter li a { padding: 10px 8px; }
   .planned ul { columns: 1; }
   .scene .tile { padding: 10px 12px; }
   .scene .tile b { font-size: 18px; line-height: 26px; }

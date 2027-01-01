@@ -14,6 +14,7 @@
     ...lesson, subject, chapter, id: `${subject.id}/${lesson.file}`, href: `${root}${subject.id}/lessons/${lesson.file}.html`,
   }))))
   const of = (subject) => lessons.filter((lesson) => lesson.subject === subject)
+  COURSE.forEach((subject) => of(subject).forEach((lesson, n) => { lesson.n = n + 1 }))
   const page = location.href.split(/[?#]/)[0]
   const here = lessons.find((lesson) => page === lesson.href)
   const home = document.querySelector('[data-home]')
@@ -28,28 +29,30 @@
   const MARK = '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2 20 6.5v9L11 20 2 15.5v-9z" fill="#fff" stroke="#0a0a0a" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 6.5 11 11l9-4.5M11 11v9" fill="none" stroke="#0a0a0a" stroke-width="1.5" stroke-linejoin="round"/><path d="M11 11v9l9-4.5v-9z" fill="#0a0a0a"/></svg>'
   const brand = () => { const a = el('a', { class: 'brand', href: `${root}index.html` }); a.innerHTML = `${MARK}<span>Learning</span>`; return a }
 
+  const tick = (lesson) => (done.has(lesson.id) ? el('span', { class: 'tick on', role: 'img', 'aria-label': 'Terminée' }) : el('span', { class: 'tick' }))
+
+  // The sidebar: the subjects, and under the one being read its chapters; a chapter opens on its lessons.
   const sidebar = el('aside', { class: 'sidebar', id: 'sidebar', 'aria-label': 'Leçons' })
   const drawSidebar = () => {
     const open = new Set([...sidebar.querySelectorAll('details[open]')].map((d) => d.dataset.id))
     sidebar.replaceChildren(brand())
     COURSE.forEach((subject) => {
       const mine = of(subject)
-      const top = el('a', { href: `${root}${subject.id}/index.html` }, 'Tout le programme')
-      if (subjectPage && subject === hereSubject) top.setAttribute('aria-current', 'page')
-      const list = el('ul', {}, el('li', {}, top))
-      subject.chapters.filter((chapter) => chapter.lessons.length).forEach((chapter) => {
-        list.append(el('li', { class: 'chapter' }, chapter.name))
-        mine.filter((lesson) => lesson.chapter === chapter).forEach((lesson) => {
-          const a = el('a', { href: lesson.href }, el('span', {}, lesson.title))
-          if (lesson === here) a.setAttribute('aria-current', 'page')
-          if (done.has(lesson.id)) a.append(el('span', { class: 'done' }, 'Terminée'))
-          list.append(el('li', {}, a))
-        })
-      })
-      const finished = mine.filter((lesson) => done.has(lesson.id)).length
-      const box = el('details', { 'data-id': subject.id }, el('summary', {}, el('span', {}, subject.name), el('span', { class: 'done' }, `${finished}/${mine.length}`)), list)
-      if (subject === hereSubject || open.has(subject.id)) box.open = true
-      sidebar.append(box)
+      const top = el('a', { class: 'subject', href: `${root}${subject.id}/index.html` }, el('span', {}, subject.name), el('span', { class: 'count' }, `${mine.filter((lesson) => done.has(lesson.id)).length}/${mine.length}`))
+      if (subject === hereSubject) top.setAttribute('aria-current', subjectPage ? 'page' : 'true')
+      sidebar.append(top)
+      if (subject !== hereSubject) return
+      sidebar.append(el('div', { class: 'tree' }, ...subject.chapters.filter((chapter) => chapter.lessons.length).map((chapter) => {
+        const own = mine.filter((lesson) => lesson.chapter === chapter)
+        const box = el('details', { 'data-id': chapter.name }, el('summary', {}, el('span', {}, chapter.name), el('span', { class: 'count' }, String(own.length))),
+          el('ul', {}, ...own.map((lesson) => {
+            const a = el('a', { href: lesson.href }, el('span', { class: 'n' }, String(lesson.n)), el('span', {}, lesson.title), tick(lesson))
+            if (lesson === here) a.setAttribute('aria-current', 'page')
+            return el('li', {}, a)
+          })))
+        if (chapter === here?.chapter || open.has(chapter.name)) box.open = true
+        return box
+      })))
     })
     const finished = lessons.filter((lesson) => done.has(lesson.id)).length
     sidebar.append(el('p', { class: 'tally' }, `${finished} sur ${plural(lessons.length, 'leçon')} terminée${finished > 1 ? 's' : ''}`))
@@ -90,24 +93,38 @@
   })))
   drawOnward()
 
-  // A subject's page: every chapter, its lessons, and the chapters that have none yet.
+  // A lesson says where it sits: its subject (a link back to the programme), its chapter, its rank.
+  if (here && document.querySelector('.crumb')) document.querySelector('.crumb').replaceChildren(
+    el('a', { href: `${root}index.html` }, 'Learning'), ' › ', el('a', { href: `${root}${here.subject.id}/index.html` }, here.subject.name),
+    ` › ${here.chapter.name} · Leçon ${here.n} sur ${of(here.subject).length}`)
+
+  // A subject's page: one block per chapter that has lessons, in order; the chapters still to write come last, folded.
   if (subjectPage && hereSubject) {
     const mine = of(hereSubject), finished = mine.filter((lesson) => done.has(lesson.id)).length
     document.title = `${hereSubject.name} · Learning`
     subjectPage.querySelector('h1').textContent = hereSubject.name
-    subjectPage.querySelector('.lede').textContent = `${hereSubject.about} ${plural(mine.length, 'leçon')}, ${finished} terminée${finished > 1 ? 's' : ''}.`
+    const lede = subjectPage.querySelector('.lede')
+    lede.textContent = hereSubject.about
+    lede.after(el('div', { class: 'meter' }, el('div', {}, el('i', { style: `width:${mine.length ? 100 * finished / mine.length : 0}%` })), `${finished} sur ${plural(mine.length, 'leçon')} terminée${finished > 1 ? 's' : ''}`))
     const next = mine.find((lesson) => !done.has(lesson.id))
     const bar = subjectPage.querySelector('.next-up')
-    if (next) bar.append(el('p', {}, el('b', {}, next.title), ` · ${next.chapter.name}. ${next.pitch}`), el('a', { class: 'button', href: next.href }, finished ? 'Continuer' : 'Commencer'))
+    if (next) bar.append(el('p', {}, el('small', {}, `${finished ? 'Continuer' : 'Commencer'} · leçon ${next.n}, ${next.chapter.name}`), el('b', {}, next.title), next.pitch), el('a', { class: 'button', href: next.href }, finished ? 'Continuer' : 'Commencer'))
     else bar.remove()
     // planned: lessons still to write, a title or [title, where to read it meanwhile]
-    subjectPage.querySelector('.chapters').append(...hereSubject.chapters.map((chapter) => el('section', { class: chapter.lessons.length ? '' : 'empty' },
-      el('h2', {}, chapter.name),
-      el('div', {},
-        chapter.lessons.length ? el('ul', {}, ...mine.filter((lesson) => lesson.chapter === chapter).map((lesson) => el('li', {}, el('a', { href: lesson.href }, el('b', {}, lesson.title), el('span', {}, lesson.pitch), el('i', {}, status(lesson)))))) : '',
-        (chapter.planned || []).length ? el('details', chapter.planned.length > 12 ? { class: 'planned' } : { class: 'planned', open: '' }, el('summary', {}, `${chapter.planned.length} à venir`),
-          el('ul', {}, ...chapter.planned.map((item) => el('li', {}, Array.isArray(item) ? el('a', { href: (hereSubject.plannedBase || '') + item[1] }, item[0]) : item)))) : '',
-        chapter.lessons.length || (chapter.planned || []).length ? '' : el('p', {}, 'Pas encore de leçon.')))))
+    const planned = (chapter) => el('ul', {}, ...(chapter.planned || []).map((item) => el('li', {}, Array.isArray(item) ? el('a', { href: (hereSubject.plannedBase || '') + item[1] }, item[0]) : item)))
+    const later = hereSubject.chapters.filter((chapter) => !chapter.lessons.length)
+    subjectPage.querySelector('.chapters').append(
+      ...hereSubject.chapters.filter((chapter) => chapter.lessons.length).map((chapter) => {
+        const own = mine.filter((lesson) => lesson.chapter === chapter)
+        return el('section', { class: 'panel chapter' },
+          el('header', {}, el('h2', {}, chapter.name), el('span', {}, `${own.filter((lesson) => done.has(lesson.id)).length}/${own.length}`)),
+          el('ol', {}, ...own.map((lesson) => el('li', {}, el('a', { href: lesson.href }, tick(lesson), el('span', { class: 'n' }, String(lesson.n)), el('span', { class: 'what' }, el('b', {}, lesson.title), lesson.pitch))))),
+          (chapter.planned || []).length ? el('details', { class: 'planned' }, el('summary', {}, `${chapter.planned.length} à venir dans ce chapitre`), planned(chapter)) : '')
+      }),
+      later.length ? el('section', { class: 'panel later' }, el('h2', {}, 'Chapitres à venir'),
+        ...later.map((chapter) => (chapter.planned || []).length
+          ? el('details', { class: 'planned' }, el('summary', {}, el('span', {}, chapter.name), el('span', {}, plural(chapter.planned.length, 'leçon'))), planned(chapter))
+          : el('p', {}, chapter.name))) : '')
     subjectPage.querySelector('.sources').append('Sources : ', ...hereSubject.sources.flatMap(([name, url], n) => [n ? ', ' : '', el('a', { href: url }, name)]))
   }
 
