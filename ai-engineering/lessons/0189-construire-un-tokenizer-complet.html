@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Construire un tokenizer complet · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Construire un tokenizer complet</h1>
+<p class="lede">Ce que tu gagnes : suivre un texte à la main à travers les cinq étapes d'un vrai tokenizer, jusqu'aux numéros que le modèle reçoit, et reconnaître l'étape fautive quand ces numéros sont mauvais. Les fusions BPE elles-mêmes sont dans <a href="0118-tokenization-en-sous-mots.html">Tokenization en sous-mots</a> ; ici, ce qu'on met autour.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Cinq étapes, dans cet ordre : <b>normer</b> (NFKC), <b>sortir les tokens spéciaux</b>, <b>pré-couper</b>, <b>fusionner</b> (BPE), <b>numéroter</b>.</li>
+<li>Le pré-découpage pose des murs : BPE ne compte et ne fusionne qu'à l'intérieur d'un bout. L'espace reste collé au mot qui suit, donc « le » et « ␣le » ne donnent pas les mêmes numéros.</li>
+<li>Numéros : 0 à 255 pour les octets, puis un par fusion, puis un par token spécial. Un token spécial est repéré par comparaison exacte avant BPE et n'est jamais coupé.</li>
+<li>Le <i>chat template</i> transforme la liste de messages en une seule suite, avec les balises exactes vues à l'entraînement. Un template faux ne plante pas : il donne des réponses absurdes.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : SentencePiece (Llama) ne pré-coupe pas et laisse BPE fusionner par-dessus les espaces ; les vocabulaires réels font 50 257 lignes (GPT-2) à 128 256 (Llama 3) ; en production on prend une bibliothèque compilée (tiktoken, tokenizers).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/02-building-a-tokenizer">AI Engineering from Scratch, « Building a Tokenizer from Scratch »</a> (phase 10, leçon 02). Les cinq étapes et leur ordre (celui de son code), l'expression de pré-découpage de GPT-2, la numérotation à partir de 256, le format de chat et le calcul des 174 jours en viennent. Le corpus « le film, le fil, le fils », ses quatre fusions, le token &lt;|begin|&gt; et le texte « &lt;|begin|&gt;le ﬁlm » sont un exemple inventé, calculé ici.</p>
+<p class="cite">Pour aller plus loin, parmi les liens du dépôt : <a href="https://github.com/openai/tiktoken">le code de tiktoken</a>, le tokenizer BPE compilé d'OpenAI.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un pré-découpage à la GPT-2 garde l'espace collé au mot qui le suit et met chaque signe de ponctuation à part. En combien de bouts coupe-t-il « le chat dort. » ?</p>
+<button type="button">3 bouts</button>
+<button type="button" data-right>4 bouts</button>
+<button type="button">7 bouts</button>
+<p class="why">« le », « ␣chat », « ␣dort », « . » : 4. Trois oublie le point ; sept compte les espaces à part, alors qu'ils restent collés au mot suivant.</p>
+</div>
+<div class="quiz">
+<p>Un vocabulaire range d'abord les 256 octets, puis 300 fusions, puis 3 tokens spéciaux, numérotés dans cet ordre à partir de 0. Quel numéro reçoit le premier token spécial ?</p>
+<button type="button" data-right>556</button>
+<button type="button">557</button>
+<button type="button">559</button>
+<p class="why">Octets : 0 à 255. Fusions : 256 à 555. Le premier spécial prend le suivant, 556. 559 est la taille du vocabulaire, pas un numéro.</p>
+</div>
+<div class="quiz">
+<p>Un tokenizer oublie de repérer « &lt;|end|&gt; » avant BPE et le traite comme du texte normal. Que reçoit le modèle à cet endroit ?</p>
+<button type="button">Une erreur de lecture</button>
+<button type="button">Le bon numéro réservé</button>
+<button type="button" data-right>Plusieurs numéros sans balise</button>
+<p class="why">Le texte de la balise est coupé en octets et en morceaux ordinaires. Rien ne plante, mais le modèle ne voit plus le numéro unique qu'il a appris comme « fin ».</p>
+</div>
+<div class="quiz">
+<p>Octets : espace = 32, a = 97, c = 99. Fusions apprises, dans l'ordre : 256 = espace + c, puis 257 = 256 + a. Le texte « ca ca » est pré-coupé en « ca » et « ␣ca ». Combien de numéros sortent ?</p>
+<button type="button" data-right>3 numéros</button>
+<button type="button">2 numéros</button>
+<button type="button">5 numéros</button>
+<p class="why">« ca » n'a pas d'espace devant : aucune fusion ne s'applique, il reste 99, 97. « ␣ca » devient 256, 97 puis 257. Total : 99, 97, 257. Le même mot, deux écritures selon sa place.</p>
+</div>
+<div class="quiz">
+<p>Un tokenizer en octets reçoit « thé 🔥 ». En UTF-8, é pèse 2 octets, l'emoji 4, et t, h et l'espace 1 chacun. Avant toute fusion, combien de numéros ?</p>
+<button type="button">5 numéros</button>
+<button type="button" data-right>9 numéros</button>
+<button type="button">8 numéros</button>
+<p class="why">1 + 1 + 2 + 1 + 4 = 9. Cinq compte les caractères, pas les octets ; huit oublie l'espace. Aucun n'est inconnu : chaque octet a son numéro entre 0 et 255.</p>
+</div>
+<div class="quiz">
+<p>Tu as 3 000 milliards de tokens à produire, avec un tokenizer qui en sort 2 millions par seconde. Un jour fait 86 400 secondes. Combien de temps, à peu près ?</p>
+<button type="button">1,7 jour</button>
+<button type="button">174 jours</button>
+<button type="button" data-right>17 jours</button>
+<p class="why">3 000 000 000 000 ÷ 2 000 000 = 1 500 000 secondes, et 1 500 000 ÷ 86 400 ≈ 17,4 jours.</p>
+</div>
+<div class="quiz">
+<p>Dans tes données, un même mot sort tantôt en 2 numéros, tantôt en 6, selon le site d'où vient le texte. À l'écran les deux s'affichent pareil. Quelle étape manque ?</p>
+<button type="button" data-right>La normalisation Unicode</button>
+<button type="button">Le chat template</button>
+<button type="button">Les tokens spéciaux</button>
+<p class="why">Deux écritures du même mot (une ligature, une lettre pleine largeur) donnent des octets différents, donc des numéros différents. NFKC les ramène à une seule.</p>
+</div>
+<div class="quiz">
+<p>Tu sers un modèle de chat avec le chat template d'un autre modèle. Aucune erreur ne s'affiche, mais les réponses sont incohérentes. Pourquoi ?</p>
+<button type="button">Son vocabulaire est beaucoup trop petit</button>
+<button type="button" data-right>Il n'a jamais vu ce format</button>
+<button type="button">Le tokenizer tourne bien trop lentement</button>
+<p class="why">Le modèle a été entraîné sur une suite de balises précise. Une autre suite est un texte valide, donc pas d'erreur, mais hors de tout ce qu'il a appris.</p>
+</div>
+<div class="quiz">
+<p>On retire le pré-découpage : BPE apprend sur le texte d'un seul tenant, espaces compris (le choix de SentencePiece). Qu'est-ce qui devient possible ?</p>
+<button type="button">Un caractère sans aucun numéro</button>
+<button type="button">Un token spécial coupé net</button>
+<button type="button" data-right>Un morceau couvrant deux mots</button>
+<p class="why">Sans murs, la paire « fin d'un mot, espace, début du suivant » est comptée comme les autres et peut fusionner. Les octets gardent tous leur numéro, et les tokens spéciaux sont sortis avant BPE.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0189-construire-un-tokenizer-complet.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokenizers : des octets au vocabulaire, et ce que ça coûte · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Tokenizers : des octets au vocabulaire, et ce que ça coûte</h1>
+<p class="lede">Ce que tu gagnes : entraîner BPE à la main sur les octets d'un texte, mesurer ce qu'il compresse, et chiffrer ce que la taille du vocabulaire coûte en mémoire, en calcul et pour chaque langue.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>BPE sur <b>octets</b> : 256 symboles de départ, puis une fusion par tour, numérotée 256, 257, 258… Vocabulaire = 256 + nombre de fusions. Aucun texte n'est inconnu, et une lettre accentuée se réapprend toute seule.</li>
+<li><b>Ratio de compression</b> = tokens ÷ octets. Plus bas, mieux c'est. Il n'est bon que sur un texte qui ressemble au corpus d'entraînement ; ailleurs le tokenizer retombe sur un token par octet.</li>
+<li>Grand vocabulaire : séquences plus courtes (moins de passages, plus de place dans le contexte), mais table d'embeddings plus grosse : <b>vocabulaire × dimension</b> nombres.</li>
+<li>Un tokenizer appris sur l'anglais fait payer les autres langues : plus de tokens par mot, donc moins de texte dans la même fenêtre et une facture plus haute.</li>
+<li>Le dépôt ajoute : la comparaison avec les tokenizers par mots et par lettres, WordPiece, Unigram et SentencePiece, déjà vus dans <a href="0118-tokenization-en-sous-mots.html">la tokenization en sous-mots</a> ; et les bibliothèques qu'on utilise en vrai, tiktoken pour coder, Hugging Face tokenizers pour entraîner le sien.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/01-tokenizers">AI Engineering from Scratch, « Tokenizers: BPE, WordPiece, SentencePiece »</a> (phase 10, leçon 01). L'algorithme sur octets, le ratio de compression, les tailles de table (131 et 524 millions), le paragraphe de 100 ou 70 tokens, les tokens par mot en anglais et en coréen et les tailles de vocabulaire en viennent ; le texte « thé, blé, pré », ses fusions et les deux textes jamais vus sont un exemple inventé et calculé ici, et 2,5 tokens par mot coréen est le milieu de la fourchette du dépôt.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://arxiv.org/abs/1508.07909">Sennrich et al. (2016), « Neural Machine Translation of Rare Words with Subword Units »</a>, l'article qui a fait de BPE un tokenizer.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un tokenizer BPE sur octets n'a appris qu'une fusion : les octets C3 puis A9, qui codent la lettre é, deviennent un seul token. Le mot « été » fait 5 octets : C3 A9, puis 74 pour le t, puis C3 A9. Combien de tokens, et quel ratio tokens ÷ octets ?</p>
+<button type="button" data-right>3 tokens : 0,6</button>
+<button type="button">5 tokens : 1</button>
+<button type="button">2 tokens : 0,4</button>
+<p class="why">Chaque é devient un token, le t reste un octet seul : 3 tokens. 3 ÷ 5 = 0,6. 5 tokens, c'est avant toute fusion ; 2 tokens oublie le t.</p>
+</div>
+<div class="quiz">
+<p>Chaque token du vocabulaire a une ligne dans la table d'embeddings, et chaque ligne contient autant de nombres que la dimension du modèle. Dimension : 1 000. Le vocabulaire passe de 50 000 à 200 000 tokens. Combien de nombres la table gagne-t-elle ?</p>
+<button type="button">200 millions</button>
+<button type="button" data-right>150 millions</button>
+<button type="button">4 millions</button>
+<p class="why">50 000 × 1 000 = 50 millions avant, 200 000 × 1 000 = 200 millions après : 150 millions de plus. 200 millions est la taille finale, pas le gain ; 4 est le rapport entre les deux vocabulaires.</p>
+</div>
+<div class="quiz">
+<p>Un BPE a appris 40 fusions sur un paragraphe qui parle de chats. Sur ce paragraphe, son ratio tokens ÷ octets est de 0,5. Sur le mot « unhappiness », absent du paragraphe, il est proche de 1. Pourquoi ?</p>
+<button type="button">Le mot est trop long</button>
+<button type="button">Les octets sont mal lus</button>
+<button type="button" data-right>Ses fusions ne s'appliquent pas</button>
+<p class="why">Une fusion ne sert que si sa paire apparaît dans le texte à coder. Les paires apprises sur le paragraphe ne se retrouvent presque pas dans ce mot : il reste en octets, un token chacun. Rien n'est mal lu et la longueur n'y change rien.</p>
+</div>
+<div class="quiz">
+<p>Une fenêtre de contexte contient 8 000 tokens. Avec ce tokenizer, un mot anglais prend en moyenne 1,25 token et un mot d'une autre langue 2,5 tokens. Combien de mots de cette autre langue tiennent dans la fenêtre ?</p>
+<button type="button">6 400 mots</button>
+<button type="button" data-right>3 200 mots</button>
+<button type="button">20 000 mots</button>
+<p class="why">8 000 ÷ 2,5 = 3 200 mots. 6 400 est le résultat pour l'anglais (8 000 ÷ 1,25) ; 20 000 multiplie au lieu de diviser. Même fenêtre, même prix, moitié moins de texte.</p>
+</div>
+<div class="quiz">
+<p>Un modèle écrit un token par passage dans le réseau. La même réponse fait 120 tokens avec un vocabulaire de 32 000 et 90 tokens avec un vocabulaire de 128 000. De combien le grand vocabulaire réduit-il le nombre de passages ?</p>
+<button type="button">30 %</button>
+<button type="button">33 %</button>
+<button type="button" data-right>25 %</button>
+<p class="why">120 − 90 = 30 passages en moins, sur 120 au départ : 30 ÷ 120 = 25 %. 33 % divise par 90, le nombre d'arrivée ; 30 est le nombre de passages économisés, pas un pourcentage.</p>
+</div>
+<div class="quiz">
+<p>Un texte fait 40 tokens. La paire de voisins la plus fréquente y apparaît 6 fois, sans que deux de ces paires se chevauchent. BPE la fusionne en un nouveau token. Combien de tokens le texte fait-il ensuite ?</p>
+<button type="button" data-right>34</button>
+<button type="button">28</button>
+<button type="button">39</button>
+<p class="why">Chaque paire, 2 tokens, devient 1 token : on en perd 1 par paire, donc 40 − 6 = 34. 28 retire les deux tokens de chaque paire ; 39 ne fusionne qu'une seule des six.</p>
+</div>
+<div class="quiz">
+<p>Même service, même modèle. Tes utilisateurs coréens voient leurs documents refusés pour « contexte dépassé » alors que des documents anglais du même nombre de mots passent, et leur facture par document est le double. Quelle cause ?</p>
+<button type="button">Embeddings trop petits en coréen</button>
+<button type="button">Fenêtre plus courte en coréen</button>
+<button type="button" data-right>Tokenizer appris surtout sur l'anglais</button>
+<p class="why">La fenêtre et le prix se comptent en tokens, les mêmes pour tous. Mais un tokenizer dont les fusions viennent surtout de textes anglais coupe un mot coréen en 2 à 3 tokens contre environ 1,3 pour un mot anglais : deux fois plus de tokens pour le même nombre de mots.</p>
+</div>
+<div class="quiz">
+<p>Tu quadruples le vocabulaire d'un tokenizer BPE, de 32 000 à 128 000 tokens, sans toucher à la dimension du modèle. Que deviennent la longueur des séquences et la table d'embeddings, qui a une ligne par token du vocabulaire ?</p>
+<button type="button" data-right>Séquences plus courtes, table plus grosse</button>
+<button type="button">Séquences plus longues, table plus grosse</button>
+<button type="button">Séquences plus courtes, table plus petite</button>
+<p class="why">Plus de fusions : des morceaux plus longs, donc moins de tokens pour le même texte. Mais une ligne de plus dans la table par token ajouté : elle quadruple. C'est le compromis : on paie en mémoire ce qu'on gagne en longueur.</p>
+</div>
+<div class="quiz">
+<p>Ton tokenizer maison a appris 40 fusions sur un paragraphe. tiktoken, celui d'OpenAI, compresse bien mieux le même texte, alors que les deux comptent les paires de voisins et fusionnent la plus fréquente. Qu'est-ce qui les sépare ?</p>
+<button type="button">Un algorithme de fusion différent</button>
+<button type="button" data-right>Corpus et nombre de fusions</button>
+<button type="button">Des octets codés plus court</button>
+<p class="why">L'algorithme est le même. tiktoken a appris environ 100 000 fusions sur des centaines de gigaoctets de texte : presque tout ce qu'on lui donne ressemble à quelque chose qu'il a déjà vu. Un octet reste un octet dans les deux cas.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0188-tokenizers-des-octets-au-vocabulaire.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

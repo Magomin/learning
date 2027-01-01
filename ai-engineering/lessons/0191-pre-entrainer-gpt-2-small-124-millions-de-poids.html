@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pré-entraîner GPT-2 Small : 124 millions de poids · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Pré-entraîner GPT-2 Small : 124 millions de poids</h1>
+<p class="lede">Ce que tu gagnes : retrouver à la main les 124 439 808 poids de GPT-2 Small à partir de quatre nombres, dire où ils sont et ce que coûte un bloc ou une dimension de plus, et lire une loss d'entraînement comme un nombre de tokens entre lesquels le modèle hésite encore.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>GPT-2 Small : vocabulaire 50 257, vecteurs de 768, contexte 1 024, 12 blocs. Table des tokens 38,6 millions de poids (31 % du modèle), positions 0,79, douze blocs 85,05 (dont 56,7 dans les FFN) : 124 439 808 en tout. Le compte d'un petit GPT, pièce par pièce, est dans <a href="0158-construire-un-transformer-de-zero.html">« Construire un transformer de zéro »</a> ; ici c'est le modèle en vraie grandeur.</li>
+<li><i>Weight tying</i> : la tête de sortie réutilise la table des tokens. 38,6 millions de poids évités, et un seul espace pour lire et pour prédire.</li>
+<li>Doubler le nombre de blocs ajoute 85 millions (209 en tout). Doubler la taille des vecteurs multiplie les blocs par 4 (419 en tout) : la largeur coûte le carré.</li>
+<li>Un modèle tout neuf affiche une loss de ln(vocabulaire) : 10,82 ici. Ensuite e<sup>loss</sup> est le nombre de tokens entre lesquels il hésite : 6,91 → 1 000, 3,00 → 20.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : le réglage de GPT-2 (poids tirés avec un écart-type de 0,02, learning rate qui monte pendant 2 000 pas puis redescend en cosinus), la génération (température, et une fenêtre qui ne garde que les 1 024 derniers tokens), le KV cache (2 × 12 couches × 768 = 18 432 nombres gardés par token) et les deux phases de l'usage : <i>prefill</i> (tout le prompt en une passe) puis <i>decode</i> (un token par passe).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/04-pre-training-mini-gpt">AI Engineering from Scratch, « Pre-Training a Mini GPT (124M Parameters) »</a> (phase 10, leçon 04). Les quatre nombres de GPT-2 Small, les formes des matrices, le weight tying et la règle « la loss démarre à ln(vocabulaire) » en viennent. Tous les comptes sont recalculés ici avec un biais par matrice, ce qui redonne les 85 054 464 poids que le dépôt écrit pour douze blocs ; les loss 6,91 et 3,00 sont des exemples inventés.</p>
+<p class="cite">Source à lire : <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Radford et al., 2019, « Language Models are Unsupervised Multitask Learners »</a>, l'article de GPT-2 que le dépôt donne en lecture.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un GPT a un vocabulaire de 32 000 tokens et des vecteurs de taille 512. Sa tête de sortie est liée à la table des tokens (<i>weight tying</i>). Combien de poids pour la table et la tête ensemble ?</p>
+<button type="button" data-right>16,4 millions</button>
+<button type="button">32,8 millions</button>
+<button type="button">8,2 millions</button>
+<p class="why">32 000 × 512 = 16 384 000 pour la table, et 0 de plus pour la tête, qui relit la même table. Les 32,8 millions seraient le prix d'une tête à part.</p>
+</div>
+<div class="quiz">
+<p>Dans un bloc aux vecteurs de taille 256, l'attention a 4 matrices de 256 × 256, chacune avec un biais de 256 nombres. Combien de poids ?</p>
+<button type="button">262 144</button>
+<button type="button" data-right>263 168</button>
+<button type="button">65 792</button>
+<p class="why">4 × 256 × 256 = 262 144, plus 4 × 256 = 1 024 de biais : 263 168. Le 262 144 oublie les biais ; le 65 792 ne compte qu'une matrice et son biais.</p>
+</div>
+<div class="quiz">
+<p>Un GPT au vocabulaire de 32 000 tokens démarre à une loss de 10,37 (ln 32 000). Après entraînement elle vaut 3,00, et e³ ≈ 20. Que dit ce 3,00 ?</p>
+<button type="button">Trois tokens faux sur dix</button>
+<button type="button">Trois pour cent de réussite</button>
+<button type="button" data-right>Comme hésiter entre 20 tokens</button>
+<p class="why">La loss est −ln(probabilité du bon token) : 3,00 correspond à une probabilité de 1/20, celle d'un modèle qui hésiterait à égalité entre 20 tokens, au lieu de 32 000 au départ. Ce n'est ni un taux d'erreur ni un pourcentage.</p>
+</div>
+<div class="quiz">
+<p>Un GPT : 40 millions de poids dans ses tables d'entrée, et 12 blocs de 7 millions chacun. Tu passes à 24 blocs sans toucher au reste. Nouveau total ?</p>
+<button type="button" data-right>208 millions</button>
+<button type="button">248 millions</button>
+<button type="button">164 millions</button>
+<p class="why">40 + 24 × 7 = 208 millions (124 avant). Les tables ne changent pas : 248 double aussi les tables, et 164 double les tables au lieu des blocs.</p>
+</div>
+<div class="quiz">
+<p>Un KV cache garde, par token, 2 vecteurs (key et value) par couche. Modèle de 12 couches, vecteurs de taille 768, 4 octets par nombre. Combien d'octets par token ?</p>
+<button type="button">18 432 octets</button>
+<button type="button">36 864 octets</button>
+<button type="button" data-right>73 728 octets</button>
+<p class="why">2 × 12 × 768 = 18 432 nombres, fois 4 octets = 73 728 octets. Les 18 432 sont des nombres, pas des octets ; 36 864 oublie qu'il y a deux vecteurs par couche.</p>
+</div>
+<div class="quiz">
+<p>Premier pas d'entraînement d'un GPT tout neuf, vocabulaire de 50 257 tokens : la loss affichée vaut 10,82, et ln(50 257) = 10,82. Que conclure ?</p>
+<button type="button">Un bug dans la loss</button>
+<button type="button" data-right>Rien, il répond au hasard</button>
+<button type="button">Le modèle a déjà divergé</button>
+<p class="why">Des poids tirés au hasard donnent à peu près 1/50 257 à chaque token, donc une loss de ln(50 257) = 10,82. C'est le chiffre attendu ; c'est un écart à ce chiffre qui signalerait un bug.</p>
+</div>
+<div class="quiz">
+<p>Dans un bloc, l'attention a 4 matrices d × d et le FFN 8 × d² poids (biais à part). Tu doubles d sans changer le nombre de blocs. Les poids des blocs sont multipliés :</p>
+<button type="button">Par 2</button>
+<button type="button" data-right>Par 4</button>
+<button type="button">Par 8</button>
+<p class="why">Chaque matrice passe de d × d à 2d × 2d : quatre fois plus de nombres. 12 × d² devient 12 × 4 × d². Seules les tables d'entrée (une ligne par token) doublent.</p>
+</div>
+<div class="quiz">
+<p>Un GPT a une fenêtre de contexte de 1 024 tokens. Le texte en cours en compte déjà 1 500. Que lit le modèle pour écrire le token suivant ?</p>
+<button type="button" data-right>Les 1 024 derniers</button>
+<button type="button">Les 1 024 premiers</button>
+<button type="button">Les 1 500 tokens</button>
+<p class="why">La table des positions n'a que 1 024 lignes : le modèle ne peut pas placer un 1 025ᵉ token. On lui donne les 1 024 plus récents, et les 476 premiers sortent de sa vue.</p>
+</div>
+<div class="quiz">
+<p>Un GPT de 124 millions de poids apprend un vecteur de taille 768 pour chacune de ses 1 024 positions. Quelle part du modèle cette table des positions représente-t-elle ?</p>
+<button type="button">Autour de 10 %</button>
+<button type="button">Près de 31 %</button>
+<button type="button" data-right>Moins de 1 %</button>
+<p class="why">1 024 × 768 = 786 432 poids, soit 0,6 % de 124 millions. Les 31 % sont la part de la table des tokens, qui a 50 257 lignes au lieu de 1 024.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0191-pre-entrainer-gpt-2-small-124-millions-de-poids.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
