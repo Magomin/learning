@@ -1,12 +1,19 @@
 // The scene of the lesson. The figures are an invented example: they show which way each number moves.
+// A diamond for a phone: the leader on top, a follower on each side, the application under them. The bases carry their name on their top
+// and no label, so that a link reaches a base without running behind a label, and no link comes down on a badge.
+// P(column, row): a place on screen, columns to the right and rows downwards.
+// In a block: the home loads several scene files into one page, where two top-level consts of the same name would clash.
+{
+const P = (c, r) => [c + r, r - c]
+const base = (c, r, color, text) => ({ at: P(c, r), kind: 'database', size: 1.1, color, text })
 window.SCENE = {
   nodes: {
-    users: { at: [-1.5, 6.5], kind: 'crowd', label: 'Utilisateurs' },
-    app: { at: [0.75, 4.25], color: 'blue', label: 'Application' },
-    solo: { at: [5.5, -0.5], kind: 'cylinder', color: 'yellow', label: 'Base unique' },
-    leader: { at: [5.5, -0.5], kind: 'cylinder', color: 'yellow', label: 'Leader' },
-    f1: { at: [0.25, 0.75], kind: 'cylinder', color: 'green', label: 'Follower 1' },
-    f2: { at: [7, 3], kind: 'cylinder', color: 'green', label: 'Follower 2' },
+    users: { at: P(0.9, 7.6), kind: 'crowd', label: 'Utilisateurs' },
+    app: { at: P(3.2, 7.6), kind: 'server', size: 0.8, color: 'blue', label: 'Application' },
+    solo: base(3.2, 1.2, 'yellow', 'Base unique'),
+    leader: base(3.2, 1.2, 'yellow', 'Leader'),
+    f1: base(1.6, 4.4, 'green', 'Follower 1'),
+    f2: base(4.8, 4.4, 'green', 'Follower 2'),
   },
   links: [['users', 'app'], ['app', 'solo', 'both'], ['app', 'leader', 'both'], ['leader', 'f1'], ['leader', 'f2'], ['app', 'f1', 'both'], ['app', 'f2', 'both'], ['f1', 'f2']],
   metrics: ['Charge du leader', 'Copies des données', 'Retard de réplication'],
@@ -39,4 +46,5 @@ window.SCENE = {
       flow: [{ path: ['users', 'app', 'f1'], kind: 'écriture' }, { path: ['f1', 'f2'], kind: 'réplication' }, { path: ['app', 'f2'], kind: 'lecture' }],
       metrics: { 'Copies des données': '2', 'Retard de réplication': '–' } },
   ],
+}
 }

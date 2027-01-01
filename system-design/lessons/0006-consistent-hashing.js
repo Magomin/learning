@@ -1,33 +1,37 @@
 // The scene of the lesson: 12 keys (their hash, 0 to 11) and the servers that hold them. An invented miniature; the counts of moved keys are exact for it.
-// A key takes the colour of the server that holds it: A blue (state on), B green (ok), D red (hot), C white (no state). Here a state is an owner, not an alarm.
-// Steps 1 and 2 lay everything out as columns, one per server (hash % N). From step 3 on, everything sits on a ring: key n at 15° + 30° × n,
-// a server at a multiple of 60°, just outside the circle of keys so that it covers none, and a growing angle turns clockwise on screen.
-// Nodes are declared at their ring place so that the ring is drawn back to front.
+// A key is a chip with its hash, a server its model with its letter. A key takes the colour of the server that holds it: A blue (state on), B green (ok), D red (hot), C white (no state). Here a state is an owner, not an alarm.
+// Steps 1 and 2 lay everything out as columns, one per server (hash % N). From step 3 on, everything sits on a ring that faces the reader: key n at 15° + 30° × n,
+// a server at a multiple of 60°, just outside the circle of keys, and a growing angle turns clockwise on screen. The ring itself is the arrows from key to key; they are cut while the keys stand in columns.
+// px(x, y): a place on screen in pixels of the drawing, from the centre of the ring.
 // In a block: the home loads several scene files into one page, where two top-level consts of the same name would clash.
 {
-const ring = (deg, r = 3.6) => [3 + r * Math.cos(deg * Math.PI / 180), 2.15 + r * Math.sin(deg * Math.PI / 180)]
+const px = (x, y) => [x / 76 + y / 44, y / 44 - x / 76]
+const ring = (deg, r, down) => px(r * Math.cos(deg * Math.PI / 180), r * Math.sin(deg * Math.PI / 180) + down)
 const KEYS = Array.from({ length: 12 }, (_, n) => 'k' + n)
+const RING = KEYS.map((id, n) => [id, KEYS[(n + 1) % 12]]), NO_RING = RING.map(([a, b]) => a + '>' + b)
 const columns = (servers) => Object.fromEntries([
-  ...['a', 'b', 'c', 'd'].slice(0, servers).map((id, c) => [id, [c * 2, 0]]),
-  ...KEYS.map((id, n) => [id, [(n % servers) * 2, 1.3 + Math.floor(n / servers)]]),
+  ...['a', 'b', 'c', 'd'].slice(0, servers).map((id, c) => [id, px((c - (servers - 1) / 2) * 66, -70)]),
+  ...KEYS.map((id, n) => [id, px((n % servers - (servers - 1) / 2) * 66, -22 + 38 * Math.floor(n / servers))]),
 ])
 const COLOR = { a: 'on', b: 'ok', d: 'hot' }
 // owners('bbbbccccaaaa'): the state of each key, from the letter of its server.
 const owners = (letters) => Object.fromEntries([...letters].flatMap((s, n) => (COLOR[s] ? [['k' + n, COLOR[s]]] : [])))
-const server = (deg, color, text) => ({ at: ring(deg, 5.3), color, text, size: 0.8 })
+const server = (deg, color, text) => ({ at: ring(deg, 172, 20), kind: 'server', color, text, size: 0.55 })
 window.SCENE = {
   nodes: {
     a: server(0, 'blue', 'A'), b: server(120, 'green', 'B'), c: server(240, 'white', 'C'), d: server(60, 'red', 'D'),
     a2: server(180, 'blue', 'A'), b2: server(240, 'green', 'B'), d2: server(300, 'red', 'D'),
-    ...Object.fromEntries(KEYS.map((id, n) => [id, { at: ring(15 + 30 * n), kind: 'cell', size: 0.6, text: String(n) }])),
+    ...Object.fromEntries(KEYS.map((id, n) => [id, { at: ring(15 + 30 * n, 112, 16), kind: 'token', color: 'white', text: String(n) }])),
   },
+  links: RING,
   metrics: ['Règle', 'Clés déplacées', 'Clés sur le plus chargé'],
+  legend: { 'clé chez A': '#9dbfee', 'chez B': '#9ad4a6', 'chez D': '#f2a497', 'chez C : blanche': '#d4d4d4' },
   steps: [
     { name: 'hash(clé) % 3', text: "12 clés à ranger sur 3 serveurs. Règle simple : le numéro du serveur est <code>hash(clé) % 3</code>, le reste de la division par 3. Chaque clé prend la couleur de son serveur : 4 chacun. Tout va bien tant que ce 3 ne change pas.",
-      show: ['a', 'b', 'c', ...KEYS], at: columns(3), state: owners('abcabcabcabc'),
+      show: ['a', 'b', 'c', ...KEYS], at: columns(3), cut: NO_RING, state: owners('abcabcabcabc'),
       metrics: { 'Règle': 'hash % 3', 'Clés déplacées': '–', 'Clés sur le plus chargé': '4' } },
     { name: 'Un 4ᵉ serveur : presque tout bouge', text: "On ajoute D, la règle devient <code>hash(clé) % 4</code>. Le reste de la division change pour presque toutes les clés : seules 0, 1 et 2 gardent leur serveur. Les 9 autres sont des données à recopier, ou des cache miss.",
-      show: ['a', 'b', 'c', 'd', ...KEYS], at: columns(4), state: owners('abcdabcdabcd'),
+      show: ['a', 'b', 'c', 'd', ...KEYS], at: columns(4), cut: NO_RING, state: owners('abcdabcdabcd'),
       metrics: { 'Règle': 'hash % 4', 'Clés déplacées': ['9 sur 12', 'bad'], 'Clés sur le plus chargé': '3' } },
     { name: 'Tout poser sur un anneau', text: "On revient à 3 serveurs et on change de règle. Le hash ne donne plus un numéro de serveur mais une <b>position sur un cercle</b>, pour les clés comme pour les serveurs.",
       show: ['a', 'b', 'c', ...KEYS],

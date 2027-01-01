@@ -1,12 +1,17 @@
 // The scene of the lesson. The figures are an invented example: they show which way each number moves.
+// The three shards stand in a row above the application, the middle one higher so that their badges do not meet.
+// They carry their name on their top and no label, so that the links coming from below run behind no label.
+// P(column, row): a place on screen, columns to the right and rows downwards.
+// In a block: the home loads several scene files into one page, where two top-level consts of the same name would clash.
+{
+const P = (c, r) => [c + r, r - c]
+const base = (c, r, text) => ({ at: P(c, r), kind: 'database', size: 0.9, color: 'yellow', text })
 window.SCENE = {
   nodes: {
-    users: { at: [-0.75, 6.25], kind: 'crowd', label: 'Utilisateurs' },
-    app: { at: [1.5, 4], color: 'blue', label: 'Application' },
-    solo: { at: [6.5, -1], kind: 'cylinder', color: 'yellow', label: 'Base unique' },
-    s1: { at: [2.5, -1.5], kind: 'cylinder', color: 'yellow', label: 'Shard 1' },
-    s2: { at: [6.5, -1], kind: 'cylinder', color: 'yellow', label: 'Shard 2' },
-    s3: { at: [7.25, 3.25], kind: 'cylinder', color: 'yellow', label: 'Shard 3' },
+    users: { at: P(0.2, 7), kind: 'crowd', label: 'Utilisateurs' },
+    app: { at: P(2.4, 7), kind: 'server', size: 0.8, color: 'blue', label: 'Application' },
+    solo: base(2.4, 2.2, 'Base unique'),
+    s1: base(0.5, 3.5, 'Shard 1'), s2: base(2.4, 2.2, 'Shard 2'), s3: base(4.3, 3.5, 'Shard 3'),
   },
   links: [['users', 'app'], ['app', 'solo', 'both'], ['app', 's1', 'both'], ['app', 's2', 'both'], ['app', 's3', 'both']],
   metrics: ['Lignes par machine', 'Écritures du plus chargé', 'Shards lus par requête'],
@@ -36,4 +41,5 @@ window.SCENE = {
       flow: [{ path: ['users', 'app', 's1'], kind: 'lecture' }, { path: ['app', 's2'], kind: 'lecture' }, { path: ['app', 's3'], kind: 'lecture' }],
       metrics: { 'Shards lus par requête': ['3', 'bad'] } },
   ],
+}
 }
