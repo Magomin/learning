@@ -8,15 +8,15 @@
   const TWO = ['depart', 'batterie', 'a', 'ab']
   window.SCENE = {
     nodes: {
-      depart: { at: [-3.6, 0], kind: 'cylinder', size: 0.8, color: 'red', label: 'Départ chaud' },
-      s1: { at: [-3.6, 0], kind: 'cylinder', size: 0.8, color: 'grey', label: 'Sortie 1' },
+      depart: { at: [-3.6, 0], kind: 'boiler', size: 0.62, color: 'red', label: 'Départ chaud' },
+      s1: { at: [-3.6, 0], kind: 'radiator', color: 'grey', label: 'Sortie 1' },
       a: { at: [0, 0], kind: 'cell', size: 1.1, text: 'A' },
       ab: { at: [1.1, 0], kind: 'cell', size: 1.1, text: 'AB' },
       b: { at: [1.1, -1.1], kind: 'cell', size: 1.1, text: 'B' },
-      batterie: { at: [4.6, 0], dims: [1.1, 1.4, 0.9], color: 'grey', label: 'Batterie' },
-      entree: { at: [4.6, 0], kind: 'cylinder', size: 0.8, color: 'red', label: 'Arrivée' },
-      retour: { at: [1.1, -4.4], kind: 'cylinder', size: 0.8, color: 'blue', label: 'Retour' },
-      s2: { at: [1.1, -4.4], kind: 'cylinder', size: 0.8, color: 'grey', label: 'Sortie 2' },
+      batterie: { at: [4.6, 0], kind: 'coil', color: 'grey', label: 'Batterie' },
+      entree: { at: [4.6, 0], kind: 'pump', color: 'red', label: 'Arrivée' },
+      retour: { at: [1.1, -5.8], kind: 'cylinder', size: 0.8, color: 'blue', label: 'Retour' },
+      s2: { at: [1.1, -5.8], kind: 'radiator', color: 'grey', label: 'Sortie 2' },
     },
     links: [['depart', 'a'], ['ab', 'batterie'], ['retour', 'b'], ['entree', 'ab'], ['a', 's1'], ['b', 's2']],
     metrics: ['Voie A', 'Voie B', 'Voie AB'],

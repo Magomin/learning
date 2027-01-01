@@ -1,14 +1,14 @@
 // The scene of the lesson. The figures (17 °C, 60 %, 650 ppm) are an invented example.
-// Three rows, each a horizontal line on screen: the field at the bottom (x + y = 10.6), the controllers (4.4), the supervision on top (0).
+// Three rows, each a horizontal line on screen: the field at the bottom (x + y = 12.2), the controllers (4.4), the supervision on top (0).
 window.SCENE = {
   nodes: {
-    sup: { at: [0, 0], color: 'blue', label: 'Supervision' },
-    ctl1: { at: [0.2, 4.2], color: 'green', label: 'Automate chauffage', size: 0.85 },
-    ctl2: { at: [4.2, 0.2], color: 'green', label: 'Automate ventilation', size: 0.85 },
-    sonde: { at: [2.2, 8.4], kind: 'cell', color: 'yellow', label: 'Sonde de salle', size: 0.7 },
-    vanne: { at: [4.4, 6.2], kind: 'cell', color: 'yellow', label: 'Vanne de chauffage', size: 0.7 },
-    fan: { at: [6.2, 4.4], kind: 'cell', color: 'yellow', label: 'Ventilateur', size: 0.7 },
-    co2: { at: [8.4, 2.2], kind: 'cell', color: 'yellow', label: 'Sonde de CO₂', size: 0.7 },
+    sup: { at: [0, 0], kind: 'screen', size: 0.8, color: 'blue', label: 'Supervision' },
+    ctl1: { at: [0.2, 4.2], kind: 'controller', color: 'green', label: 'Automate chauffage', size: 0.9 },
+    ctl2: { at: [4.2, 0.2], kind: 'controller', color: 'green', label: 'Automate ventilation', size: 0.9 },
+    sonde: { at: [3, 9.2], kind: 'thermostat', color: 'yellow', label: 'Sonde de salle' },
+    vanne: { at: [5.2, 7], kind: 'valve', color: 'yellow', label: 'Vanne de chauffage', size: 0.8 },
+    fan: { at: [7, 5.2], kind: 'fan', color: 'yellow', label: 'Ventilateur', size: 0.8 },
+    co2: { at: [9.2, 3], kind: 'sensor', color: 'yellow', label: 'Sonde de CO₂' },
   },
   links: [['sonde', 'ctl1'], ['ctl1', 'vanne'], ['co2', 'ctl2'], ['ctl2', 'fan'], ['ctl1', 'sup', 'both'], ['ctl2', 'sup', 'both']],
   metrics: ['Salle', 'Vanne de chauffage', 'Qui le sait'],

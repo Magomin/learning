@@ -7,9 +7,9 @@ const prop = (k) => [(17 - 4.8 + 3.2 * k) / 2, (17 + 4.8 - 3.2 * k) / 2]
 const NET = ['sup', 'a', 'b'], OBJ = ['o0', 'o1', 'o2', 'o3'], PROP = ['p0', 'p1', 'p2', 'p3']
 window.SCENE = {
   nodes: {
-    sup: { at: [0, 0], color: 'blue', label: 'Supervision' },
-    a: { at: [0.25, 4.25], color: 'green', size: 0.85, label: 'Automate A' },
-    b: { at: [4.25, 0.25], color: 'green', size: 0.85, label: 'Automate B' },
+    sup: { at: [0, 0], kind: 'screen', size: 0.8, color: 'blue', label: 'Supervision' },
+    a: { at: [0.25, 4.25], kind: 'controller', color: 'green', size: 0.9, label: 'Automate A' },
+    b: { at: [4.25, 0.25], kind: 'controller', color: 'green', size: 0.9, label: 'Automate B' },
     o0: { at: obj(0), kind: 'cell', color: 'grey', text: 'DEV', label: "l'appareil" },
     o1: { at: obj(1), kind: 'cell', color: 'yellow', text: 'AI 1', label: 'une sonde' },
     o2: { at: obj(2), kind: 'cell', color: 'yellow', text: 'AO 1', label: 'une vanne' },

@@ -1,15 +1,15 @@
 // The scene of the lesson. Every figure (10 °C, 22 °C, 8 V, 80 %) is an invented example.
-// The air crosses the coil along the y axis (top right to bottom left on screen), the hot water arrives along the x axis.
-// The actuator (servo, "M") sits on top of the valve: same place, raised by the valve's height.
+// The air crosses the coil along the x axis (top left to bottom right on screen); the hot water pipe runs along x too, on its left, and enters the coil from its side.
+// The actuator (servo, "M") is a prism drawn over the actuator of the valve model: same place, raised to where that box starts.
 window.SCENE = {
   nodes: {
-    air: { at: [4, -1.4], kind: 'cell', size: 0.7, label: 'Air neuf' },
-    bat: { at: [4, 2], dims: [1.2, 1.6, 1], color: 'red', label: 'Batterie chaude' },
-    sonde: { at: [4, 5.2], kind: 'cell', size: 0.6, color: 'yellow', label: 'Sonde de soufflage' },
-    auto: { at: [0.2, 5.6], color: 'green', label: 'Automate' },
-    vanne: { at: [1.4, 2], size: 0.7, color: 'grey', label: 'Vanne' },
-    servo: { at: [1.4, 2, 0.49], kind: 'cell', size: 0.55, color: 'green', text: 'M' },
-    eau: { at: [-1.2, 2], kind: 'cylinder', color: 'red', label: 'Eau chaude' },
+    air: { at: [-1.4, 3], kind: 'cloud', size: 0.9, color: 'blue', label: 'Air neuf' },
+    bat: { at: [3, 3], kind: 'coil', color: 'red', label: 'Batterie chaude' },
+    sonde: { at: [6.2, 3], kind: 'sensor', color: 'yellow', label: 'Sonde de soufflage' },
+    auto: { at: [4, 7], kind: 'controller', color: 'green', label: 'Automate' },
+    vanne: { at: [-0.5, 6.5], kind: 'valve', color: 'grey', label: 'Vanne' },
+    servo: { at: [-0.5, 6.5, 0.92], dims: [0.57, 0.57, 0.47], color: 'green', text: 'M' },
+    eau: { at: [-3.5, 6.5], kind: 'boiler', size: 0.8, color: 'red', label: 'Eau chaude' },
   },
   links: [['eau', 'vanne'], ['vanne', 'bat'], ['air', 'bat'], ['bat', 'sonde'], ['sonde', 'auto'], ['auto', 'vanne']],
   metrics: ['Air neuf', 'Air soufflé', 'Vanne'],

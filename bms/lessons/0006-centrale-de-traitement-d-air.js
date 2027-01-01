@@ -1,18 +1,17 @@
 // The scene of the lesson. The temperatures and valve positions are an invented example (a winter day, a summer day, a night of frost).
 // The air goes down the x axis, from outside to the room: each part is one step further right and lower on screen.
-// The three thin prisms are plates standing across the duct.
 {
 const AIR = ['ext', 'reg', 'fil', 'bc', 'bf', 'ven', 'sonde', 'piece']
 window.SCENE = {
   nodes: {
-    ext: { at: [0, 0], size: 0.8, label: 'Air neuf' },
-    reg: { at: [2.2, 0], dims: [0.3, 1.3, 0.9], color: 'grey', label: 'Registre' },
-    fil: { at: [4.4, 0], dims: [0.45, 1.3, 0.9], color: 'yellow', label: 'Filtre' },
-    bc: { at: [6.6, 0], dims: [0.6, 1.3, 0.9], color: 'red', label: 'Batterie chaude' },
-    bf: { at: [8.8, 0], dims: [0.6, 1.3, 0.9], color: 'blue', label: 'Batterie froide' },
-    ven: { at: [11, 0], kind: 'cylinder', color: 'green', label: 'Ventilateur' },
-    sonde: { at: [13, 0], kind: 'cell', size: 0.5, color: 'yellow', label: 'Sonde' },
-    piece: { at: [15.8, 0], kind: 'crowd', label: 'Pièce' },
+    ext: { at: [0, 0], kind: 'cloud', color: 'blue', label: 'Air neuf' },
+    reg: { at: [2.2, 0], kind: 'damper', color: 'grey', label: 'Registre' },
+    fil: { at: [4.4, 0], kind: 'filter', color: 'yellow', label: 'Filtre' },
+    bc: { at: [6.6, 0], kind: 'coil', color: 'red', label: 'Batterie chaude' },
+    bf: { at: [8.8, 0], kind: 'coil', color: 'blue', label: 'Batterie froide' },
+    ven: { at: [11, 0], kind: 'fan', color: 'green', label: 'Ventilateur' },
+    sonde: { at: [13, 0], kind: 'sensor', color: 'yellow', label: 'Sonde' },
+    piece: { at: [15.8, 0], kind: 'room', label: 'Pièce' },
   },
   links: [['ext', 'reg'], ['reg', 'fil'], ['fil', 'bc'], ['bc', 'bf'], ['bf', 'ven'], ['ven', 'sonde'], ['sonde', 'piece']],
   metrics: ['Air neuf', 'Air soufflé', 'Point de GTB'],

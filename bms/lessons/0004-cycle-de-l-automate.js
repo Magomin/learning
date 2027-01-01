@@ -2,11 +2,11 @@
 // Every place sits on the line x + y = 5, horizontal on screen: the sensor, the copy of the inputs, the program, the copy of the outputs, the valve.
 window.SCENE = {
   nodes: {
-    sonde: { at: [-0.7, 5.7], kind: 'cell', size: 0.7, color: 'yellow', label: 'Sonde' },
+    sonde: { at: [-0.7, 5.7], kind: 'sensor', size: 0.9, color: 'yellow', label: 'Sonde' },
     ein: { at: [0.9, 4.1], kind: 'cell', color: 'blue', text: 'E', label: 'Mémoire des entrées' },
     prog: { at: [2.5, 2.5], color: 'grey', label: 'Programme' },
     eout: { at: [4.1, 0.9], kind: 'cell', color: 'green', text: 'S', label: 'Mémoire des sorties' },
-    vanne: { at: [5.7, -0.7], size: 0.7, color: 'grey', label: 'Vanne' },
+    vanne: { at: [5.7, -0.7], kind: 'valve', size: 0.75, color: 'grey', label: 'Vanne' },
   },
   links: [['sonde', 'ein'], ['ein', 'prog'], ['prog', 'eout'], ['eout', 'vanne']],
   metrics: ['Cycle', 'Temps du cycle', 'Vanne'],

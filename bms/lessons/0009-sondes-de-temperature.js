@@ -5,14 +5,14 @@
   const only = (id) => [id, 'ai', ...PLACES]
   window.SCENE = {
     nodes: {
-      pt100: { at: [-2, 2], kind: 'cell', size: 0.8, color: 'yellow', label: 'PT100' },
-      pt1000: { at: [-2, 2], kind: 'cell', size: 0.8, color: 'yellow', label: 'PT1000' },
-      ntc: { at: [-2, 2], kind: 'cell', size: 0.8, color: 'yellow', label: 'NTC' },
-      ai: { at: [2, -2], kind: 'cell', size: 1.2, color: 'green', text: 'AI', label: 'Automate' },
+      pt100: { at: [-2, 2], kind: 'sensor', size: 0.9, color: 'yellow', label: 'PT100' },
+      pt1000: { at: [-2, 2], kind: 'sensor', size: 0.9, color: 'yellow', label: 'PT1000' },
+      ntc: { at: [-2, 2], kind: 'sensor', size: 0.9, color: 'yellow', label: 'NTC' },
+      ai: { at: [2, -2], kind: 'controller', color: 'green', label: 'Automate · entrée AI' },
       tuyau: { at: [1.5, 7.5], dims: [2, 0.5, 0.5], color: 'grey', label: 'Tuyau' },
       gaine: { at: [3.5, 5.5], dims: [1.6, 0.9, 0.9], color: 'blue', label: 'Gaine' },
-      piece: { at: [5.5, 3.5], kind: 'slab', size: 0.8, label: 'Pièce' },
-      facade: { at: [7.5, 1.5], dims: [0.3, 1.5, 1.3], color: 'grey', label: 'Façade' },
+      piece: { at: [5.5, 3.5], kind: 'room', size: 0.8, label: 'Pièce' },
+      facade: { at: [7.5, 1.5], kind: 'building', size: 0.8, color: 'grey', label: 'Façade' },
     },
     links: [['pt100', 'ai'], ['pt1000', 'ai'], ['ntc', 'ai']],
     metrics: ['Élément', 'Résistance lue', 'Erreur due au fil'],

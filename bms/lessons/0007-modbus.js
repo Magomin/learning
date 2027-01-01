@@ -1,15 +1,15 @@
 // The scene of the lesson. The frame follows the Modbus specifications (address, function code 03, starting address, quantity, CRC);
 // the devices, their addresses, register 100 and its value 215 are an invented example.
-// The master on top, the three slaves on the line x + y = 5, and the bytes of the frame on the line x + y = 11.
+// The master on top, the three slaves on the line x + y = 6.8, and the bytes of the frame on the line x + y = 12.8.
 {
-const byte = (k) => [(11 - 4.6 + 2.3 * k) / 2, (11 + 4.6 - 2.3 * k) / 2]
+const byte = (k) => [(12.8 - 4.6 + 2.3 * k) / 2, (12.8 + 4.6 - 2.3 * k) / 2]
 const REQ = ['q0', 'q1', 'q2', 'q3', 'q4'], ANS = ['r0', 'r1', 'r2', 'r3', 'r4'], BUS = ['m', 's1', 's2', 's3']
 window.SCENE = {
   nodes: {
-    m: { at: [0, 0], color: 'blue' }, // named by a badge: a label would sit on the wire to slave 2,
-    s1: { at: [0.5, 4.5], color: 'grey', size: 0.8, label: 'Compteur · n° 1' },
-    s2: { at: [2.5, 2.5], color: 'grey', size: 0.8, label: 'Variateur · n° 2' },
-    s3: { at: [4.5, 0.5], color: 'grey', size: 0.8, label: 'Sonde · n° 3' },
+    m: { at: [0, 0], kind: 'controller', color: 'blue' }, // named by a badge: a label would sit on the wire to slave 2,
+    s1: { at: [1.4, 5.4], kind: 'meter', color: 'grey', size: 1.2, label: 'Compteur · n° 1' },
+    s2: { at: [3.4, 3.4], kind: 'drive', color: 'grey', size: 0.9, label: 'Variateur · n° 2' },
+    s3: { at: [5.4, 1.4], kind: 'sensor', color: 'grey', label: 'Sonde · n° 3' },
     q0: { at: byte(0), kind: 'cell', color: 'yellow', text: '03', label: 'adresse' },
     q1: { at: byte(1), kind: 'cell', color: 'blue', text: '03', label: 'fonction' },
     q2: { at: byte(2), kind: 'cell', color: 'green', text: '00 63', label: 'registre' },

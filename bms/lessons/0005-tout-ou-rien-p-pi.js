@@ -10,7 +10,7 @@ const RUNS = {
 const spot = (k) => [(6 - 5.25 + 1.5 * k) / 2, (6 + 5.25 - 1.5 * k) / 2]
 const fr = (t) => t.toFixed(1).replace('.', ',')
 const nodes = {
-  vanne: { at: [-4.2, 1.8], color: 'grey', size: 0.8, label: 'Vanne de chauffage' },
+  vanne: { at: [-4.2, 1.8], kind: 'valve', size: 0.75, color: 'grey', label: 'Vanne de chauffage' },
   sp: { at: spot(-1), dims: [0.7, 0.7, 1.5], color: 'ink', label: 'consigne' },
 }
 const bars = {}, temps = {}
