@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>
+main { max-width: 72rem; }
+.subjects { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0 2.5rem; }
+.subjects ol { padding-left: 1.4rem; color: var(--soft); }
+.subjects ol ul { padding-left: 0; list-style: none; color: var(--ink); }
+.subjects ol ul:empty { display: none; }
+nav a { margin-right: 1.2rem; }
+</style>
+</head>
+<body>
+<main>
+
+<p class="kicker">Matthieu · ce que j'apprends</p>
+<h1>Learning</h1>
+<p class="win">Une leçon apparaît sous son chapitre quand elle est écrite. Un chapitre gris n'a pas encore de leçon.</p>
+<nav><a href="#system-design">System design</a><a href="#operating-systems">Operating systems</a><a href="#algorithms">Algorithmes</a><a href="assets/demo.html">Exemple de scène</a></nav>
+
+<!-- One section per subject. A lesson is added as <li><a href="SUBJECT/lessons/NNNN-name.html">Title</a></li> inside its chapter's <ul>. -->
+<div class="subjects">
+<section id="system-design">
+  <h2>System design</h2>
+  <p class="cite">Source principale&nbsp;: <a href="https://designed-to-scale.vercel.app">Designed to Scale</a></p>
+  <ol>
+    <li>Foundations<ul></ul></li>
+    <li>Scaling<ul></ul></li>
+    <li>Data &amp; Storage<ul></ul></li>
+    <li>Communication<ul></ul></li>
+    <li>Reliability<ul></ul></li>
+    <li>Architecture<ul></ul></li>
+    <li>Security<ul></ul></li>
+    <li>Shipping<ul></ul></li>
+    <li>Whole Systems<ul></ul></li>
+  </ol>
+</section>
+
+<section id="operating-systems">
+  <h2>Operating systems</h2>
+  <p class="cite">Source principale&nbsp;: <a href="https://os-visualized.vercel.app">OS Visualized</a></p>
+  <ol>
+    <li>Foundations<ul></ul></li>
+    <li>Processes &amp; Threads<ul></ul></li>
+    <li>CPU Scheduling<ul></ul></li>
+    <li>Concurrency<ul></ul></li>
+    <li>Memory<ul></ul></li>
+    <li>I/O &amp; Storage<ul></ul></li>
+    <li>File Systems<ul></ul></li>
+    <li>Protection &amp; Security<ul></ul></li>
+    <li>Virtualization<ul></ul></li>
+    <li>Putting It All Together<ul></ul></li>
+  </ol>
+</section>
+
+<section id="algorithms">
+  <h2>Algorithmes</h2>
+  <p class="cite">Source principale&nbsp;: <a href="https://byte-sized-algorithms.vercel.app">Algo Lab</a></p>
+  <ol>
+    <li>Foundations<ul></ul></li>
+    <li>Arrays &amp; Strings<ul></ul></li>
+    <li>Linked Lists<ul></ul></li>
+    <li>Stacks &amp; Queues<ul></ul></li>
+    <li>Hashing<ul></ul></li>
+    <li>Trees<ul></ul></li>
+    <li>Heaps<ul></ul></li>
+    <li>Graphs<ul></ul></li>
+    <li>Sorting &amp; Searching<ul></ul></li>
+    <li>Greedy Algorithms<ul></ul></li>
+    <li>Backtracking<ul></ul></li>
+    <li>Dynamic Programming<ul></ul></li>
+    <li>Bit Manipulation<ul></ul></li>
+    <li>Hard Problems<ul></ul></li>
+  </ol>
+</section>
+</div>
+
+</main>
+</body>
+</html>
