@@ -63,11 +63,11 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
 .next-up b { font-weight: 500; }
 .next-up .button { flex: none; }
 .subjects .picture { margin: -20px -20px 16px; border-bottom: 1px solid var(--border); background: var(--ground); border-radius: 8px 8px 0 0; height: 240px; display: grid; align-items: center; }
-.picture .scene { margin: 0; }
+.picture.scene { container-type: normal; }
 .picture .scene-grid { display: block; }
 .picture .scene-metrics, .picture .scene-side, .picture .scene-steps, .picture .scene-legend { display: none; }
 .picture .scene-stage { border: 0; background: none; padding: 0 12px; }
-.picture .scene svg { height: 224px; }
+.picture svg { height: 224px; }
 .picture .pill { display: none !important; }
 .subjects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); margin-top: var(--gap); }
 .subjects .panel { display: flex; flex-direction: column; }
