@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper : architecture et fine-tuning · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>Whisper : architecture et fine-tuning</h1>
+<p class="lede">Ce que tu gagnes : suivre un son à travers Whisper en comptant ce qui sort de chaque étage, écrire le prompt qui choisit la langue et la tâche, découper un long enregistrement en fenêtres, et chiffrer ce qu'un fine-tuning LoRA entraîne vraiment.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Tout est calé sur <b>30 secondes</b> : 3000 colonnes de spectrogramme (une toutes les 10 ms, 80 bandes), puis 1500 positions en sortie de l'encodeur (une toutes les 20 ms). Plus court, on complète par des zéros ; plus long, on découpe en fenêtres qui se recouvrent.</li>
+<li>Le <b>prompt</b> du décodeur choisit la tâche : &lt;|startoftranscript|&gt;, le token de la langue du son, &lt;|transcribe|&gt; ou &lt;|translate|&gt; (vers l'anglais), &lt;|notimestamps|&gt;. Sans token de langue, Whisper la devine d'abord.</li>
+<li>Dans le silence, Whisper peut <b>inventer</b> du texte (« Thanks for watching! »). Le dépôt conseille de retirer les silences avant de l'appeler, avec un détecteur de voix (<i>VAD</i>), et de ne pas lui donner le texte de la fenêtre précédente, pour qu'une invention ne contamine pas la suite.</li>
+<li><b>LoRA</b> gèle les grosses matrices et apprend deux matrices fines par matrice visée : 2 × 1280 × 16 = 40 960 poids au lieu de 1 638 400. Sur le modèle Turbo, le dépôt annonce environ 3 millions de poids entraînés sur 809 millions. Avec moins de 10 heures de son, il conseille de geler l'encodeur et de ne régler que le décodeur ; et de toujours garder le tokenizer et le prompt de Whisper.</li>
+<li>Le reste du dépôt en une ligne : les tailles de Tiny à Large-v3, Turbo (décodeur de 4 couches au lieu de 32, 8 fois plus rapide), et les outils autour, faster-whisper pour la vitesse, WhisperX pour les longs enregistrements avec l'heure de chaque mot.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/05-whisper-architecture-finetuning">AI Engineering from Scratch, « Whisper — Architecture &amp; Fine-Tuning »</a> (phase 06, leçon 05). La fenêtre de 30 s, les 80 bandes, les 3000 colonnes, les tokens du prompt, le rang 16 de LoRA et les chiffres de Turbo en viennent ; l'avance de 25 s vient de son code. Le clip « Bonjour à tous » de 12 s, sa courbe (un dessin, pas un enregistrement), le clip de 80 s et le découpage « un token par mot » sont des exemples inventés ici ; les produits et les pourcentages sont recalculés ici.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2212.04356">Radford et al. (2022), l'article de Whisper</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Whisper complète toujours le son à 30 s et calcule une colonne de spectrogramme toutes les 10 ms. Tu lui donnes un clip de 6 s. Combien de colonnes portent du vrai son, sur combien en tout ?</p>
+<button type="button">600 sur 600</button>
+<button type="button" data-right>600 sur 3000</button>
+<button type="button">60 sur 300</button>
+<p class="why">10 ms, c'est 100 colonnes par seconde : 6 × 100 = 600 colonnes de vrai son. La fenêtre fait toujours 30 × 100 = 3000 colonnes ; les 2400 autres sont du remplissage.</p>
+</div>
+<div class="quiz">
+<p>Le prompt de Whisper commence par &lt;|startoftranscript|&gt;, puis un token de langue, puis un token de tâche. Le son est en japonais et tu veux le texte en anglais. Quels sont ces deux tokens ?</p>
+<button type="button" data-right>&lt;|ja|&gt; puis &lt;|translate|&gt;</button>
+<button type="button">&lt;|en|&gt; puis &lt;|translate|&gt;</button>
+<button type="button">&lt;|en|&gt; puis &lt;|transcribe|&gt;</button>
+<p class="why">Le token de langue nomme la langue parlée dans le son, pas celle du texte voulu : &lt;|ja|&gt;. C'est &lt;|translate|&gt; qui demande la sortie en anglais.</p>
+</div>
+<div class="quiz">
+<p>Un enregistrement de 180 s est découpé en fenêtres de 30 s ; chaque fenêtre commence 25 s après la précédente. Combien de fenêtres faut-il pour arriver au bout ?</p>
+<button type="button">6 fenêtres</button>
+<button type="button">8 fenêtres</button>
+<button type="button" data-right>7 fenêtres</button>
+<p class="why">Les débuts : 0, 25, 50, 75, 100, 125, 150 ; la septième fenêtre va de 150 à 180. Six, c'est oublier le recouvrement (180 / 30) ; huit, c'est diviser 180 par 25 sans voir que la dernière fenêtre couvre 30 s.</p>
+</div>
+<div class="quiz">
+<p>LoRA laisse gelée une matrice de 1024 × 1024 poids et apprend à côté deux matrices, 1024 × 8 et 8 × 1024. Combien de poids sont entraînés ?</p>
+<button type="button" data-right>16384</button>
+<button type="button">8192</button>
+<button type="button">1048576</button>
+<p class="why">1024 × 8 = 8192 pour chacune des deux matrices, donc 16 384 en tout. 1 048 576 est la taille de la matrice gelée : LoRA en entraîne 64 fois moins.</p>
+</div>
+<div class="quiz">
+<p>L'encodeur de Whisper rend 1500 positions pour une fenêtre de 30 s. Dans ta fenêtre, la voix s'arrête à 9 s. Combien de positions couvrent la voix ?</p>
+<button type="button">900 positions</button>
+<button type="button" data-right>450 positions</button>
+<button type="button">45 positions</button>
+<p class="why">1500 positions pour 30 s, c'est 50 par seconde (une toutes les 20 ms) : 9 × 50 = 450. 900 est le nombre de colonnes du spectrogramme, avant que l'encodeur les réduise de moitié.</p>
+</div>
+<div class="quiz">
+<p>Tu transcris un clip de 2 s de voix, complété à 30 s par des zéros. Le texte rendu se termine par « Merci d'avoir regardé », que personne n'a dit. Quelle cause est la plus probable ?</p>
+<button type="button">Il manque le token langue</button>
+<button type="button">La fenêtre est trop courte</button>
+<button type="button" data-right>Whisper invente dans le silence</button>
+<p class="why">Whisper a appris sur des sous-titres : face à 28 s de rien, il peut écrire une phrase de fin de vidéo. Le remède est de retirer le silence avant de l'appeler. Sans token de langue il devinerait la langue ; et la fenêtre fait toujours 30 s.</p>
+</div>
+<div class="quiz">
+<p>Le prompt de Whisper contient d'ordinaire un token de langue, comme &lt;|fr|&gt;. Tu l'enlèves. Que fait Whisper ?</p>
+<button type="button">Il transcrit toujours en anglais</button>
+<button type="button" data-right>Il détecte la langue d'abord</button>
+<button type="button">Il refuse de rien écrire</button>
+<p class="why">Sans token de langue, Whisper commence par deviner la langue du son, puis continue. L'imposer évite qu'il se trompe sur un clip court ou bruité.</p>
+</div>
+<div class="quiz">
+<p>Pour un long enregistrement, les fenêtres de 30 s avancent de 25 s seulement : deux voisines partagent 5 s. À quoi sert ce recouvrement ?</p>
+<button type="button" data-right>À sauver les mots coupés</button>
+<button type="button">À transcrire bien plus vite</button>
+<button type="button">À détecter la langue parlée</button>
+<p class="why">Un mot tranché par le bord d'une fenêtre se retrouve entier dans la suivante. Le prix : plus de fenêtres, donc plus de calcul, pas moins.</p>
+</div>
+<div class="quiz">
+<p>Tu as 6 heures de dictée médicale transcrite pour adapter Whisper. Que conseille le dépôt quand on a moins de 10 heures de son ?</p>
+<button type="button">Geler le décodeur, régler l'encodeur</button>
+<button type="button">Changer de tokenizer avant tout</button>
+<button type="button" data-right>Geler l'encodeur, régler le décodeur</button>
+<p class="why">Avec peu de données, on garde intact l'encodeur, qui sait déjà écouter, et on règle le décodeur, qui doit apprendre le nouveau vocabulaire. Le tokenizer de Whisper ne se change jamais : ses poids ont été appris avec lui.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0133-whisper-architecture-et-fine-tuning.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

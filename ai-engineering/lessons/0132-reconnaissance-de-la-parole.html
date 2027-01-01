@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reconnaissance de la parole · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>Reconnaissance de la parole : CTC, RNN-T, attention</h1>
+<p class="lede">Ce que tu gagnes : montrer par le calcul pourquoi le décodage greedy peut rater le bon texte, corriger un homophone avec un modèle de langue, calculer un WER, et choisir entre les trois familles d'ASR selon qu'il faut écrire en direct ou non.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>CTC</b> : un symbole par trame, blank compris ; on fusionne les répétitions, on retire les blanks. Rapide et utilisable en direct, mais chaque trame est décidée seule : aucune grammaire.</li>
+<li><b>Greedy</b> garde le chemin le plus probable ; le <b>beam search</b> suit plusieurs textes et additionne les chemins qui mènent au même. La <i>LM fusion</i> y ajoute l'avis d'un modèle de langue (en pratique on additionne des logarithmes avec un poids ; multiplier les probabilités, c'est le cas du poids 1).</li>
+<li><b>RNN-T</b> : un prédicteur lit le texte déjà écrit, un joiner le combine avec la trame. Grammaire dans le modèle et streaming. <b>Encodeur-décodeur à attention</b> (Whisper) : meilleure qualité hors ligne, mais il lui faut tout le clip.</li>
+<li><b>WER = (S + D + I) / N</b>, N étant le nombre de mots de la référence, calculé après normalisation (minuscules, ponctuation retirée). Plus de 20 % : inutilisable ; moins de 5 % : niveau humain sur de la lecture.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : un VAD avant Whisper, sinon il invente du texte sur les silences ; forcer la langue quand on la connaît ; découper les longs enregistrements en morceaux de 30 secondes ; Whisper-large-v3-turbo pour la qualité hors ligne, Parakeet pour le direct, wav2vec 2.0 (CTC) plus un LM du domaine pour un vocabulaire spécialisé.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/04-speech-recognition-asr">AI Engineering from Scratch, « Speech Recognition (ASR) »</a> (phase 06, leçon 04). Les trois familles, le décodage greedy et le beam search qui additionne les chemins, la LM fusion, la formule du WER et ses repères, « okay » de 200 à 1 200 ms, le VAD et « Thanks for watching! » en viennent. La suite « o o _ u u u i _ », l'exemple à 2 trames (0,4 et 0,6), les trois homophones et leurs probabilités, la phrase de la cuisine et le clip de 10 secondes sont inventés ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2212.04356">Radford et al., OpenAI, 2022, « Whisper: Robust Speech Recognition via Large-Scale Weak Supervision »</a>, cité par la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Sortie CTC sur 2 trames, deux symboles possibles (a et le blank « _ »). Trame 1 : a 0,45, blank 0,55. Trame 2 : a 0,3, blank 0,7. Les chemins a _, _ a et a a donnent tous le texte « a ». Quelle est la probabilité de ce texte ?</p>
+<button type="button">0,315</button>
+<button type="button">0,135</button>
+<button type="button" data-right>0,615</button>
+<p class="why">a _ : 0,45 × 0,7 = 0,315 ; _ a : 0,55 × 0,3 = 0,165 ; a a : 0,45 × 0,3 = 0,135. Somme : 0,615, plus que le texte vide (0,55 × 0,7 = 0,385) que greedy aurait rendu. 0,315 n'est que le meilleur des trois chemins.</p>
+</div>
+<div class="quiz">
+<p>WER = (substitutions + suppressions + insertions) / nombre de mots de la référence. Référence : « mets le four à deux cents degrés ». Transcription : « mets le four à deux sans degrés encore ». Quel WER ?</p>
+<button type="button" data-right>29 %</button>
+<button type="button">25 %</button>
+<button type="button">14 %</button>
+<p class="why">« cents » devenu « sans » : 1 substitution ; « encore » en trop : 1 insertion. 2 / 7 = 29 %. 25 % divise par les 8 mots de la transcription ; 14 % oublie l'insertion.</p>
+</div>
+<div class="quiz">
+<p>Un modèle CTC seul transcrit « un vert d'eau » alors que « verre » et « vert » se prononcent pareil. Pourquoi ne choisit-il pas le mot qui va avec « d'eau » ?</p>
+<button type="button">Son beam search est trop large</button>
+<button type="button" data-right>Chaque trame est décidée toute seule</button>
+<button type="button">Le blank efface les mots voisins</button>
+<p class="why">CTC suppose que chaque trame se décide sans dépendre des autres : il n'a pas de modèle de langue interne. On lui en ajoute un par LM fusion, ou on passe à un RNN-T ou à un encodeur-décodeur.</p>
+</div>
+<div class="quiz">
+<p>LM fusion avec un poids de 1 : on multiplie la probabilité de l'audio par celle du modèle de langue. Pour « j'ai payé … euros », l'audio donne sang 0,5 ; cent 0,3 ; sans 0,2. Le LM donne cent 0,7 ; sans 0,2 ; sang 0,1. Quel mot gagne ?</p>
+<button type="button">sang</button>
+<button type="button" data-right>cent</button>
+<button type="button">sans</button>
+<p class="why">cent : 0,3 × 0,7 = 0,21 ; sang : 0,5 × 0,1 = 0,05 ; sans : 0,2 × 0,2 = 0,04. « sang » ne gagne qu'avec l'audio seul.</p>
+</div>
+<div class="quiz">
+<p>Whisper transcrit une réunion enregistrée qui se termine par 20 secondes de silence. La transcription finit par une phrase que personne n'a dite. Que faut-il ajouter ?</p>
+<button type="button" data-right>Un VAD avant le modèle</button>
+<button type="button">Un beam bien plus large</button>
+<button type="button">Un modèle de langue externe</button>
+<p class="why">Sur du silence, le décodeur invente du texte. Un VAD (détecteur de parole) coupe les zones sans voix avant de les donner au modèle.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi un encodeur-décodeur à attention comme Whisper ne peut-il pas, tel quel, afficher les mots pendant que la personne parle, alors qu'un RNN-T le fait ?</p>
+<button type="button">Son vocabulaire contient un blank</button>
+<button type="button">Son encodeur ignore les silences</button>
+<button type="button" data-right>Son décodeur regarde tout l'audio</button>
+<p class="why">Le décodeur à attention regarde n'importe où dans le clip, donc il lui faut le clip entier (30 secondes à la fois chez Whisper). Le RNN-T ne s'appuie que sur les trames et les mots passés.</p>
+</div>
+<div class="quiz">
+<p>Sortie CTC sur 2 trames, symboles a, b et blank. Trame 1 : blank 0,5 ; a 0,3 ; b 0,2. Trame 2 : blank 0,5 ; a 0,4 ; b 0,1. En additionnant les chemins, quel texte est le plus probable, et à combien ?</p>
+<button type="button" data-right>a : 0,47</button>
+<button type="button">vide : 0,25</button>
+<button type="button">a : 0,20</button>
+<p class="why">Texte « a » : _ a (0,5 × 0,4 = 0,20) + a _ (0,3 × 0,5 = 0,15) + a a (0,3 × 0,4 = 0,12) = 0,47. Le texte vide, choix de greedy (blank, blank), ne vaut que 0,25. 0,20 ne compte qu'un chemin.</p>
+</div>
+<div class="quiz">
+<p>WER = (substitutions + suppressions + insertions) / nombre de mots de la référence. Référence : « ouvre la porte ». Transcription : « ouvre la grande porte du garage ». Quel WER ?</p>
+<button type="button">0 %</button>
+<button type="button">50 %</button>
+<button type="button" data-right>100 %</button>
+<p class="why">Trois mots insérés (grande, du, garage) pour 3 mots de référence : 3 / 3 = 100 %. On divise par la référence, pas par la transcription (ce qui donnerait 50 %) : un WER peut même dépasser 100 %.</p>
+</div>
+<div class="quiz">
+<p>Référence : « Bonjour, Paul. » Transcription : « bonjour paul ». Ton script compare les mots tels quels et affiche un WER de 100 %, alors que tout a été bien entendu. Quelle est la cause ?</p>
+<button type="button">Le modèle hallucine du texte</button>
+<button type="button" data-right>Majuscules et ponctuation non normalisées</button>
+<button type="button">La référence est trop courte</button>
+<p class="why">« Bonjour, » n'est pas « bonjour » pour une comparaison brute : 2 substitutions sur 2 mots. Le WER se calcule après normalisation : minuscules, ponctuation retirée.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0132-reconnaissance-de-la-parole.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
