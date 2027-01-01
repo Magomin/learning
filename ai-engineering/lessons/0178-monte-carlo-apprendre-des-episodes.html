@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monte Carlo : apprendre des épisodes · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Reinforcement Learning</p>
+<h1>Monte Carlo : apprendre des épisodes</h1>
+<p class="lede">Ce que tu gagnes : estimer la valeur d'une case sans connaître les règles du jeu, en jouant des parties entières et en moyennant leurs returns, et savoir pourquoi il faut beaucoup d'épisodes et un peu de hasard.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Monte Carlo n'a pas besoin des règles : il joue des <b>épisodes</b> entiers et n'utilise que la liste des cases, des actions et des rewards.</li>
+<li>Le return se calcule en remontant depuis la fin : <b>G = reward + γ × G du pas suivant</b>. La valeur d'une case est la moyenne de ses G, tenue à jour par <b>V ← V + (G − V) / n</b>.</li>
+<li><i>First-visit</i> : dans un épisode, seule la première visite d'une case compte. <i>Every-visit</i> les compte toutes. Les deux arrivent à la même valeur.</li>
+<li>Deux prix à payer : des returns très dispersés (l'erreur ne diminue que comme 1 / racine du nombre d'épisodes), et des cases sans mesure si la politique n'y passe pas. D'où <i>ε-greedy</i> : une action au hasard avec la probabilité ε.</li>
+<li>Le dépôt ajoute : un épisode doit finir (sinon on le coupe à un nombre de pas maximum), on peut remplacer 1 / n par un pas fixe quand la politique change en cours de route, et l'apprentissage <i>off-policy</i>, où l'on apprend sur une politique à partir des parties d'une autre.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/09-reinforcement-learning/03-monte-carlo-methods">AI Engineering from Scratch, « Monte Carlo Methods »</a> (phase 09, leçon 03). Le return à rebours, first-visit, la moyenne tenue à jour, ε-greedy et le Monte Carlo control en viennent ; la grille 3 × 3, γ = 0,9, les épisodes et le tirage de 1 000 parties sont un exemple inventé et calculé ici (le dépôt travaille sur une grille 4 × 4 avec γ = 0,99).</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto (2018), chapitre 5, « Monte Carlo Methods »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un épisode de trois pas rapporte les rewards −1, puis −1, puis +10. Avec γ = 0,5 et la règle G = reward + γ × G du pas suivant, que vaut le return du premier pas ?</p>
+<button type="button" data-right>1</button>
+<button type="button">8</button>
+<button type="button">4</button>
+<p class="why">En remontant : dernier pas 10 ; celui d'avant −1 + 0,5 × 10 = 4 ; le premier −1 + 0,5 × 4 = 1. 8 additionne sans discount ; 4 est le return du deuxième pas.</p>
+</div>
+<div class="quiz">
+<p>L'estimation V d'une case vaut −5 après 3 returns. Un 4ᵉ return arrive : G = −9. Avec V ← V + (G − V) / n, que vaut la nouvelle estimation ?</p>
+<button type="button">−7</button>
+<button type="button">−9</button>
+<button type="button" data-right>−6</button>
+<p class="why">−5 + (−9 + 5) / 4 = −5 − 1 = −6. −7 fait la moyenne de −5 et −9 comme si −5 ne pesait qu'un return, alors qu'il en résume trois.</p>
+</div>
+<div class="quiz">
+<p>Chaque déplacement coûte −1. Après 5 000 épisodes de Monte Carlo, ton tableau des valeurs contient encore des 0 dans plusieurs cases. Quelle cause ?</p>
+<button type="button">Le discount est trop petit</button>
+<button type="button" data-right>La politique n'y passe jamais</button>
+<button type="button">Les épisodes sont trop longs</button>
+<p class="why">Une case ne reçoit un return que si un épisode la traverse. Une politique sans hasard repasse toujours par le même chemin : il faut explorer, par exemple en ε-greedy.</p>
+</div>
+<div class="quiz">
+<p>Politique ε-greedy avec ε = 0,2 et quatre actions : avec la probabilité ε on tire une action au hasard parmi les quatre, sinon on joue la meilleure connue. Quelle part du temps la meilleure est-elle jouée ?</p>
+<button type="button">80 %</button>
+<button type="button" data-right>85 %</button>
+<button type="button">95 %</button>
+<p class="why">0,8 + 0,2 / 4 = 0,85 : le tirage au hasard tombe lui aussi sur la meilleure une fois sur quatre. Chacune des trois autres est jouée 5 % du temps.</p>
+</div>
+<div class="quiz">
+<p>Dans un épisode, une case est visitée au pas 2 (return −6) puis au pas 5 (return −3). Elle n'avait encore aucune mesure. Que vaut son estimation après cet épisode, en first-visit ?</p>
+<button type="button" data-right>−6</button>
+<button type="button">−4,5</button>
+<button type="button">−3</button>
+<p class="why">First-visit ne garde que la première visite de l'épisode : −6. −4,5 est la moyenne des deux visites, ce que ferait every-visit.</p>
+</div>
+<div class="quiz">
+<p>L'écart-type des returns vaut 2, et l'erreur de la moyenne vaut à peu près 2 divisé par la racine carrée du nombre d'épisodes : 0,2 après 100 épisodes. Combien d'épisodes pour descendre à 0,1 ?</p>
+<button type="button">200</button>
+<button type="button">800</button>
+<button type="button" data-right>400</button>
+<p class="why">Il faut une racine deux fois plus grande : 20 au lieu de 10, donc 20 × 20 = 400 épisodes. Diviser l'erreur par 2 coûte 4 fois plus de parties, pas 2 fois.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi calcule-t-on les returns d'un épisode en partant de son dernier pas ?</p>
+<button type="button">Les dernières rewards comptent davantage</button>
+<button type="button" data-right>Chaque G réutilise le suivant</button>
+<button type="button">Le premier pas est faux</button>
+<p class="why">G = reward + γ × G du pas suivant : en remontant, chaque return se déduit du précédent calculé, en une seule passe. Les dernières rewards comptent au contraire moins, à cause du discount.</p>
+</div>
+<div class="quiz">
+<p>Ta politique tourne en rond et n'atteint jamais le but. Que se passe-t-il quand tu lances Monte Carlo sans limite de pas ?</p>
+<button type="button" data-right>Il attend un épisode sans fin</button>
+<button type="button">Il converge en un seul épisode</button>
+<button type="button">Il lit les règles du jeu</button>
+<p class="why">Un return ne se calcule qu'une fois l'épisode terminé. Le dépôt coupe donc chaque épisode à un nombre de pas maximum et le compte comme un échec.</p>
+</div>
+<div class="quiz">
+<p>La dynamic programming et Monte Carlo estiment la même valeur d'une politique. De quoi Monte Carlo se passe-t-il ?</p>
+<button type="button">Des épisodes joués entiers</button>
+<button type="button">De toute politique fixée</button>
+<button type="button" data-right>Des règles du jeu</button>
+<p class="why">Monte Carlo n'a besoin que de pouvoir jouer : il ignore où mène chaque action. En échange il lui faut des épisodes entiers, et beaucoup.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0178-monte-carlo-apprendre-des-episodes.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
