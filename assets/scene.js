@@ -348,7 +348,7 @@
     // The screen points a node covers at a place: its foot, and for a flat kind the corners of its box.
     const reachOf = (id, at) => {
       const [x, y] = iso(...at)
-      if (!FLAT[kind(id)]) return [[x, y]]
+      if (!FLAT[kind(id)]) { const n = cfg.nodes[id], tall = n.dims ? n.dims[2] : HEIGHT[kind(id)] * size(id); return [[x, y], [x, y - Math.max(0, tall + size(id) * 0.75 - 1.5) * U]] }
       const [W, H] = flatBox(cfg.nodes[id])
       return [[x - W / 2 + 1.2 * U, y], [x + W / 2 - 1.2 * U, y], [x, y - H + 1.4 * U]]
     }
@@ -392,7 +392,7 @@
       else if (node.text) svg('text', { class: MODELS[kind(id)] ? 'face on-model' : 'face', 'text-anchor': 'middle', dy: '.35em', y: -tall }, nodeEl[id]).textContent = node.text
       labelEl[id] = svg('g', {}, labelLayer)
       labelEl[id].dataset.label = node.label || ''
-      const reach = node.dims ? (node.dims[0] + node.dims[1]) / 2 * 0.62 : size(id) * 0.8
+      const reach = node.dims ? (node.dims[0] + node.dims[1]) / 2 * 0.62 : size(id) * (kind(id) === 'person' ? 0.25 : 0.8)
       pill(labelEl[id], flat ? (kind(id) === 'chart' ? 38 : 20) : reach * U + 14, 'label')
       badgeEl[id] = pill(labelEl[id], flat ? -tall - 20 : -tall - reach * U * 0.94 - 14, 'badge')
     })
