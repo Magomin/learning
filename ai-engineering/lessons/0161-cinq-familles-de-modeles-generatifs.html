@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modèles génératifs : cinq familles · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Generative AI</p>
+<h1>Modèles génératifs : cinq familles</h1>
+<p class="lede">Ce que tu gagnes : ranger n'importe quel modèle qui génère (image, texte, son, vidéo) dans une de cinq familles en posant une question, « que fait-il de p(x) ? », et en déduire ce qu'il sait faire et ce que coûte une génération.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un modèle génératif apprend, à partir d'exemples, à en fabriquer de nouveaux qui suivent la même distribution. p(x) est la probabilité qu'il donne à une valeur x.</li>
+<li><i>Explicit density</i> : le modèle sait calculer p(x), donc noter une donnée, en plus de générer. <i>Implicit density</i> (GAN) : il génère, mais ne note rien.</li>
+<li>Cinq familles : p(x) exacte (autorégressifs : produit des probabilités de chaque morceau sachant les précédents ; <i>normalizing flows</i>), p(x) bornée par l'<i>ELBO</i> (VAE, diffusion), pas de p(x) (GAN), la pente de p(x) ou <i>score</i> (<i>flow matching</i>), et des tokens compressés lus par un transformer.</li>
+<li>Temps de génération = nombre de pas × coût d'un pas. GAN : 1 pas. Diffusion : des dizaines. Autorégressif : un par morceau.</li>
+<li>Devant un nouveau modèle, les cinq questions du dépôt : qu'est-ce qui est modélisé (pixels, tokens, son…) ? densité explicite ou implicite ? génération en une passe ou en plusieurs ? guidée par quoi (rien, une classe, un texte, une image) ? évaluée comment ?</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/08-generative-ai/01-generative-models-taxonomy-history">AI Engineering from Scratch, « Generative Models — Taxonomy &amp; History »</a> (phase 08, leçon 01). Les cinq familles, l'opposition densité explicite / implicite montrée par un histogramme contre un générateur « exemple + bruit », le produit autorégressif, les dates, le chiffre 786 432 et la règle « pas × coût d'un pas » en viennent. Inventés ici : les 20 exemples et leurs cases, les probabilités 0,5, 0,4 et 0,3 de la phrase, et les 40 ms par passe avec leurs 50 et 4 pas. Tous les calculs sont refaits ici ; les chiffres d'exécution affichés dans le texte du dépôt ne sont pas repris.</p>
+<p class="cite">Les deux familles déjà vues en détail : <a href="0080-generer-des-images-les-gans.html">Générer des images : les GANs</a> et <a href="0081-modeles-de-diffusion.html">Diffusion : générer une image en débruitant</a>. Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2210.02747">Lipman et al. (2023). Flow Matching for Generative Modeling</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un histogramme est construit sur 50 exemples. 12 d'entre eux tombent dans la case qui va de 1 à 2. Quelle probabilité le modèle donne-t-il à cette case ?</p>
+<button type="button">0,12</button>
+<button type="button" data-right>0,24</button>
+<button type="button">0,5</button>
+<p class="why">Compte ÷ nombre d'exemples : 12 / 50 = 0,24. Le 0,12 divise par 100 au lieu de 50.</p>
+</div>
+<div class="quiz">
+<p>Tu veux repérer les mesures anormales d'un capteur en demandant au modèle : « quelle probabilité donnes-tu à cette valeur ? ». Pourquoi un GAN ne convient-il pas ?</p>
+<button type="button" data-right>Il ne calcule aucun p(x)</button>
+<button type="button">Il génère beaucoup trop lentement</button>
+<button type="button">Il recopie toujours ses exemples</button>
+<p class="why">Un GAN est une densité implicite : un générateur qui sort des exemples en une passe, sans formule p(x) à interroger. Il est au contraire le plus rapide à générer.</p>
+</div>
+<div class="quiz">
+<p>Un modèle autorégressif donne p(a) = 0,5, puis p(b | a) = 0,2 (b sachant que a précède), puis p(c | a b) = 0,9. Quelle probabilité donne-t-il à la suite « a b c » ?</p>
+<button type="button">1,6</button>
+<button type="button">0,2</button>
+<button type="button" data-right>0,09</button>
+<p class="why">Les probabilités se multiplient : 0,5 × 0,2 × 0,9 = 0,09. Le 1,6 les additionne (et dépasse 1, impossible pour une probabilité) ; le 0,2 ne garde que la plus petite.</p>
+</div>
+<div class="quiz">
+<p>Une image de 64 × 64 pixels en couleur, soit 3 nombres par pixel. Combien de nombres un modèle génératif doit-il produire pour une image ?</p>
+<button type="button">4096</button>
+<button type="button">192</button>
+<button type="button" data-right>12288</button>
+<p class="why">64 × 64 × 3 = 12 288. Le 4 096 oublie les trois couleurs ; le 192 ne compte qu'une ligne de pixels (64 × 3).</p>
+</div>
+<div class="quiz">
+<p>Une passe de réseau coûte 50 ms. Un modèle de diffusion génère une image en 30 pas, une passe par pas. Combien de temps pour une image ?</p>
+<button type="button">0,05 s</button>
+<button type="button" data-right>1,5 s</button>
+<button type="button">15 s</button>
+<p class="why">Nombre de pas × coût d'un pas : 30 × 50 ms = 1 500 ms = 1,5 s. Les 0,05 s sont le temps d'un GAN, qui génère en une seule passe.</p>
+</div>
+<div class="quiz">
+<p>Un article annonce une génération « 10 fois plus rapide » qu'une diffusion à 40 pas, avec le même réseau, donc le même coût par pas. Combien de pas fait son modèle ?</p>
+<button type="button" data-right>4 pas</button>
+<button type="button">10 pas</button>
+<button type="button">400 pas</button>
+<p class="why">Temps = pas × coût d'un pas. Si le coût d'un pas ne change pas, aller 10 fois plus vite veut dire 10 fois moins de pas : 40 / 10 = 4.</p>
+</div>
+<div class="quiz">
+<p>Règle de l'histogramme du dépôt : densité = compte ÷ (nombre d'exemples × largeur de la case). 20 exemples, des cases de largeur 0,5, et 4 exemples dans la case. Quelle densité ?</p>
+<button type="button" data-right>0,4</button>
+<button type="button">0,2</button>
+<button type="button">0,1</button>
+<p class="why">4 / (20 × 0,5) = 4 / 10 = 0,4. Le 0,2 oublie la largeur : c'est la probabilité de la case (densité × largeur = 0,4 × 0,5). Le 0,1 multiplie par la largeur au lieu de diviser.</p>
+</div>
+<div class="quiz">
+<p>Un modèle autorégressif met 20 ms à produire un token, et une image est compressée en 256 tokens. Combien de temps pour générer l'image ?</p>
+<button type="button">0,02 s</button>
+<button type="button">2,56 s</button>
+<button type="button" data-right>5,12 s</button>
+<p class="why">Une passe par token : 256 × 20 ms = 5 120 ms = 5,12 s. C'est le prix de la famille autorégressive : p(x) exacte, mais une génération morceau par morceau.</p>
+</div>
+<div class="quiz">
+<p>Un modèle à histogramme, entraîné sur 20 exemples, donne p = 0 à une valeur pourtant tout à fait possible. Quelle cause ?</p>
+<button type="button">Le bruit ajouté est trop fort</button>
+<button type="button" data-right>Sa case ne contenait aucun exemple</button>
+<button type="button">Les barres dépassent 1 au total</button>
+<p class="why">Un histogramme ne connaît que ce qu'il a compté : une case sans exemple vaut 0, même si la valeur est possible. Avec peu d'exemples ou beaucoup de dimensions, presque toutes les cases sont vides : d'où les autres familles.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0161-cinq-familles-de-modeles-generatifs.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

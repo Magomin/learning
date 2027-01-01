@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speculative decoding : un brouillon, puis une vérification · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>Speculative decoding : un brouillon, puis une vérification</h1>
+<p class="lede">Ce que tu gagnes : dérouler à la main un tour de speculative decoding (garder, rejeter, remplacer), montrer que le texte reste celui du grand modèle, et calculer ce que le tour fait gagner en temps.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un petit modèle (<i>draft model</i>) écrit N tokens d'avance ; le grand modèle les vérifie tous en une seule passe.</li>
+<li>De gauche à droite, chaque token est gardé avec la chance q ÷ p, plafonnée à 100 % (p : probabilité du brouillon, q : celle du grand modèle). Au premier rejet, on tire un remplaçant dans le résidu (q − p, 0 si négatif, ramené à 100 %) et on jette la suite.</li>
+<li>Ce qui sort suit exactement les probabilités du grand modèle : le brouillon change la vitesse, pas le texte.</li>
+<li>Un tour écrit en moyenne 1 + α + … + α<sup>N</sup> tokens, α étant la part gardée. Brouillon souvent rejeté (texte très libre, haute température) ou réponse de quelques tokens : le gain disparaît.</li>
+<li>Variantes citées par le dépôt : Medusa (des têtes de sortie en plus sur le grand modèle, sans second modèle), EAGLE (un brouillon minuscule qui lit les états internes du grand modèle), lookahead decoding (aucun brouillon). Et un détail de mise en œuvre : le <i>KV cache</i> du grand modèle doit être ramené en arrière après un rejet.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/16-speculative-decoding">AI Engineering from Scratch, « Speculative Decoding — Draft, Verify, Repeat »</a> (phase 07, leçon 16). La règle q ÷ p, le résidu, le token bonus, la formule des tokens par tour et les durées de 30 ms et 3 ms en viennent. La phrase, les probabilités, les deux tirages et le choix de 4 tokens par tour (le dépôt en prend 5) sont un exemple inventé ; tous les résultats sont recalculés ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2211.17192">Leviathan, Kalman et Matias (2023), <i>Fast Inference from Transformers via Speculative Decoding</i></a>, l'article que le dépôt donne pour l'algorithme et pour la preuve que les probabilités du grand modèle sont conservées.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Speculative decoding : le brouillon donnait p = 0,8 à son token, le grand modèle lui donne q = 0,6. Quelle chance a ce token d'être gardé ?</p>
+<button type="button" data-right>75 %</button>
+<button type="button">60 %</button>
+<button type="button">100 %</button>
+<p class="why">La chance vaut q ÷ p = 0,6 ÷ 0,8 = 0,75. Le 60 % prend q seul ; le 100 % vaudrait si q dépassait p.</p>
+</div>
+<div class="quiz">
+<p>Le brouillon propose 5 tokens. Le grand modèle garde le premier et rejette le deuxième. Combien de tokens ce tour ajoute-t-il au texte ?</p>
+<button type="button">1 token</button>
+<button type="button" data-right>2 tokens</button>
+<button type="button">4 tokens</button>
+<p class="why">Le token gardé, plus le remplaçant tiré à la place du rejeté : 2. Les trois tokens suivants sont jetés, car ils avaient été écrits après un mot qui n'est plus là.</p>
+</div>
+<div class="quiz">
+<p>Trois mots A, B, C. Brouillon : p = 0,5 / 0,4 / 0,1. Grand modèle : q = 0,2 / 0,5 / 0,3. Après un rejet on tire dans le résidu (q − p, 0 si négatif, ramené à 100 %). Chance de tirer C ?</p>
+<button type="button">30 %</button>
+<button type="button">20 %</button>
+<button type="button" data-right>67 %</button>
+<p class="why">Résidu : 0 pour A, 0,1 pour B, 0,2 pour C, total 0,3. C : 0,2 ÷ 0,3 = 67 %. Le 20 % oublie de ramener à 100 % ; le 30 % prend q tel quel.</p>
+</div>
+<div class="quiz">
+<p>On remplace le modèle brouillon par un autre, bien plus mauvais. Que devient le texte écrit par speculative decoding ?</p>
+<button type="button" data-right>Aussi bon, mais plus lent</button>
+<button type="button">Moins bon, mais plus rapide</button>
+<button type="button">Moins bon et plus lent</button>
+<p class="why">La règle q ÷ p et le résidu font sortir exactement les probabilités du grand modèle, quel que soit le brouillon. Un mauvais brouillon est seulement rejeté plus souvent : on perd du temps, pas de la qualité.</p>
+</div>
+<div class="quiz">
+<p>Un tour écrit en moyenne 1 + α + α² + … + α<sup>N</sup> tokens, où α est la part des tokens du brouillon gardés et N leur nombre. Avec α = 0,5 et N = 3 ?</p>
+<button type="button">1,5 token</button>
+<button type="button" data-right>1,875 token</button>
+<button type="button">2,5 tokens</button>
+<p class="why">1 + 0,5 + 0,25 + 0,125 = 1,875. Le 1,5 calcule 3 × 0,5 ; le 2,5 y ajoute 1. Le premier rejet arrête le tour : les chances se multiplient d'un token au suivant.</p>
+</div>
+<div class="quiz">
+<p>Grand modèle : 50 ms par passe. Brouillon : 5 ms par token, 4 tokens par tour. Les 4 sont gardés, et la passe donne un token bonus. Temps par token écrit ?</p>
+<button type="button">17,5 ms</button>
+<button type="button">10 ms</button>
+<button type="button" data-right>14 ms</button>
+<p class="why">Le tour dure 4 × 5 + 50 = 70 ms et écrit 4 + 1 = 5 tokens : 70 ÷ 5 = 14 ms. Le 17,5 oublie le bonus ; le 10 oublie le temps du brouillon.</p>
+</div>
+<div class="quiz">
+<p>Tu actives speculative decoding sur un serveur, et la génération devient plus lente qu'avant. Quelle cause est la plus probable ?</p>
+<button type="button" data-right>Presque tous les brouillons sont rejetés</button>
+<button type="button">Le grand modèle lit trop vite</button>
+<button type="button">Le résidu contient trop de mots</button>
+<p class="why">Chaque tour coûte une passe du grand modèle plus le temps du brouillon. Si presque rien n'est gardé, un tour n'écrit qu'un token, et il a coûté plus cher qu'une passe seule. C'est le cas d'un texte très libre, tiré à haute température.</p>
+</div>
+<div class="quiz">
+<p>Le brouillon propose « A B C D ». Le grand modèle rejette B et le remplace par X. Pourquoi jeter C et D sans les examiner ?</p>
+<button type="button">Le grand modèle les a refusés</button>
+<button type="button" data-right>Ils suivaient B, qui a disparu</button>
+<button type="button">Leur probabilité q est trop faible</button>
+<p class="why">Le brouillon a choisi C et D en lisant « A B ». La phrase est maintenant « A X » : ces choix ne valent plus rien, et les probabilités que le grand modèle a calculées derrière B non plus.</p>
+</div>
+<div class="quiz">
+<p>Brouillon : p = 0,7 / 0,2 / 0,1 sur trois mots. Grand modèle : q = 0,4 / 0,4 / 0,2. La part gardée est la somme, mot par mot, du plus petit de p et q. Que vaut-elle ?</p>
+<button type="button">0,4</button>
+<button type="button">0,3</button>
+<button type="button" data-right>0,7</button>
+<p class="why">0,4 + 0,2 + 0,1 = 0,7. Vérification : premier mot proposé 0,7 et gardé 4 fois sur 7, soit 0,4 ; les deux autres toujours gardés, 0,2 et 0,1. Le 0,3 est la part rejetée.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0160-speculative-decoding-brouillon-puis-verification.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

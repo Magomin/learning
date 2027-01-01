@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mixture of Experts (MoE) · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>Mixture of Experts (MoE)</h1>
+<p class="lede">Ce que tu gagnes : router un token à la main dans une couche MoE (scores, top-k, gates, mélange), et expliquer pourquoi un modèle de 671 milliards de paramètres calcule moins par token qu'un modèle de 70.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une couche MoE remplace le FFN par <b>E experts</b> et un <b>routeur</b>. Pour chaque token : un score par expert, on garde le <b>top-k</b>, un softmax sur ces k scores donne les <i>gates</i>, la sortie est le mélange pesé.</li>
+<li>La mémoire grandit avec E, le calcul avec k. DeepSeek-V3 : 671 milliards de paramètres, 37 actifs par token. Le prix : tous les experts restent chargés en mémoire GPU.</li>
+<li>Un routeur laissé seul surcharge quelques experts. Le remède de DeepSeek-V3 : un biais par expert, baissé s'il est trop servi, monté sinon, qui entre dans le <b>choix</b> mais pas dans les gates.</li>
+<li>Le dépôt décrit aussi : une pénalité d'équilibrage ajoutée à la loss (Switch Transformer, Mixtral), les experts partagés que tout token traverse, les experts fins (256 petits experts, 8 actifs), et les cas où un MoE ne vaut pas le coup (petit modèle, appareil à peu de mémoire).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/11-mixture-of-experts">AI Engineering from Scratch, « Mixture of Experts (MoE) »</a> (phase 07, leçon 11). Le mécanisme (scores, top-k, gates sur les scores bruts, biais d'équilibrage) et les chiffres de Llama 3 70B et DeepSeek-V3 en viennent ; les 4 experts, les vecteurs, le routeur, les sorties des experts et γ = 0,6 sont un exemple inventé ici. L'attention est dans <a href="0007-attention.html">la leçon sur l'attention</a>.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2412.19437">DeepSeek-AI (2024), <i>DeepSeek-V3 Technical Report</i></a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un routeur donne à un token les scores E1 0,5 ; E2 4 ; E3 1 ; E4 3. La couche garde le top-2. Quels experts calculent pour ce token ?</p>
+<button type="button" data-right>E2 et E4</button>
+<button type="button">E2 et E3</button>
+<button type="button">E1 et E3</button>
+<p class="why">On garde les deux plus hauts scores : 4 (E2) et 3 (E4). E1 et E3 ne calculent rien pour ce token.</p>
+</div>
+<div class="quiz">
+<p>Deux experts sont retenus, A avec le score 4 et B avec le score 3. La gate d'un expert vaut e<sup>score</sup> divisé par la somme des e<sup>score</sup> des deux (e ≈ 2,718). Quelle gate reçoit A ?</p>
+<button type="button">57 %</button>
+<button type="button">50 %</button>
+<button type="button" data-right>73 %</button>
+<p class="why">e⁴ ÷ (e⁴ + e³) = 54,6 ÷ 74,7 = 73 %. Un point d'écart entre deux scores donne toujours 73 % contre 27 %. 57 % serait 4 ÷ 7 : le partage sans l'exponentielle.</p>
+</div>
+<div class="quiz">
+<p>Une couche MoE a 16 experts de même taille et en réveille 2 par token. Quelle part des paramètres des experts calcule pour un token donné ?</p>
+<button type="button">6,25 %</button>
+<button type="button" data-right>12,5 %</button>
+<button type="button">8 %</button>
+<p class="why">2 ÷ 16 = 12,5 %. La mémoire paie les 16 experts, le calcul n'en paie que 2.</p>
+</div>
+<div class="quiz">
+<p>Scores bruts d'un token : E1 4, E2 3, E3 1. Biais d'équilibrage : E1 −3, E2 0, E3 +1. Le top-2 se choisit sur score + biais, les gates (e<sup>score</sup> ÷ somme, e ≈ 2,718) se calculent sur les scores bruts des deux élus. Quelle gate reçoit E2 ?</p>
+<button type="button">73 %</button>
+<button type="button" data-right>88 %</button>
+<button type="button">12 %</button>
+<p class="why">Score + biais : 1, 3, 2. Les élus sont E2 et E3. Gates sur les scores bruts 3 et 1 : e³ ÷ (e³ + e¹) = 88 %. 73 % serait le calcul sur 3 et 2, les scores biaisés : le biais ne sert qu'au choix.</p>
+</div>
+<div class="quiz">
+<p>On route 100 tokens dans une couche MoE de 8 experts, en top-2. Si la charge était parfaitement répartie, combien de passages recevrait chaque expert ?</p>
+<button type="button" data-right>25 passages</button>
+<button type="button">12,5 passages</button>
+<button type="button">50 passages</button>
+<p class="why">100 tokens × 2 experts chacun = 200 passages, répartis sur 8 experts : 200 ÷ 8 = 25. Oublier le top-2 donne 12,5.</p>
+</div>
+<div class="quiz">
+<p>Règle d'équilibrage : un expert au-dessus de la cible voit son biais baisser de γ, un expert en dessous le voit monter de γ. γ = 0,1, cible 25, biais tous à 0. Charges mesurées : E1 40, E2 25, E3 10. Quels sont les biais de E1, E2, E3 après la mise à jour ?</p>
+<button type="button">+0,1 ; 0 ; −0,1</button>
+<button type="button">−0,1 ; −0,1 ; +0,1</button>
+<button type="button" data-right>−0,1 ; 0 ; +0,1</button>
+<p class="why">E1 est trop servi (40 > 25) : −0,1. E2 est pile à la cible : il ne bouge pas. E3 manque de tokens (10 < 25) : +0,1.</p>
+</div>
+<div class="quiz">
+<p>Pendant l'entraînement d'un MoE, le routeur envoie 90 % des tokens au même expert. Que deviennent les autres experts ?</p>
+<button type="button" data-right>Ils n'apprennent presque rien</button>
+<button type="button">Ils calculent pour rien</button>
+<button type="button">Ils libèrent la mémoire</button>
+<p class="why">Un expert n'apprend que des tokens qu'il reçoit. Les autres restent chargés en mémoire sans rien savoir : on paie leurs paramètres pour rien. D'où l'équilibrage de la charge.</p>
+</div>
+<div class="quiz">
+<p>Un MoE possède 100 milliards de paramètres et en active 10 milliards par token. Chaque paramètre occupe 2 octets. Combien de mémoire GPU faut-il pour ses poids ?</p>
+<button type="button">20 Go</button>
+<button type="button">110 Go</button>
+<button type="button" data-right>200 Go</button>
+<p class="why">Tous les experts doivent être chargés, même ceux qui dorment : 100 milliards × 2 octets = 200 Go. Les 10 milliards actifs fixent le calcul par token, pas la mémoire.</p>
+</div>
+<div class="quiz">
+<p>Modèle A, dense : 70 milliards de paramètres. Modèle B, MoE : 671 milliards au total, 37 milliards actifs par token. Lequel calcule le moins par token, et lequel pèse le plus en mémoire ?</p>
+<button type="button">A calcule moins, B pèse plus</button>
+<button type="button" data-right>B calcule moins, B pèse plus</button>
+<button type="button">B calcule moins, A pèse plus</button>
+<p class="why">B ne fait travailler que 37 milliards de paramètres par token contre 70 pour A, mais il doit garder ses 671 milliards en mémoire.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0155-mixture-of-experts.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

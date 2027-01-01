@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KV cache et Flash Attention · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>KV cache et Flash Attention</h1>
+<p class="lede">Ce que tu gagnes : compter ce qu'un KV cache évite de recalculer et ce qu'il coûte en mémoire, et dérouler à la main le softmax par tuiles de Flash Attention.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>KV cache</b> : la key et la value d'un token ne changent plus une fois calculées, parce qu'il ne regarde que le passé. On les garde : N calculs au lieu de 1 + 2 + … + N. Les comparaisons query · key, elles, restent.</li>
+<li>Son prix est la mémoire : <b>2 × têtes KV × nombres par tête × octets par nombre</b>, par token et par couche. Elle grandit en ligne droite avec le contexte ; partager les keys et values entre têtes (8 têtes KV au lieu de 64) la divise d'autant.</li>
+<li><b>Flash Attention</b> : même résultat que l'attention classique, mais calculé par tuiles avec des sommes courantes, dans la mémoire rapide de la puce. Le tableau N × N n'est jamais écrit dans la grande mémoire du GPU.</li>
+<li>Le dépôt décrit aussi, pour servir un modèle : le <i>speculative decoding</i> (un petit modèle propose plusieurs tokens, le gros les vérifie d'un coup), le <i>continuous batching</i> (une requête finie laisse aussitôt sa place), PagedAttention (le cache rangé par blocs de 16 tokens) et le <i>prefix caching</i> (le cache d'un même début de prompt réutilisé d'une requête à l'autre).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/12-kv-cache-flash-attention">AI Engineering from Scratch, « KV Cache, Flash Attention &amp; Inference Optimization »</a> (phase 07, leçon 12). Le KV cache, le compte 55 contre 10, la formule de taille, les chiffres de Llama 3 70B et le softmax par tuiles en viennent ; la phrase, ses keys, ses values et ses queries sont un exemple inventé ici, sans la division par √d. L'attention est dans <a href="0007-attention.html">la leçon sur l'attention</a>.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2205.14135">Dao et al. (2022), <i>FlashAttention: Fast and Memory-Efficient Exact Attention with IO-Awareness</i></a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un modèle génère 6 tokens, un par un. Sans cache, il recalcule à chaque token la key et la value de tous les tokens présents ; avec un KV cache, seulement celles du nouveau. Combien de calculs de K, V en tout ?</p>
+<button type="button">36 sans, 6 avec</button>
+<button type="button" data-right>21 sans, 6 avec</button>
+<button type="button">21 sans, 21 avec</button>
+<p class="why">Sans cache : 1 + 2 + 3 + 4 + 5 + 6 = 21. Avec cache : un seul calcul par token, donc 6. 36 serait 6 × 6 : c'est compter 6 calculs dès le premier token.</p>
+</div>
+<div class="quiz">
+<p>Taille du KV cache par token et par couche : 2 × têtes KV × nombres par tête × octets par nombre. Un modèle a 24 couches, 16 têtes KV, 64 nombres par tête, 2 octets par nombre. Combien pèse le cache d'un seul token, toutes couches comprises (1 Kio = 1 024 octets) ?</p>
+<button type="button">4 Kio</button>
+<button type="button">48 Kio</button>
+<button type="button" data-right>96 Kio</button>
+<p class="why">Par couche : 2 × 16 × 64 × 2 = 4 096 octets = 4 Kio. Fois 24 couches : 96 Kio. 48 Kio oublie le 2 du départ (il faut garder K <b>et</b> V) ; 4 Kio oublie les couches.</p>
+</div>
+<div class="quiz">
+<p>Flash Attention traite 4 scores en deux tuiles et ne garde entre elles que la somme des e<sup>score</sup>. Tuile 1 : scores 1 et 0. Tuile 2 : scores 2 et 1. On donne e⁰ = 1, e¹ = 2,72, e² = 7,39. Quel poids reçoit le token de score 2 ?</p>
+<button type="button" data-right>53 %</button>
+<button type="button">73 %</button>
+<button type="button">50 %</button>
+<p class="why">La somme court sur les deux tuiles : 2,72 + 1 + 7,39 + 2,72 = 13,83. Poids : 7,39 ÷ 13,83 = 53 %. 73 % serait 7,39 ÷ (7,39 + 2,72) : diviser par la somme de sa seule tuile.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi peut-on garder telles quelles la key et la value d'un ancien token quand de nouveaux tokens s'ajoutent après lui ?</p>
+<button type="button" data-right>Il ne regarde que le passé</button>
+<button type="button">Le softmax les remet à l'échelle</button>
+<button type="button">Les nouveaux tokens les recalculent ensuite</button>
+<p class="why">Un token ne voit que ceux d'avant lui : ce qui arrive après ne peut rien changer à ses calculs. Sa key et sa value sortiraient identiques à chaque passage, autant les garder.</p>
+</div>
+<div class="quiz">
+<p>Le KV cache d'un modèle occupe 10 Gio pour un contexte de 32 000 tokens. Combien pour 128 000 tokens ?</p>
+<button type="button">160 Gio</button>
+<button type="button">10 Gio</button>
+<button type="button" data-right>40 Gio</button>
+<p class="why">Le cache garde une key et une value par token : sa taille est proportionnelle au nombre de tokens. 4 fois plus de tokens, 4 fois plus de mémoire : 40 Gio. 160 Gio serait une croissance au carré.</p>
+</div>
+<div class="quiz">
+<p>Un modèle à 64 têtes d'attention aurait un KV cache de 80 Gio. On fait partager les keys et les values entre têtes : il ne reste que 8 têtes KV. Quelle taille prend le cache ?</p>
+<button type="button">72 Gio</button>
+<button type="button" data-right>10 Gio</button>
+<button type="button">40 Gio</button>
+<p class="why">La taille est proportionnelle au nombre de têtes KV : 8 au lieu de 64, c'est 8 fois moins. 80 ÷ 8 = 10 Gio.</p>
+</div>
+<div class="quiz">
+<p>Pendant une génération, le calcul des keys et des values grossit à chaque token : au 1 000ᵉ token, le modèle en calcule 1 000. Quelle est la cause la plus probable ?</p>
+<button type="button">La mémoire GPU est pleine</button>
+<button type="button">Le contexte est trop court</button>
+<button type="button" data-right>Le KV cache est désactivé</button>
+<p class="why">Avec le cache, chaque nouveau token ne coûte qu'un calcul de key et de value, le sien. En refaire 1 000 au 1 000ᵉ token, c'est tout recalculer à chaque fois : le décodeur naïf.</p>
+</div>
+<div class="quiz">
+<p>Flash Attention calcule le softmax par tuiles, avec des sommes courantes, au lieu d'écrire tout le tableau des scores. Par rapport à l'attention classique, le résultat est :</p>
+<button type="button">Approché, mais plus rapide</button>
+<button type="button" data-right>Identique, aux arrondis près</button>
+<button type="button">Meilleur, car plus précis</button>
+<p class="why">Les sommes courantes donnent exactement la même division à la fin. Le gain vient de la mémoire : on n'écrit plus le tableau N × N dans la mémoire lente du GPU.</p>
+</div>
+<div class="quiz">
+<p>Avec un KV cache, au 50ᵉ token généré : combien de calculs de key et value fait-on, et à combien de keys la query du nouveau token se compare-t-elle ?</p>
+<button type="button" data-right>1 calcul, 50 comparaisons</button>
+<button type="button">1 calcul, 1 comparaison</button>
+<button type="button">50 calculs, 50 comparaisons</button>
+<p class="why">Le cache évite de refaire les 49 anciennes keys et values : 1 seul calcul. Mais la query doit toujours se comparer à toutes les keys, les 49 du cache et la sienne : 50 comparaisons.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0156-kv-cache-et-flash-attention.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
