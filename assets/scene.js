@@ -352,7 +352,7 @@
       const [W, H] = flatBox(cfg.nodes[id])
       return [[x - W / 2 + 1.2 * U, y], [x + W / 2 - 1.2 * U, y], [x, y - H + 1.4 * U]]
     }
-    const centre = (id, step) => { const [x, y] = iso(...place(id, step)); return FLAT[kind(id)] ? [x, y - flatBox(cfg.nodes[id])[1] / 2] : [x, y] }
+    const centre = (id, step) => { const [x, y] = iso(...place(id, step)); return FLAT[kind(id)] ? [x, y - flatBox(cfg.nodes[id])[1] / 2] : kind(id) === 'neuron' ? [x, y - 21 * size(id)] : [x, y] }
     const everywhere = ids.flatMap((id) => [cfg.nodes[id].at, ...cfg.steps.map((s) => s.at?.[id]).filter(Boolean)].flatMap((p) => reachOf(id, p)))
     const xs = everywhere.map((p) => p[0]), ys = everywhere.map((p) => p[1])
     const left = Math.min(...xs) - 2.2 * U, top = Math.min(...ys) - 2.2 * U
@@ -368,10 +368,10 @@
       const length = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / length, uy = (by - ay) / length
       let [x1, y1] = iso(ax + ux * 0.85 * size(a), ay + uy * 0.85 * size(a))
       let [x2, y2] = iso(bx - ux * 0.85 * size(b), by - uy * 0.85 * size(b))
-      if (FLAT[kind(a)] || FLAT[kind(b)]) {
-        // from the edge of a flat node's box, towards the other end
+      if ([a, b].some((id) => FLAT[kind(id)] || kind(id) === 'neuron')) {
+        // from the edge of a flat node's box or of a neuron's sphere, towards the other end
         const A = centre(a), B = centre(b), dx = B[0] - A[0], dy = B[1] - A[1], far = Math.hypot(dx, dy)
-        const out = (id) => { if (!FLAT[kind(id)]) return 0.7 * size(id) * U; const [W, H] = flatBox(cfg.nodes[id]); return Math.min((W / 2 + 8) / Math.abs(dx / far || 1e-9), (H / 2 + 8) / Math.abs(dy / far || 1e-9)) }
+        const out = (id) => { if (kind(id) === 'neuron') return 21 * size(id) + 6; if (!FLAT[kind(id)]) return 0.7 * size(id) * U; const [W, H] = flatBox(cfg.nodes[id]); return Math.min((W / 2 + 8) / Math.abs(dx / far || 1e-9), (H / 2 + 8) / Math.abs(dy / far || 1e-9)) }
         ;[x1, y1, x2, y2] = [A[0] + dx / far * out(a), A[1] + dy / far * out(a), B[0] - dx / far * out(b), B[1] - dy / far * out(b)]
       }
       const el = svg('line', { class: 'link', x1, y1, x2, y2, 'marker-end': 'url(#scene-arrow)' }, linkLayer)

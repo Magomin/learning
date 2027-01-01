@@ -59,7 +59,7 @@
 .scene .c-num { font-size: 14px; fill: var(--s-ink); font-variant-numeric: tabular-nums; }
 .scene .c-tick { font-size: 12px; fill: var(--s-muted); font-variant-numeric: tabular-nums; }
 .scene .c-tick.name { font-size: 13px; fill: var(--s-ink); }
-.scene .note { font-size: 13px; fill: var(--s-ink); paint-order: stroke; stroke: var(--s-surface); stroke-width: 4px; stroke-linejoin: round; font-variant-numeric: tabular-nums; transition: opacity .3s; }
+.scene .note { font-size: 13px; fill: var(--s-ink); paint-order: stroke; stroke: var(--s-surface); stroke-width: 6px; stroke-linejoin: round; font-variant-numeric: tabular-nums; transition: opacity .3s; }
 .scene .link.lit { stroke: var(--s-hue); stroke-width: 2.5; }
 .scene .face { font-size: 15px; font-weight: 500; fill: var(--s-ink); }
 .scene .node.is-on { --fill: #cfe0f7 !important; }
