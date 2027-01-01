@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantization : des poids sur 4 bits · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Quantization : des poids sur 4 bits</h1>
+<p class="lede">Ce que tu gagnes : calculer la mémoire d'un modèle selon son format, quantizer quatre poids en INT4 à la main et mesurer l'erreur, et expliquer pourquoi un pas par ligne, puis AWQ ou GPTQ, sauvent un modèle en 4 bits.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Mémoire des poids = nombre de poids × bits ÷ 8. 70 milliards de poids : 140 Go en 16 bits, 70 Go en 8 bits, 35 Go en 4 bits.</li>
+<li><b>Quantizer : pas = plus grand poids (en valeur absolue) ÷ plus grand entier ; entier = poids ÷ pas, arrondi. Relire : entier × pas.</b> INT4 : 16 entiers, de −8 à 7. INT8 : 256, de −128 à 127. L'erreur ne dépasse pas un demi-pas.</li>
+<li>Un seul pas pour une matrice écrase les lignes aux petits poids ; un pas par ligne (<i>per-channel</i>) les sauve. Si les valeurs ne sont pas centrées sur 0, un décalage (<i>zero-point</i>) évite de gâcher la moitié des entiers.</li>
+<li>En 4 bits l'arrondi naïf casse le modèle. <b>AWQ</b> et <b>GPTQ</b> regardent des exemples de calibration pour savoir quels arrondis coûtent cher ; c'est de la quantization après entraînement (<i>PTQ</i>). La <i>QAT</i> réentraîne le modèle avec l'arrondi dedans : meilleure, bien plus chère.</li>
+<li>Le dépôt ajoute : les poids supportent bien l'arrondi, les activations moins, et les scores d'attention restent en 16 bits ; <b>GGUF</b> est le format de fichier de llama.cpp, qui mêle plusieurs précisions dans un seul fichier pour tourner sur un portable. On vérifie toujours après coup : perplexity, ton eval, vitesse.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/11-quantization">AI Engineering from Scratch, « Quantization: Making Models Fit »</a> (phase 10, leçon 11). Les 140 Go contre les 80 Go d'une A100, la formule (pas, arrondi, relecture) et ses bornes −8 à 7, l'erreur d'un demi-pas, per-tensor contre per-channel, l'idée d'AWQ et de GPTQ, le tableau de Llama 3 70B (perplexity 3,12, 3,14, 4,18, 4,32, cité tel que le dépôt le donne) et la grille de lecture de l'écart en viennent. Les deux lignes de poids, choisies pour que les divisions tombent juste, et l'exemple des activations 0,1 et 5 sont inventés ; tous les calculs sont refaits ici. La perplexity vient de <a href="0115-generer-du-texte-avec-des-n-grammes.html">« Générer du texte avec des n-grams »</a>, et vérifier un modèle sur ta tâche de <a href="0197-evaluer-un-llm-ton-eval-pas-le-benchmark.html">« Évaluer un LLM : ton eval, pas le benchmark »</a>.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2210.17323">Frantar et al. (2022), « GPTQ: Accurate Post-Training Quantization for Generative Pre-trained Transformers »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Format INT4 : entiers de −8 à 7, pas = plus grand poids ÷ 7, entier = poids ÷ pas arrondi au plus proche. Trois poids : 0,21, −0,10 et 0,05. Quels entiers sont stockés ?</p>
+<button type="button">7, −4, 1</button>
+<button type="button" data-right>7, −3, 2</button>
+<button type="button">7, −3, 1</button>
+<p class="why">Pas = 0,21 ÷ 7 = 0,03. 0,21 ÷ 0,03 = 7 ; −0,10 ÷ 0,03 = −3,33, arrondi à −3 ; 0,05 ÷ 0,03 = 1,67, arrondi à 2. Relus : 0,21, −0,09 et 0,06.</p>
+</div>
+<div class="quiz">
+<p>Un modèle a 7 milliards de poids. Tu le stockes sur 4 bits par poids (8 bits font un octet). Combien de mémoire pour les poids ?</p>
+<button type="button">14 Go</button>
+<button type="button">7 Go</button>
+<button type="button" data-right>3,5 Go</button>
+<p class="why">4 bits font un demi-octet : 7 milliards × 0,5 = 3,5 milliards d'octets, soit 3,5 Go. Les 14 Go sont la taille en 16 bits, les 7 Go celle en 8 bits.</p>
+</div>
+<div class="quiz">
+<p>Une matrice est quantizée en INT4 avec un seul pas, fixé par son plus gros poids. Une de ses lignes, aux poids cent fois plus petits, ressort presque entièrement à 0. Pourquoi ?</p>
+<button type="button" data-right>Le pas est trop grand</button>
+<button type="button">Les bits sont trop nombreux</button>
+<button type="button">L'arrondi se fait trop tôt</button>
+<p class="why">Ses poids valent une petite fraction du pas : divisés par lui, ils s'arrondissent à 0. Avec un pas par ligne (per-channel), cette ligne reçoit une règle à sa taille et garde ses 16 graduations.</p>
+</div>
+<div class="quiz">
+<p>Format INT8 : entiers jusqu'à 127, pas = plus grand poids ÷ 127. Le plus grand poids vaut 1,27. Un autre poids vaut 0,066. Quelle valeur le modèle relit-il pour lui ?</p>
+<button type="button" data-right>0,07</button>
+<button type="button">0,06</button>
+<button type="button">0,066</button>
+<p class="why">Pas = 1,27 ÷ 127 = 0,01. 0,066 ÷ 0,01 = 6,6, arrondi à 7. Relu : 7 × 0,01 = 0,07. Le 0,06 tronque au lieu d'arrondir ; le 0,066 oublie que seuls des entiers sont stockés.</p>
+</div>
+<div class="quiz">
+<p>Une ligne de poids a pour plus grand poids 0,28. Elle est stockée en INT4 : pas = plus grand poids ÷ 7, chaque poids arrondi à la graduation la plus proche. Quelle est la pire erreur possible sur un poids ?</p>
+<button type="button">0,04</button>
+<button type="button" data-right>0,02</button>
+<button type="button">0,28</button>
+<p class="why">Pas = 0,28 ÷ 7 = 0,04. Un poids est au pire à mi-chemin entre deux graduations : un demi-pas, 0,02. Le 0,04 est le pas entier.</p>
+</div>
+<div class="quiz">
+<p>Grille de lecture de l'écart de perplexity après quantization : moins de 0,5 excellent, de 1 à 2 acceptable, plus de 2 un problème. Ton modèle passe de 5,0 à 7,6 en 4 bits. Que conclus-tu ?</p>
+<button type="button">Un résultat excellent</button>
+<button type="button">Un résultat acceptable</button>
+<button type="button" data-right>Une quantization ratée</button>
+<p class="why">7,6 − 5,0 = 2,6, au-dessus de 2. À ce niveau ce n'est plus le prix normal des 4 bits : un pas par matrice au lieu d'un par ligne, ou une méthode naïve là où il fallait GPTQ ou AWQ.</p>
+</div>
+<div class="quiz">
+<p>Deux poids sont arrondis avec la même erreur, 0,03. Le premier multiplie une activation de 0,2, le second une activation de 4. De combien la sortie bouge-t-elle à cause du second ?</p>
+<button type="button">0,006</button>
+<button type="button">0,03</button>
+<button type="button" data-right>0,12</button>
+<p class="why">Erreur en sortie = erreur sur le poids × activation : 0,03 × 4 = 0,12. Le premier ne déplace la sortie que de 0,03 × 0,2 = 0,006, vingt fois moins. C'est pourquoi AWQ protège d'abord les poids aux grandes activations.</p>
+</div>
+<div class="quiz">
+<p>AWQ et GPTQ demandent une centaine d'exemples de texte avant de quantizer un modèle déjà entraîné. À quoi servent ces exemples ?</p>
+<button type="button" data-right>À mesurer les activations</button>
+<button type="button">À réentraîner le modèle</button>
+<button type="button">À choisir les bits</button>
+<p class="why">Ce sont les données de calibration : on les fait passer dans le modèle pour voir quelles activations arrivent sur quels poids, donc quels arrondis coûtent cher. Le modèle n'est pas réentraîné : c'est de la quantization après entraînement.</p>
+</div>
+<div class="quiz">
+<p>Ta carte graphique a 24 Go. Le modèle a 34 milliards de poids. En comptant seulement les poids, quel format tient dans la carte ?</p>
+<button type="button">Le 16 bits</button>
+<button type="button" data-right>Le 4 bits</button>
+<button type="button">Le 8 bits</button>
+<p class="why">16 bits : 34 × 2 = 68 Go. 8 bits : 34 Go. 4 bits : 34 × 0,5 = 17 Go, le seul sous 24 Go. Il reste 7 Go pour le calcul lui-même.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0198-quantization-des-poids-sur-4-bits.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

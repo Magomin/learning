@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Constitutional AI : le modèle se juge lui-même · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Constitutional AI : le modèle se juge lui-même</h1>
+<p class="lede">Ce que tu gagnes : suivre une réponse dans la boucle critique-révision de Constitutional AI, noter un groupe de réponses avec une règle et en tirer les avantages, et reconnaître le moment où une boucle d'auto-amélioration doit s'arrêter.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>Constitutional AI</i> remplace la plupart des paires humaines par le jugement du modèle, guidé par une liste de principes écrits. Étage 1 (<i>SL-CAI</i>) : critiquer, réviser, puis SFT sur les réponses révisées. Étage 2 (<i>RLAIF</i>) : le modèle choisit la meilleure de deux réponses, et ces paires nourrissent DPO ou PPO.</li>
+<li>Changer un comportement revient à réécrire une ligne de la constitution. Mais le juge a les angles morts du modèle : la boucle ne dépasse pas ce qu'il sait déjà reconnaître.</li>
+<li>Quand la réponse se vérifie (calcul, tests de code, format), une règle remplace le juge : ici 1 si le nombre est juste, + 0,1 si le format est respecté.</li>
+<li>L'avantage de <a href="0187-rl-pour-les-jeux-alphazero-muzero-grpo.html">GRPO</a> : (reward − moyenne du groupe) ÷ écart-type du groupe. Un groupe où tout le monde a le même reward ne donne aucun signal.</li>
+<li>Santé de la boucle : le reward moyen monte, l'écart-type reste au-dessus de 0, l'écart à la référence (KL) reste borné. Le reste, en une ligne : noter seulement la réponse finale (<i>ORM</i>) passe mieux à l'échelle que noter chaque étape (<i>PRM</i>), plus cher et plus facile à tromper.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/09-constitutional-ai-self-improvement">AI Engineering from Scratch, « Constitutional AI and Self-Improvement »</a> (phase 10, leçon 09). Les deux étages, les quatre principes (résumés ici), le barème du critique, la règle 1 + 0,1, l'avantage relatif au groupe, le signal d'arrêt et les parts de 5 à 10 % et de 3 à 5 tours en viennent ; la question « Combien font 12 × 4 ? », la réponse de 47 mots, les quatre réponses du groupe, leurs avantages et les courbes des cinq tours sont un exemple inventé et calculé ici.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2212.08073">Bai et al. (2022), « Constitutional AI: Harmlessness from AI Feedback »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Règle de reward : 1 si le dernier nombre de la réponse est le bon, plus 0,1 si la réponse est entre des balises &lt;answer&gt;. À « Combien font 7 × 5 ? », le modèle écrit « &lt;answer&gt;36&lt;/answer&gt; ». Son reward ?</p>
+<button type="button">1,1</button>
+<button type="button">0</button>
+<button type="button" data-right>0,1</button>
+<p class="why">7 × 5 = 35 : le nombre est faux, 0. Les balises y sont : + 0,1. Total 0,1. Le format est payé à part, mais si peu qu'une réponse fausse bien présentée reste loin d'une réponse juste.</p>
+</div>
+<div class="quiz">
+<p>Un groupe de 4 réponses à la même question reçoit les rewards 1, 1, 0, 0. Avantage = (reward − moyenne du groupe) ÷ écart-type du groupe, qui vaut ici 0,5. Avantage d'une réponse juste ?</p>
+<button type="button" data-right>+1</button>
+<button type="button">+0,5</button>
+<button type="button">+2</button>
+<p class="why">Moyenne : (1 + 1 + 0 + 0) ÷ 4 = 0,5. (1 − 0,5) ÷ 0,5 = +1. Le +0,5 oublie de diviser par l'écart-type ; le +2 divise le reward sans retirer la moyenne.</p>
+</div>
+<div class="quiz">
+<p>En RLAIF, c'est le modèle qui choisit la meilleure de deux réponses. Ce juge préfère toujours la plus longue. Que devient ce travers ?</p>
+<button type="button">La KL le corrige seule</button>
+<button type="button" data-right>Le modèle entraîné en hérite</button>
+<button type="button">Le vérificateur le rejette ensuite</button>
+<p class="why">Les paires (préférée, rejetée) sont écrites par ce juge, et l'entraînement pousse le modèle vers les préférées : il apprend à allonger. La boucle recopie les angles morts du modèle de départ, d'où un peu de données humaines pour les corriger.</p>
+</div>
+<div class="quiz">
+<p>GRPO : avantage = (reward − moyenne du groupe) ÷ écart-type du groupe, et avantages mis à 0 si l'écart-type est nul. Sur une question trop dure, les 4 réponses ont le reward 0. Les avantages ?</p>
+<button type="button" data-right>Tous nuls : aucun signal</button>
+<button type="button">Tous négatifs : réponses punies</button>
+<button type="button">Tous positifs : réponses renforcées</button>
+<p class="why">Moyenne 0, chaque écart 0, écart-type 0 : les avantages sont mis à 0 et la question ne change rien au modèle. L'avantage compare au groupe, il ne dit pas « mauvais » dans l'absolu : la boucle ne crée pas une capacité que le modèle n'a jamais.</p>
+</div>
+<div class="quiz">
+<p>Reward = 1 si le nombre est juste + bonus si la réponse est balisée. Quelqu'un monte le bonus de 0,1 à 1. À « 7 × 5 ? », que reçoivent « &lt;answer&gt;36&lt;/answer&gt; » puis « 35 » sans balise ?</p>
+<button type="button">0 et 1</button>
+<button type="button" data-right>1 et 1</button>
+<button type="button">1 et 2</button>
+<p class="why">Fausse mais balisée : 0 + 1 = 1. Juste sans balise : 1 + 0 = 1. Même reward : le modèle est payé autant pour bien présenter que pour avoir raison. Avec 0,1 elles valaient 0,1 et 1.</p>
+</div>
+<div class="quiz">
+<p>Tu veux que le modèle cesse de s'excuser au début de chaque réponse. Avec Constitutional AI, que modifies-tu d'abord ?</p>
+<button type="button">Des milliers de paires humaines</button>
+<button type="button">Les poids du reward model</button>
+<button type="button" data-right>Une ligne de la constitution</button>
+<p class="why">Le comportement attendu est écrit dans la constitution : on y ajoute ou on y réécrit un principe, puis le modèle critique, révise et juge d'après ce texte. Réétiqueter des milliers de paires, c'est ce que demandait le RLHF.</p>
+</div>
+<div class="quiz">
+<p>Trois tours d'auto-amélioration. Reward moyen : 0,4 puis 0,7 puis 0,9. Écart-type moyen des rewards dans un groupe : 0,45 puis 0,2 puis 0,01. Que fais-tu ?</p>
+<button type="button">Continuer : le reward monte encore</button>
+<button type="button" data-right>Arrêter : le modèle se répète</button>
+<button type="button">Recommencer : le reward est faux</button>
+<p class="why">Un écart-type qui tombe vers 0 veut dire que les réponses d'un groupe sont devenues les mêmes : plus d'avantage à calculer, et un modèle qui a perdu sa diversité (<i>mode collapse</i>). Le reward qui monte ne le montre pas.</p>
+</div>
+<div class="quiz">
+<p>Un groupe de 4 réponses reçoit les rewards 1,1 / 1,1 / 1,1 / 0. Avantage = (reward − moyenne du groupe) ÷ écart-type du groupe, qui vaut ici 0,476. Avantage de la réponse à 0 ?</p>
+<button type="button">−0,58</button>
+<button type="button">−0,83</button>
+<button type="button" data-right>−1,73</button>
+<p class="why">Moyenne : 3,3 ÷ 4 = 0,825. (0 − 0,825) ÷ 0,476 = −1,73. Le −0,83 oublie de diviser par l'écart-type ; +0,58 est l'avantage des trois bonnes, (1,1 − 0,825) ÷ 0,476, et non −0,58.</p>
+</div>
+<div class="quiz">
+<p>Un RLHF pur demandait 200 000 paires humaines. Un pipeline Constitutional AI en garde 5 à 10 % de ce volume. Combien de paires humaines faut-il encore ?</p>
+<button type="button" data-right>10 à 20 mille</button>
+<button type="button">1 à 2 mille</button>
+<button type="button">180 à 190 mille</button>
+<p class="why">5 % de 200 000 = 10 000 ; 10 % = 20 000. Les humains ne disparaissent pas : leurs paires corrigent les angles morts que le modèle ne peut pas voir seul. 180 à 190 mille, c'est ce qu'on économise.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0196-constitutional-ai-le-modele-se-juge.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
