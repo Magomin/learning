@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les notebooks Jupyter · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Setup &amp; Tooling</p>
+<h1>Les notebooks Jupyter</h1>
+<p class="lede">Ce que tu gagnes : savoir ce que le kernel garde en mémoire quand tu lances une cellule, prévoir ce qu'affiche un notebook lancé dans le désordre, et le vérifier avant de le partager.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un notebook est une liste de cellules ; le <i>kernel</i> est un processus Python à part qui les exécute et garde leurs variables. Le nombre entre crochets est le compteur d'exécutions du kernel, pas le rang de la cellule.</li>
+<li>Le kernel exécute dans l'ordre où tu cliques, pas dans l'ordre de la page. Deux pièges en sortent : l'exécution dans le désordre, et l'état caché (une variable qui survit à sa cellule supprimée).</li>
+<li>Le remède aux deux : redémarrer le kernel et tout relancer de haut en bas (<i>Restart & Run All</i>) avant de partager. Redémarrer libère aussi la mémoire qu'un gros jeu de données occupe.</li>
+<li>Les commandes qui commencent par <code>%</code> sont de Jupyter, pas de Python : <code>%timeit</code> répète une ligne et fait la moyenne, <code>%%time</code> chronomètre la cellule une seule fois. <code>!</code> devant une ligne la passe au terminal.</li>
+<li>On explore dans un notebook, on livre dans un script <code>.py</code>. Google Colab est le même notebook chez Google, avec une carte graphique gratuite ; ses fichiers ne survivent pas à la session.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/00-setup-and-tooling/05-jupyter-notebooks">AI Engineering from Scratch, « Jupyter Notebooks »</a> (phase 0, leçon 05). Le kernel, les deux pièges, leur remède, les commandes <code>%</code> et la règle notebook ou script en viennent. Les trois cellules et leurs chiffres (21, 40, 41) sont un exemple inventé ici. Le dépôt écrit <code>pip install jupyterlab</code> ; sous Windows, <code>python -m pip install jupyterlab</code> dans le venv activé.</p>
+<p class="cite">Source à lire, parmi celles que cite le dépôt : <a href="https://jupyterlab.readthedocs.io/">JupyterLab Docs</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un notebook a trois cellules, de haut en bas : <code>n = 3</code>, puis <code>n = n + 4</code>, puis <code>n * 2</code>. Kernel neuf, tu lances la 1, la 2, encore la 2, puis la 3. Qu'affiche la 3 ?</p>
+<button type="button">14</button>
+<button type="button" data-right>22</button>
+<button type="button">6</button>
+<p class="why">Le kernel garde n entre les exécutions : 3, puis 7, puis 11 au deuxième passage de la cellule 2. 11 × 2 = 22. 14 est ce que donne la page lue de haut en bas.</p>
+</div>
+<div class="quiz">
+<p>De haut en bas, les compteurs de trois cellules se lisent [1], [4], [3]. Qu'est-ce que ça t'apprend ?</p>
+<button type="button" data-right>La deuxième a tourné en dernier</button>
+<button type="button">Le kernel a redémarré quatre fois</button>
+<button type="button">La troisième cellule contient une erreur</button>
+<p class="why">Le compteur numérote les exécutions dans l'ordre où le kernel les a faites. 4 est le plus grand : la deuxième cellule a tourné après la troisième, dont la sortie peut donc être périmée.</p>
+</div>
+<div class="quiz">
+<p>Tu supprimes la cellule <code>seuil = 0.5</code>, puis, sans redémarrer le kernel, tu lances plus bas une cellule qui lit <code>seuil</code>. Que se passe-t-il ?</p>
+<button type="button">NameError, seuil n'existe plus du tout</button>
+<button type="button">Elle marche, seuil vaut alors zéro</button>
+<button type="button" data-right>Elle marche, seuil reste en mémoire</button>
+<p class="why">Supprimer une cellule efface du texte dans la page, pas la variable dans le kernel. Elle y reste jusqu'au redémarrage : c'est l'état caché.</p>
+</div>
+<div class="quiz">
+<p>Kernel neuf. Trois cellules, de haut en bas : <code>a = 5</code>, puis <code>b = a + 1</code>, puis <code>a = 100</code>. Tu les lances dans l'ordre 1, 3, 2. Que vaut b ?</p>
+<button type="button">6</button>
+<button type="button" data-right>101</button>
+<button type="button">105</button>
+<p class="why">Le kernel suit tes clics : a = 5, puis a = 100, puis b = 100 + 1 = 101. Lancé de haut en bas, le même notebook donne b = 6.</p>
+</div>
+<div class="quiz">
+<p>Tu as fait 7 exécutions depuis le démarrage du kernel. Tu le redémarres, puis tu lances deux cellules. Quel compteur porte la dernière ?</p>
+<button type="button">[9]</button>
+<button type="button">[7]</button>
+<button type="button" data-right>[2]</button>
+<p class="why">Le compteur appartient au kernel. Un kernel redémarré est un processus neuf : mémoire vide, compteur reparti de 1. La deuxième cellule lancée porte [2].</p>
+</div>
+<div class="quiz">
+<p>Trois cellules : <code>prix = 50</code>, puis <code>prix = prix - 10</code>, puis <code>prix</code>. Tu as lancé 1, 2, 2, 3 et tu vois 30. Tu fais <i>Restart & Run All</i>. Que montre la cellule 3 ?</p>
+<button type="button">30</button>
+<button type="button" data-right>40</button>
+<button type="button">50</button>
+<p class="why">Après le redémarrage, chaque cellule tourne une seule fois, de haut en bas : 50, puis 50 − 10 = 40. Le 30 venait de la cellule 2 lancée deux fois.</p>
+</div>
+<div class="quiz">
+<p>Tu veux savoir combien de temps prend un entraînement d'environ 20 minutes. Quelle commande mets-tu en tête de la cellule ?</p>
+<button type="button" data-right>%%time, une seule exécution</button>
+<button type="button">%timeit, plusieurs exécutions moyennées</button>
+<button type="button">%env, une variable d'environnement</button>
+<p class="why"><code>%timeit</code> relance le code de nombreuses fois pour faire une moyenne : bon pour une ligne de quelques microsecondes, ruineux pour 20 minutes. <code>%%time</code> chronomètre la cellule une fois.</p>
+</div>
+<div class="quiz">
+<p>Ton notebook marche chez toi. Chez un collègue qui le lance de haut en bas, la deuxième cellule s'arrête sur NameError. Quelle cause est la plus probable ?</p>
+<button type="button" data-right>Une variable créée par une cellule supprimée</button>
+<button type="button">Son ordinateur a moins de mémoire vive</button>
+<button type="button">Le fichier .ipynb a perdu ses sorties</button>
+<p class="why">NameError dit qu'un nom n'existe pas. Chez toi il existe encore dans le kernel, créé par une cellule supprimée ou placée plus bas ; le kernel neuf du collègue ne l'a jamais vu.</p>
+</div>
+<div class="quiz">
+<p>Un entraînement doit tourner chaque nuit, sans personne devant l'écran. Où mets-tu son code ?</p>
+<button type="button">Dans un notebook Jupyter</button>
+<button type="button">Dans une cellule Markdown</button>
+<button type="button" data-right>Dans un script .py</button>
+<p class="why">Un notebook sert à explorer, cellule par cellule, avec quelqu'un qui regarde. Ce qui tourne seul, à heure fixe, va dans un script : on explore dans un notebook, on livre dans un script.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0025-notebooks-jupyter.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

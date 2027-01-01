@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>De LeNet à ResNet · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>De LeNet à ResNet</h1>
+<p class="lede">Ce que tu gagnes : suivre la taille d'une image couche par couche dans un CNN, compter où sont ses paramètres, et expliquer pourquoi le « + x » de ResNet rend entraînable un réseau de cent couches.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La recette de LeNet-5 tient toujours : <b>convolution, pooling, puis dense layers</b>. Le côté de la grille fond (32, 28, 14, 10, 5), le nombre de <i>feature maps</i> monte (1, 6, 16).</li>
+<li>Le <i>pooling</i> 2 × 2 garde un nombre par bloc de 4 cases (la moyenne chez LeNet, souvent le plus grand ailleurs) : côté divisé par deux, aucun poids.</li>
+<li>Les paramètres sont dans les dense layers : 48 120 des 61 706 de LeNet-5 sont dans la première.</li>
+<li>Sans skip, le gradient est un produit d'un facteur par couche : il s'éteint quand le réseau est profond. Le bloc résiduel <b>y = F(x) + x</b> ajoute 1 à ce facteur, et un bloc inutile recopie simplement son entrée.</li>
+<li>Entre les deux, une idée par famille : AlexNet (2012) apporte ReLU, dropout et plus de profondeur ; VGG (2014) n'utilise que des 3 × 3 (deux 3 × 3 voient comme une 5 × 5, avec 18 poids au lieu de 25 par paire de canaux) ; Inception (2014) met plusieurs tailles de kernel en parallèle. Quand un bloc change de taille, son skip passe par une convolution 1 × 1.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/03-cnns-lenet-to-resnet">AI Engineering from Scratch, « CNNs — LeNet to ResNet »</a> (phase 04, leçon 03). Les tailles de LeNet-5, ses 61 706 paramètres (recomptés ici couche par couche) et le bloc y = F(x) + x en viennent ; la grille du pooling, les vecteurs x et F(x) et les facteurs 0,8 et 1,01 des courbes de gradient sont des exemples inventés.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/1512.03385">Deep Residual Learning for Image Recognition (He et al., 2015)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une image de 28 × 28 passe dans une convolution 5 × 5 sans padding (sortie : taille − 5 + 1), puis dans un pooling 2 × 2 qui divise le côté par deux. Côté final ?</p>
+<button type="button">14</button>
+<button type="button" data-right>12</button>
+<button type="button">24</button>
+<p class="why">28 − 5 + 1 = 24, puis 24 / 2 = 12. 24 oublie le pooling ; 14 oublie que la convolution sans padding rétrécit déjà la grille.</p>
+</div>
+<div class="quiz">
+<p>Un <i>average pooling</i> 2 × 2 (la moyenne de chaque bloc) reçoit le bloc [[4, 8], [2, 6]]. Quel nombre garde-t-il ?</p>
+<button type="button" data-right>5</button>
+<button type="button">8</button>
+<button type="button">20</button>
+<p class="why">(4 + 8 + 2 + 6) / 4 = 5. 8 serait un max pooling, qui garde le plus grand ; 20 est la somme, pas la moyenne.</p>
+</div>
+<div class="quiz">
+<p>Un bloc résiduel calcule y = F(x) + x. L'entraînement a poussé tous les poids de F vers zéro, donc F(x) = 0. Que fait ce bloc ?</p>
+<button type="button">Il renvoie toujours zéro</button>
+<button type="button">Il double son entrée</button>
+<button type="button" data-right>Il recopie son entrée</button>
+<p class="why">y = 0 + x = x. Un bloc inutile devient transparent au lieu de gêner : c'est pour ça qu'en ajouter ne rend pas le réseau pire.</p>
+</div>
+<div class="quiz">
+<p>Bloc résiduel : y = ReLU(F(x) + x), où ReLU met les négatifs à 0. Avec x = [1, −2, 4] et F(x) = [−3, 0,5, 1], que vaut y ?</p>
+<button type="button" data-right>[0, 0, 5]</button>
+<button type="button">[−2, −1,5, 5]</button>
+<button type="button">[0, 0,5, 1]</button>
+<p class="why">F(x) + x = [−2, −1,5, 5], puis ReLU met les deux négatifs à 0 : [0, 0, 5]. La deuxième réponse oublie la ReLU ; la troisième oublie d'ajouter x.</p>
+</div>
+<div class="quiz">
+<p>Dans un réseau sans skip, le gradient est multiplié par 0,5 à chaque couche traversée. Que reste-t-il d'un gradient de 1 après 10 couches ?</p>
+<button type="button">Exactement 5</button>
+<button type="button">Environ 0,05</button>
+<button type="button" data-right>Environ 0,001</button>
+<p class="why">0,5 multiplié 10 fois par lui-même : 1 / 1 024, environ 0,001. Les facteurs se multiplient, ils ne s'additionnent pas (5) et ne se divisent pas par la profondeur (0,05).</p>
+</div>
+<div class="quiz">
+<p>Tu fais passer un réseau sans skip de 19 à 32 couches. La loss monte sur les données d'entraînement comme sur celles de test. Ton diagnostic ?</p>
+<button type="button">Overfitting, trop de paramètres</button>
+<button type="button" data-right>Optimisation ratée, réseau profond</button>
+<button type="button">Dataset trop petit, bruit</button>
+<p class="why">Un overfitting ferait baisser la loss d'entraînement. Ici elle monte aussi : le réseau trop profond n'arrive plus à s'optimiser. Le dépôt l'explique par le gradient qui s'éteint ; l'article de ResNet, lui, observe que cette dégradation arrive même quand le gradient passe. Dans les deux lectures, le remède est le skip.</p>
+</div>
+<div class="quiz">
+<p>Sans bias, une convolution K × K de 64 canaux vers 64 canaux a K × K × 64 × 64 poids. Combien pour deux convolutions 3 × 3 empilées, qui voient la même zone qu'une seule 5 × 5 ?</p>
+<button type="button">102 400</button>
+<button type="button" data-right>73 728</button>
+<button type="button">36 864</button>
+<p class="why">2 × 9 × 64 × 64 = 73 728, contre 25 × 64 × 64 = 102 400 pour la 5 × 5. C'est l'idée de VGG : que des 3 × 3, empilées. 36 864 ne compte qu'une des deux.</p>
+</div>
+<div class="quiz">
+<p>Un petit CNN finit par 8 feature maps de 4 × 4, aplaties, puis une dense layer de 50 neurones avec bias. Combien de paramètres dans cette dense layer ?</p>
+<button type="button">1 650</button>
+<button type="button">6 400</button>
+<button type="button" data-right>6 450</button>
+<p class="why">8 × 4 × 4 = 128 entrées ; 128 × 50 = 6 400 poids, plus 50 bias : 6 450. 1 650 aplatit mal (8 × 4 = 32 entrées).</p>
+</div>
+<div class="quiz">
+<p>Dans un bloc résiduel, la première convolution a un stride de 2 : F(x) sort en 16 × 16 alors que x est en 32 × 32. Que faire du skip ?</p>
+<button type="button" data-right>Convolution 1 × 1, stride 2</button>
+<button type="button">Additionner quand même, sans rien changer</button>
+<button type="button">Supprimer le skip de ce bloc</button>
+<p class="why">On ne peut additionner que deux grilles de même taille. Une convolution 1 × 1 de stride 2 sur le skip ramène x en 16 × 16 (et au bon nombre de canaux) ; supprimer le skip ferait perdre le raccourci du gradient.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0074-de-lenet-a-resnet.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

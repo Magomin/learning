@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python pour l'AI Engineering · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Setup &amp; Tooling</p>
+<h1>Python pour l'AI Engineering : les pièges sans erreur</h1>
+<p class="lede">Ce que tu gagnes : repérer à la lecture les trois comportements de Python qui donnent un résultat faux sans aucun message d'erreur, et dire pourquoi une boucle sur des nombres est lente là où NumPy est rapide.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le signe = ne copie pas : il accroche un nom de plus sur le même objet. Pour une liste indépendante, <code>list(x)</code>. Pour une grille, <code>[[0] * 3 for _ in range(2)]</code> et jamais <code>[[0] * 3] * 2</code>, qui répète la même ligne.</li>
+<li>Une valeur par défaut est créée une seule fois, à la lecture du <code>def</code>. Pour une liste, un dict ou un set : <code>=None</code>, et créer l'objet dans la fonction.</li>
+<li>Un générateur se lit une seule fois. Dans une boucle d'entraînement, on le recrée au début de chaque epoch.</li>
+<li>Une liste de nombres coûte 32 octets par nombre (une flèche de 8 et un objet de 24) et se parcourt pas à pas ; un array NumPy en coûte 8 et fait la boucle en code compilé.</li>
+<li>Le reste de la leçon du dépôt est le vocabulaire que tout le cours emploie : f-strings, unpacking, comprehensions, dataclasses, <code>with</code>, <code>random.Random(seed)</code> pour des tirages qu'on peut refaire. Le dépôt lance ses fichiers avec <code>python3</code> ; sous Windows, c'est <code>python</code>.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/00-setup-and-tooling/13-python-for-ai-engineering">AI Engineering from Scratch, « Python for AI Engineering »</a> (phase 0, leçon 13). Les exemples weights / alias, add_bad, batches(range(10), 4) et les tailles de 8 et 24 octets en viennent ; chaque sortie a été relancée ici. Les deux durées (31 ms et moins de 1 ms) ont été mesurées sur le PC où cette leçon a été écrite : le dépôt annonce le même ordre de grandeur sur le sien, le tien donnera d'autres chiffres.</p>
+<p class="cite">Source à lire, parmi celles que le dépôt recommande : <a href="https://docs.python.org/3/tutorial/datastructures.html">The Python Tutorial, « Data Structures »</a> : listes, tuples, sets, dicts et comprehensions.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Trois lignes de Python : <code>a = [1, 2, 3]</code>, puis <code>b = a</code>, puis <code>b.append(4)</code> (qui ajoute 4 au bout). Que rend <code>len(a)</code>, la longueur de a ?</p>
+<button type="button">3</button>
+<button type="button" data-right>4</button>
+<button type="button">Erreur</button>
+<p class="why"><code>b = a</code> ne copie pas : a et b sont deux noms de la même liste. Le 4 ajouté par b est donc aussi dans a. Aucune erreur, c'est bien le piège.</p>
+</div>
+<div class="quiz">
+<p>La fonction <code>def log(x, seen=[])</code> fait <code>seen.append(x)</code> puis rend <code>len(seen)</code>. Tu appelles <code>log(5)</code>, <code>log(7)</code>, <code>log(9)</code>, sans jamais passer seen. Que rend le troisième appel ?</p>
+<button type="button" data-right>3</button>
+<button type="button">1</button>
+<button type="button">9</button>
+<p class="why">La liste par défaut est créée une seule fois, à la lecture du def. Les trois appels ajoutent dans la même : elle contient 5, 7 et 9, longueur 3.</p>
+</div>
+<div class="quiz">
+<p><code>g = (x * x for x in [1, 2, 3])</code> est un générateur des carrés 1, 4 et 9. Un premier <code>sum(g)</code> rend 14. Que rend un deuxième <code>sum(g)</code>, juste après ?</p>
+<button type="button">14</button>
+<button type="button">28</button>
+<button type="button" data-right>0</button>
+<p class="why">Le premier sum a lu le générateur jusqu'au bout. Un générateur ne se relit pas : le deuxième sum additionne zéro élément, et rend 0 sans erreur.</p>
+</div>
+<div class="quiz">
+<p>Un générateur découpe 100 lignes en batches (paquets) de 32 et garde le reste comme dernier batch. Combien de batches, et quelle taille pour le dernier ?</p>
+<button type="button" data-right>4 batches, dernier 4</button>
+<button type="button">3 batches, dernier 32</button>
+<button type="button">4 batches, dernier 32</button>
+<p class="why">3 × 32 = 96, il reste 100 − 96 = 4 lignes : trois batches pleins et un quatrième de 4. « 3 batches » serait la réponse si on jetait le reste.</p>
+</div>
+<div class="quiz">
+<p>Une liste Python coûte par nombre une flèche de 8 octets et un objet float de 24 octets ; un array NumPy, 8 octets par nombre. Pour 500 000 nombres (1 Mo = un million d'octets), combien pèsent la liste et l'array ?</p>
+<button type="button">12 Mo et 4 Mo</button>
+<button type="button" data-right>16 Mo et 4 Mo</button>
+<button type="button">16 Mo et 16 Mo</button>
+<p class="why">Liste : 500 000 × (8 + 24) = 16 000 000 octets, 16 Mo. Array : 500 000 × 8 = 4 Mo. 12 Mo oublie les flèches.</p>
+</div>
+<div class="quiz">
+<p><code>grid = [[0] * 2] * 3</code> fabrique une ligne [0, 0], puis une liste de trois noms posés sur cette même ligne. Après <code>grid[1][0] = 5</code>, que montre <code>print(grid)</code> ?</p>
+<button type="button">Seule la deuxième change</button>
+<button type="button">Python lève une erreur</button>
+<button type="button" data-right>Les trois lignes changent</button>
+<p class="why">Il n'y a qu'une ligne en mémoire, vue trois fois : [[5, 0], [5, 0], [5, 0]]. Avec <code>[[0] * 2 for _ in range(3)]</code>, chaque ligne serait une liste à part.</p>
+</div>
+<div class="quiz">
+<p>Ton entraînement tourne 10 epochs (10 passages sur les données). La loss (l'erreur du modèle) baisse pendant l'epoch 0, puis reste exactement la même jusqu'à la fin, sans erreur. <code>data</code> vient d'une fonction à <code>yield</code>, appelée une fois avant la boucle. La cause ?</p>
+<button type="button">Un learning rate nul</button>
+<button type="button" data-right>Un générateur déjà épuisé</button>
+<button type="button">Une liste trop longue</button>
+<p class="why">Une fonction à yield rend un générateur, lisible une seule fois : dès l'epoch 1 la boucle ne reçoit plus aucun batch. Avec un learning rate nul, la loss n'aurait pas bougé non plus à l'epoch 0.</p>
+</div>
+<div class="quiz">
+<p>La fonction <code>def add_good(item, bucket=None)</code> commence par : si bucket vaut None, <code>bucket = []</code>. Puis elle ajoute item à bucket et rend bucket. Tu appelles <code>add_good("a")</code>, puis <code>add_good("b")</code>. Que contient la liste rendue par le deuxième appel ?</p>
+<button type="button">a puis b</button>
+<button type="button">a tout seul</button>
+<button type="button" data-right>b tout seul</button>
+<p class="why">None ne peut pas être modifié, et <code>bucket = []</code> s'exécute à chaque appel : chacun reçoit une liste neuve. Avec <code>bucket=[]</code> dans le def, la même liste aurait servi deux fois : a puis b.</p>
+</div>
+<div class="quiz">
+<p>Même calcul, un produit scalaire d'un million de nombres : une boucle Python met une trentaine de millisecondes, NumPy moins d'une. Pourquoi NumPy va-t-il plus vite ?</p>
+<button type="button" data-right>Sa boucle tourne en code compilé</button>
+<button type="button">Il calcule avec moins de décimales</button>
+<button type="button">Il saute la moitié des valeurs</button>
+<p class="why">NumPy vérifie le type une fois pour tout l'array, puis parcourt des valeurs rangées côte à côte en code compilé. Python, lui, suit une flèche et vérifie le type à chaque nombre. La précision est la même : des float de 64 bits des deux côtés.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0033-python-pour-l-ai-engineering.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

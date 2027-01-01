@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linux pour l'IA · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Setup &amp; Tooling</p>
+<h1>Linux pour l'IA</h1>
+<p class="lede">Ce que tu gagnes : ne pas rester bloqué sur une machine GPU louée. Lire des droits comme <code>rw-r--r--</code>, débloquer un « Permission denied », installer un outil, et garder un entraînement en vie quand tu fermes ton PC.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une machine GPU louée tourne sous Ubuntu et n'a qu'un terminal. Tout pend sous la racine <code>/</code> ; ton dossier est <code>/home/toi</code>, écrit <code>~</code>. Majuscules et minuscules comptent dans les noms.</li>
+<li>Les droits se lisent par trois (toi, groupe, autres) et s'additionnent : r = 4, w = 2, x = 1. <code>rwxr-xr-x</code> = 755, <code>rw-r--r--</code> = 644. « Permission denied » sur un script : <code>chmod +x</code>.</li>
+<li><code>sudo</code> lance une seule commande en administrateur (root). Installer : <code>sudo apt update</code>, puis <code>sudo apt install -y nom</code>.</li>
+<li>Un entraînement long se lance toujours dans <i>tmux</i> : <code>tmux new -s train</code>, Ctrl+B puis D pour se détacher, <code>tmux attach -t train</code> pour revenir.</li>
+<li>Le reste, à chercher le jour où il sert : <code>df -h</code> et <code>du -sh *</code> pour le disque, <code>grep</code> et <code>tail -f</code> pour lire un journal, <code>htop</code>, <code>kill</code> et <code>nvidia-smi</code> pour les programmes en cours, <code>scp</code> et <code>rsync</code> pour copier entre machines. Sous Windows, <code>wsl --install -d Ubuntu-24.04</code> (PowerShell en administrateur) donne un vrai Linux pour t'entraîner ; un script écrit sous Windows garde des fins de ligne que bash refuse, <code>dos2unix</code> les corrige.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/00-setup-and-tooling/11-linux-for-ai">AI Engineering from Scratch, « Linux for AI »</a> (phase 0, leçon 11). Les dossiers sous <code>/</code>, les commandes, <code>chmod 755</code> et <code>644</code>, apt, tmux, <code>df</code> et <code>du</code> en viennent. Le dépôt compare Linux à macOS ; ici la comparaison est faite avec Windows. Le fichier <code>train.sh</code>, les epochs et tous les chiffres du disque (100 G, 97 G, 60 + 22 + 12 + 3) sont un exemple inventé.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p><code>ls -l</code> affiche <code>-rwxr-x---</code> pour un fichier. Avec r = 4, w = 2, x = 1, quel nombre décrit ses droits ?</p>
+<button type="button">760</button>
+<button type="button">650</button>
+<button type="button" data-right>750</button>
+<p class="why">rwx = 4 + 2 + 1 = 7, r-x = 4 + 1 = 5, --- = 0 : 750. 760 prend le x du groupe pour un w.</p>
+</div>
+<div class="quiz">
+<p>Tu te connectes par ssh à une machine louée pour un entraînement de 6 heures, et tu devras fermer ton PC. Que fais-tu ?</p>
+<button type="button" data-right>Le lancer dans tmux</button>
+<button type="button">Le lancer avec sudo</button>
+<button type="button">Le lancer depuis /tmp</button>
+<p class="why">Ce que lance une connexion ssh s'arrête avec elle. Une session tmux vit sur la machine : tu t'en détaches (Ctrl+B puis D) et l'entraînement continue. sudo donne des droits, pas une session qui survit.</p>
+</div>
+<div class="quiz">
+<p><code>./run.sh</code> répond « Permission denied ». <code>ls -l</code> montre <code>-rw-r--r--</code> et le fichier est à toi. Quelle commande le débloque ?</p>
+<button type="button">sudo apt update</button>
+<button type="button" data-right>chmod +x run.sh</button>
+<button type="button">rm -rf run.sh</button>
+<p class="why">Il n'y a aucun x dans rw-r--r-- : personne n'a le droit de l'exécuter. <code>chmod +x</code> l'ajoute. <code>rm -rf</code> supprimerait le script, sans corbeille.</p>
+</div>
+<div class="quiz">
+<p>Tu tapes <code>chmod 640 notes.txt</code> (r = 4, w = 2, x = 1 ; les chiffres vont dans l'ordre toi, groupe, autres). Que peut faire le groupe ?</p>
+<button type="button" data-right>Seulement lire</button>
+<button type="button">Lire, écrire</button>
+<button type="button">Absolument rien</button>
+<p class="why">Le chiffre du groupe est le deuxième : 4, donc r seul. Lire et écrire, c'est 6, le chiffre du propriétaire ; rien, c'est 0, celui des autres.</p>
+</div>
+<div class="quiz">
+<p>Disque de 200 G, 188 G pris. <code>du -sh *</code> : checkpoints 90 G (six de 15 G), .cache 50 G, data 40 G, reste 8 G. Tu supprimes les quatre plus vieux checkpoints. Combien reste pris ?</p>
+<button type="button">98 G</button>
+<button type="button" data-right>128 G</button>
+<button type="button">140 G</button>
+<p class="why">4 × 15 = 60 G libérés : 188 − 60 = 128 G. 98 G, ce serait supprimer tous les checkpoints ; 140 G, c'est soustraire du disque entier au lieu de ce qui est pris.</p>
+</div>
+<div class="quiz">
+<p><code>deploy.sh</code> est en 644 (r = 4, w = 2, x = 1). Tu veux que toi seul puisses l'exécuter, sans rien changer pour le groupe et les autres. Quel nombre ?</p>
+<button type="button">755</button>
+<button type="button">645</button>
+<button type="button" data-right>744</button>
+<p class="why">Tu ajoutes x = 1 à ton chiffre seulement : 6 + 1 = 7, les deux autres restent à 4. 755 donnerait l'exécution à tout le monde ; 645 la donnerait aux autres et pas à toi.</p>
+</div>
+<div class="quiz">
+<p>Sur ton PC Windows, ton code lit <code>Data/train.csv</code> sans souci alors que le dossier s'appelle <code>data</code>. Sur le serveur Ubuntu : fichier introuvable. Pourquoi ?</p>
+<button type="button">Les droits sont insuffisants</button>
+<button type="button" data-right>Linux distingue les majuscules</button>
+<button type="button">Le disque est plein</button>
+<p class="why">Sous Linux, <code>Data</code> et <code>data</code> sont deux noms différents ; Windows les confond. Un problème de droits dirait « Permission denied », pas « introuvable ».</p>
+</div>
+<div class="quiz">
+<p>Un script <code>.sh</code> écrit sous Windows a bien son droit x, mais sur le serveur bash bute sur la fin de chaque ligne. Quelle est la cause ?</p>
+<button type="button">Un disque plein à craquer</button>
+<button type="button">Une commande lancée sans sudo</button>
+<button type="button" data-right>Des fins de ligne Windows</button>
+<p class="why">Windows termine ses lignes par deux caractères (\r\n), Linux par un seul (\n) : bash lit le \r comme un bout de la commande. <code>dos2unix script.sh</code> le retire.</p>
+</div>
+<div class="quiz">
+<p>Hier tu as lancé un entraînement dans la session tmux « train », tu t'es détaché puis tu as fermé ton PC. Après <code>ssh</code>, quelle commande te rend son écran ?</p>
+<button type="button" data-right>tmux attach -t train</button>
+<button type="button">tmux new -s train</button>
+<button type="button">sudo systemctl restart train</button>
+<p class="why"><code>attach</code> te rattache à la session qui tourne toujours. <code>new</code> tenterait d'en créer une autre du même nom : l'entraînement n'y serait pas.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0031-linux-pour-l-ia.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

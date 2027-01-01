@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classification d'images · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Classification d'images</h1>
+<p class="lede">Ce que tu gagnes : refaire à la main le chemin d'une image jusqu'à sa loss (logits, softmax, cross-entropy), reconnaître le bug du double softmax à sa courbe, et lire dans une confusion matrix où le modèle se trompe.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le modèle sort des <i>logits</i>, une note brute par classe. <b>Softmax</b> : e<sup>note</sup> divisé par la somme. <b>Cross-entropy</b> : −ln(probabilité de la bonne classe).</li>
+<li>La cross-entropy de PyTorch prend les logits. Un softmax avant elle ne plante pas : la loss plafonne, et c'est tout ce que tu verras.</li>
+<li>Une augmentation garde l'étiquette vraie. Le <i>mixup</i> mélange les pixels <b>et</b> les étiquettes ; le <i>label smoothing</i> adoucit la cible (1 − ε + ε / C pour la bonne classe, ε / C pour les autres) et fait payer l'excès de confiance.</li>
+<li>Confusion matrix : ligne = vraie classe, colonne = réponse. La ligne donne le <i>recall</i>, la colonne la <i>precision</i>, les cases hors diagonale disent quoi corriger.</li>
+<li>Le dépôt ajoute : cinq réflexes de la boucle d'entraînement (<code>model.train()</code> / <code>model.eval()</code>, <code>zero_grad()</code> avant <code>backward()</code>, <code>no_grad()</code> à l'évaluation…), la moyenne et l'écart-type de normalisation calculés sur ton propre jeu de données, le top-5 et la calibration.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/04-image-classification">AI Engineering from Scratch, « Image Classification »</a> (phase 04, leçon 04). Les formules (softmax, cross-entropy, label smoothing, mixup) et la lecture de la confusion matrix en viennent ; l'image, les logits 2, 1, 0, la réponse au mélange et la matrice de 150 images sont un exemple inventé ici.</p>
+<p class="cite">Source à lire : <a href="https://cs231n.github.io/neural-networks-3/">CS231n, « Training Neural Networks »</a>, que le dépôt donne comme le tour le plus clair de la chaîne d'entraînement en une page.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un classifieur à 2 classes sort les logits : chat 1, chien 0. On donne e¹ = 2,72 et e⁰ = 1. Quelle probabilité softmax donne-t-il à chat ?</p>
+<button type="button" data-right>0,73</button>
+<button type="button">0,27</button>
+<button type="button">2,72</button>
+<p class="why">Softmax : e<sup>note</sup> divisé par la somme. 2,72 / (2,72 + 1) = 2,72 / 3,72 = 0,73. 0,27 est la part de chien ; 2,72 oublie la division.</p>
+</div>
+<div class="quiz">
+<p>Ton code écrit <code>loss = cross_entropy(softmax(model(x)), y)</code> avec la cross-entropy de PyTorch, qui attend les logits. Que verras-tu à l'entraînement ?</p>
+<button type="button">Une erreur au lancement</button>
+<button type="button" data-right>Une loss qui plafonne</button>
+<button type="button">Une loss devenue négative</button>
+<p class="why">La cross-entropy refait un softmax sur des probabilités : tout s'aplatit. Sur 3 classes, même une réponse parfaite (1, 0, 0) redevient 0,58 et la loss ne passe pas sous 0,55. Rien ne plante : c'est pour ça que le bug dure.</p>
+</div>
+<div class="quiz">
+<p>Confusion matrix de fleurs. Ligne « rose » (les vraies roses) : 30 dites rose, 10 dites tulipe. Colonne « rose » (tout ce que le modèle a appelé rose) : 30 vraies roses, 20 vraies tulipes. Quel est le recall de rose ?</p>
+<button type="button">60 %</button>
+<button type="button">30 %</button>
+<button type="button" data-right>75 %</button>
+<p class="why">Le recall se lit sur la ligne : 30 roses trouvées sur 30 + 10 = 40 vraies roses, soit 75 %. 60 % est la precision, lue sur la colonne : 30 sur 50.</p>
+</div>
+<div class="quiz">
+<p>Trois classes. Le modèle donne 0,25 à chat, 0,5 à chien, 0,25 à oiseau ; la vraie classe est chien. On donne ln(0,5) = −0,69 et ln(0,25) = −1,39. Que vaut la cross-entropy ?</p>
+<button type="button" data-right>0,69</button>
+<button type="button">1,39</button>
+<button type="button">0,5</button>
+<p class="why">Elle ne lit que la probabilité de la bonne classe : −ln(0,5) = 0,69. 1,39 serait la loss si la vraie classe était chat ou oiseau.</p>
+</div>
+<div class="quiz">
+<p>Label smoothing avec ε = 0,2 sur 4 classes : on retire ε à la bonne classe puis on partage ε entre les 4 classes, elle comprise. Quelle cible reçoit la bonne classe ?</p>
+<button type="button">0,8</button>
+<button type="button" data-right>0,85</button>
+<button type="button">0,95</button>
+<p class="why">1 − 0,2 = 0,8, plus sa part du partage, 0,2 / 4 = 0,05 : 0,85. Les trois autres reçoivent 0,05 chacune, et le total fait bien 1.</p>
+</div>
+<div class="quiz">
+<p>Mixup avec λ = 0,6 : l'image A pèse 0,6 et l'image B pèse 0,4. Au même endroit, le pixel de A vaut 50 et celui de B vaut 200. Que vaut le pixel mélangé ?</p>
+<button type="button">140</button>
+<button type="button">125</button>
+<button type="button" data-right>110</button>
+<p class="why">0,6 × 50 + 0,4 × 200 = 30 + 80 = 110. 140 inverse les deux poids ; 125 est la simple moyenne, qui ne vaut que pour λ = 0,5.</p>
+</div>
+<div class="quiz">
+<p>Avec mixup, la loss d'entraînement est plus haute que sans, alors que l'accuracy de validation est égale ou meilleure. Pourquoi la loss d'entraînement monte-t-elle ?</p>
+<button type="button" data-right>La cible partagée coûte toujours</button>
+<button type="button">Le modèle apprend moins bien</button>
+<button type="button">Les images sont mal normalisées</button>
+<p class="why">Face à une cible 0,7 / 0,3, même la réponse parfaite 0,7 / 0,3 paie −(0,7 × ln 0,7 + 0,3 × ln 0,3) = 0,61, jamais 0. La loss monte par construction ; on juge le modèle sur la validation, faite d'images nettes.</p>
+</div>
+<div class="quiz">
+<p>Validation d'un détecteur de défauts : 90 pièces saines, 10 pièces avec défaut. Le modèle répond « saine » à chaque fois. Quelles sont son accuracy et son recall sur la classe défaut ?</p>
+<button type="button">90 % et 10 %</button>
+<button type="button" data-right>90 % et 0 %</button>
+<button type="button">10 % et 0 %</button>
+<p class="why">Il a raison sur les 90 saines : 90 / 100 = 90 % d'accuracy. Il ne trouve aucun des 10 défauts : recall 0 / 10 = 0 %. L'accuracy seule cache qu'il ne sert à rien.</p>
+</div>
+<div class="quiz">
+<p>Tu entraînes un lecteur de chiffres manuscrits. Tu ajoutes comme augmentation une rotation au hasard jusqu'à 180°, et les 6 et les 9 se mettent à être confondus. Quelle est la cause ?</p>
+<button type="button">Learning rate trop grand</button>
+<button type="button">Trop peu de rotations</button>
+<button type="button" data-right>La rotation change l'étiquette</button>
+<p class="why">Une augmentation doit garder l'étiquette vraie. Un 6 retourné est un 9, mais il garde l'étiquette « 6 » : le modèle apprend une chose fausse. Pour des chiffres, on se limite à de petites rotations.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0075-classification-d-images.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

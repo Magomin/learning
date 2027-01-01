@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPU et cloud · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Setup &amp; Tooling</p>
+<h1>GPU et cloud</h1>
+<p class="lede">Ce que tu gagnes : savoir si ton PC a une carte graphique utilisable, où en trouver une sinon, chronométrer le gain sans te tromper et calculer la taille de modèle qui tient dans sa mémoire.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Entraîner, c'est multiplier des matrices, et chaque case du résultat se calcule sans attendre les autres : un <i>GPU</i> les fait en parallèle. Ordre de grandeur du dépôt : 8 heures sur CPU, 10 minutes sur GPU.</li>
+<li>Vérifier : <code>nvidia-smi</code> dans PowerShell (Windows voit-il la carte ?), puis <code>torch.cuda.is_available()</code> (PyTorch peut-il s'en servir ?). Sous Windows, la commande d'installation de PyTorch avec CUDA se copie depuis le sélecteur de pytorch.org : sans elle, la réponse reste False même avec une carte NVIDIA.</li>
+<li>Trois endroits où calculer : ta carte NVIDIA, Google Colab (gratuit, GPU T4, rien à installer), un GPU loué (0,20 à 2,00 $ l'heure, connexion par <code>ssh</code>). Et sans GPU, <code>"cuda" if torch.cuda.is_available() else "cpu"</code> fait tourner le même code sur CPU.</li>
+<li>Chronométrer un GPU : <code>torch.cuda.synchronize()</code> avant de lancer et avant d'arrêter le chrono, et on compare le deuxième passage, le premier payant le démarrage.</li>
+<li>La <i>VRAM</i> limite la taille du modèle : en <i>fp16</i>, 2 octets par paramètre, donc les Go divisés par 2 donnent les milliards de paramètres, moins une marge.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/00-setup-and-tooling/03-gpu-setup-and-cloud">AI Engineering from Scratch, « GPU Setup &amp; Cloud »</a> (phase 0, leçon 03). Les 8 heures contre 10 minutes, les trois options et leurs prix, le produit de matrices 5000 × 5000, <code>synchronize()</code>, les lignes affichées et la règle des 2 octets par paramètre en viennent. La carte de 8 Go, celle de 16 Go, les quatre tailles de modèle et les temps du chronométrage (2,400 s, 0,040 s, 0,001 s) sont des exemples inventés : le dépôt ne donne aucun temps mesuré.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://tokenquest.kubesimplify.com/learn/gpu-vs-cpu">Token Quest, « Why use a GPU? »</a>, une introduction en images au travail qui peut se faire en parallèle.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une carte a 24 Go de VRAM. En fp16, un paramètre pèse 2 octets. Combien de paramètres au plus, avant toute marge ?</p>
+<button type="button" data-right>12 milliards</button>
+<button type="button">24 milliards</button>
+<button type="button">48 milliards</button>
+<p class="why">24 Go / 2 octets = 12 milliards. Multiplier par 2 (48) prend la règle à l'envers : 2 octets par paramètre, pas 2 paramètres par octet.</p>
+</div>
+<div class="quiz">
+<p>Sous Windows, <code>nvidia-smi</code> affiche bien ta carte, mais <code>torch.cuda.is_available()</code> répond False. Quelle cause ?</p>
+<button type="button">Un pilote NVIDIA absent</button>
+<button type="button" data-right>Un PyTorch sans CUDA</button>
+<button type="button">Une VRAM trop petite</button>
+<p class="why"><code>nvidia-smi</code> répond : le pilote et la carte sont là. C'est PyTorch qui a été installé dans sa version CPU ; la commande avec CUDA se copie depuis le sélecteur de pytorch.org.</p>
+</div>
+<div class="quiz">
+<p>Sans <code>torch.cuda.synchronize()</code>, ton chrono affiche 0,001 s pour un produit de matrices 5000 × 5000 sur GPU. Pourquoi est-ce faux ?</p>
+<button type="button">La matrice était vide</button>
+<button type="button">Le CPU calculait tout</button>
+<button type="button" data-right>Le calcul tournait encore</button>
+<p class="why">Le GPU travaille en différé : la ligne rend la main avant la fin du calcul. <code>synchronize()</code> attend qu'il soit fini, et le chrono mesure alors le vrai temps.</p>
+</div>
+<div class="quiz">
+<p>Un entraînement prend 6 heures sur CPU. Un GPU le fait 40 fois plus vite. Combien de temps ?</p>
+<button type="button">24 minutes</button>
+<button type="button" data-right>9 minutes</button>
+<button type="button">15 minutes</button>
+<p class="why">6 h = 360 minutes, et 360 / 40 = 9 minutes. 15 vient de 6 h comptées comme 600 minutes.</p>
+</div>
+<div class="quiz">
+<p>Tu loues un GPU à 1,20 $ l'heure pour un entraînement de 25 minutes. Combien paies-tu ?</p>
+<button type="button" data-right>0,50 $</button>
+<button type="button">3,00 $</button>
+<button type="button">30,00 $</button>
+<p class="why">1,20 × 25 / 60 = 0,50 $. 30 vient de 1,20 × 25 sans convertir les minutes en heures.</p>
+</div>
+<div class="quiz">
+<p>Un modèle a 3 milliards de paramètres. En fp16, 2 octets par paramètre, combien pèsent ses poids ?</p>
+<button type="button">1,5 Go</button>
+<button type="button">12 Go</button>
+<button type="button" data-right>6 Go</button>
+<p class="why">3 milliards × 2 octets = 6 Go. 12 Go serait le poids en fp32, 4 octets par paramètre.</p>
+</div>
+<div class="quiz">
+<p>On multiplie deux matrices 2000 × 2000. Chaque case du résultat demande 2000 multiplications. Combien en tout ?</p>
+<button type="button">4 millions</button>
+<button type="button" data-right>8 milliards</button>
+<button type="button">8 millions</button>
+<p class="why">2000 × 2000 = 4 millions de cases, fois 2000 multiplications chacune : 8 milliards. 4 millions n'est que le nombre de cases.</p>
+</div>
+<div class="quiz">
+<p>Ton code écrit <code>.to("cuda")</code> en dur, et tu le lances sur un PC sans carte NVIDIA. Que se passe-t-il ?</p>
+<button type="button" data-right>Il plante avec une erreur</button>
+<button type="button">Il bascule seul sur CPU</button>
+<button type="button">Il tourne seulement plus lentement</button>
+<p class="why">PyTorch ne bascule pas tout seul. C'est la ligne <code>"cuda" if torch.cuda.is_available() else "cpu"</code> qui choisit, et elle est à écrire.</p>
+</div>
+<div class="quiz">
+<p>Tu n'as pas de carte NVIDIA et tu veux essayer une idée vingt minutes, sans payer ni rien installer. Quelle option ?</p>
+<button type="button">Un GPU loué</button>
+<button type="button">Une carte achetée</button>
+<button type="button" data-right>Google Colab gratuit</button>
+<p class="why">Colab prête un GPU T4 dans le navigateur, sans installation. Le GPU loué se paie à l'heure et demande une connexion <code>ssh</code> et une installation.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0023-gpu-et-cloud.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

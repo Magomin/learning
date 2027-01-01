@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Déboguer et profiler · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Setup &amp; Tooling</p>
+<h1>Déboguer et profiler</h1>
+<p class="lede">Ce que tu gagnes : attraper un entraînement qui tourne sans erreur mais sur du vide, et savoir quelle partie accélérer avant de payer un GPU plus gros.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un bug d'IA ne plante pas toujours : il tourne et rend un mauvais modèle. Cherche de bas en haut : le Python ordinaire, puis les tenseurs, et seulement après les courbes d'entraînement.</li>
+<li>Un tenseur se regarde par son résumé : shape, dtype, device, min, max, <code>has_nan</code>. Un nan contamine tout calcul qui le touche : trouve le premier tenseur où il apparaît. Causes citées par le dépôt : learning rate trop grand, division par zéro, log de zéro ou d'un nombre négatif, gradients qui explosent.</li>
+<li><code>breakpoint()</code> derrière une condition ne s'arrête que quand ça va mal ; dans la pause, <code>p</code> affiche, <code>c</code> reprend, <code>q</code> quitte. <code>logging</code> garde chaque message avec son heure et son niveau dans un fichier.</li>
+<li>Mesure avant d'accélérer : chronomètre chaque section d'un pas, calcule la part de chacune, et attaque la plus grosse. Souvent c'est le chargement des données, et le remède est <code>num_workers</code>, pas un GPU.</li>
+<li>Le reste, pour le jour où il sert : <code>python -m cProfile -s cumtime train.py</code> (le temps de chaque fonction), <code>tracemalloc</code> (la mémoire par ligne), réduire le batch en premier quand la mémoire du GPU déborde, comparer les identifiants du train et du test contre une fuite de données, TensorBoard pour les courbes. Ces commandes sont les mêmes dans PowerShell ; sous Windows, <code>num_workers</code> au-dessus de 0 demande que le script lance l'entraînement sous <code>if __name__ == "__main__":</code>.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/00-setup-and-tooling/12-debugging-and-profiling">AI Engineering from Scratch, « Debugging and Profiling »</a> (phase 0, leçon 12). Les trois niveaux et les 80 %, <code>debug_print</code>, le batch (32, 784), les lignes de journal des pas 100 et 450, la condition du <code>breakpoint()</code>, le <code>Timer</code> et les 60 % du chargement viennent de la leçon et de son <code>code/debug_tools.py</code>. La forme de la courbe, le nan du pas 451, les heures du journal, le nom <code>probs</code> et toutes les durées (0,60 + 0,15 + 0,25 s, le GPU deux fois plus rapide, le chargement divisé par 4) sont un exemple inventé. La remarque sur Windows n'est pas dans le dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Tu chronomètres un pas d'entraînement : chargement des données 1,2 s, forward 0,3 s, backward 0,5 s. Quelle part du pas prend le chargement ?</p>
+<button type="button" data-right>60 %</button>
+<button type="button">40 %</button>
+<button type="button">150 %</button>
+<p class="why">Le pas dure 1,2 + 0,3 + 0,5 = 2,0 s, et 1,2 / 2,0 = 60 %. 40 % est la part du reste ; 150 % divise par le reste au lieu du total.</p>
+</div>
+<div class="quiz">
+<p>Tu écris <code>breakpoint()</code> sans condition dans une boucle de 10 000 pas, pour attraper un nan qui arrive vers le pas 451. Que se passe-t-il ?</p>
+<button type="button">Un arrêt au premier nan</button>
+<button type="button" data-right>Un arrêt à chaque pas</button>
+<button type="button">Aucun arrêt avant la fin</button>
+<p class="why">Sans condition, le programme se met en pause à chaque passage : 450 fois avant d'arriver au pas utile. Derrière <code>if torch.isnan(loss):</code> il ne s'arrête qu'une fois.</p>
+</div>
+<div class="quiz">
+<p>Un modèle a trois couches. <code>has_nan</code> vaut False à l'entrée et à la sortie de la couche 1, True à la sortie de la couche 2 et de la couche 3. Où chercher ?</p>
+<button type="button">Avant la couche 1</button>
+<button type="button">Dans la couche 3</button>
+<button type="button" data-right>Dans la couche 2</button>
+<p class="why">Un nan contamine tout ce qui le suit : la couche 3 ne fait que le recopier. Le coupable est le premier endroit où il apparaît, entre l'entrée saine et la sortie de la couche 2.</p>
+</div>
+<div class="quiz">
+<p>Un pas dure 2,0 s : données 1,2 s, forward 0,3 s, backward 0,5 s. Un GPU deux fois plus rapide divise par deux forward et backward. Combien dure le pas ?</p>
+<button type="button">1,0 s</button>
+<button type="button" data-right>1,6 s</button>
+<button type="button">0,8 s</button>
+<p class="why">Le chargement ne bouge pas : 1,2 + 0,15 + 0,25 = 1,6 s. 1,0 s suppose que tout le pas est divisé par deux ; 0,8 s oublie de diviser et oublie les données.</p>
+</div>
+<div class="quiz">
+<p>Un pas dure 0,9 s, dont 0,6 s de chargement des données. Avec trois workers, le chargement est divisé par trois. Combien dure le pas ?</p>
+<button type="button">0,3 s</button>
+<button type="button">0,7 s</button>
+<button type="button" data-right>0,5 s</button>
+<p class="why">Le reste du pas vaut 0,9 − 0,6 = 0,3 s et ne change pas ; le chargement tombe à 0,2 s : 0,2 + 0,3 = 0,5 s. 0,3 s divise tout le pas par trois.</p>
+</div>
+<div class="quiz">
+<p><code>debug_print</code> affiche <code>shape=(64, 3, 32, 32)</code> pour un batch d'images. Combien de nombres ce tenseur contient-il ?</p>
+<button type="button" data-right>196 608</button>
+<button type="button">6 144</button>
+<button type="button">3 072</button>
+<p class="why">On multiplie toutes les dimensions : 64 × 3 × 32 × 32 = 196 608. 3 072 est la taille d'une seule image (3 × 32 × 32) ; 6 144 oublie un des deux 32.</p>
+</div>
+<div class="quiz">
+<p>Tout calcul qui touche un nan donne nan. Que vaut la moyenne des trois nombres 2, nan et 4 ?</p>
+<button type="button">3</button>
+<button type="button">2</button>
+<button type="button" data-right>nan</button>
+<p class="why">2 + nan + 4 = nan, et nan / 3 = nan. Le nan n'est pas ignoré : c'est pour cela qu'un seul suffit à ruiner la loss de tout un batch.</p>
+</div>
+<div class="quiz">
+<p>Ton modèle affiche 99 % de bonnes réponses sur le test. Tu compares les identifiants : 500 des 2 000 exemples du test sont aussi dans le train. Que conclure ?</p>
+<button type="button" data-right>Le score est gonflé</button>
+<button type="button">Le modèle est excellent</button>
+<button type="button">Le test est difficile</button>
+<p class="why">Un quart du test a déjà été vu à l'entraînement : le modèle peut le réciter. C'est une fuite de données (<i>data leakage</i>) ; le score ne dit rien de ce qu'il fera sur du neuf.</p>
+</div>
+<div class="quiz">
+<p>Un entraînement casse à 3 h du matin ; le terminal n'affiche plus que les dernières lignes. Qu'aurait gardé <code>logging</code> dans son fichier ?</p>
+<button type="button">La valeur de chaque tenseur</button>
+<button type="button" data-right>Chaque message avec son heure</button>
+<button type="button">Le temps de chaque fonction</button>
+<p class="why"><code>logging</code> écrit tes messages avec l'heure et le niveau (INFO, WARNING, ERROR). Le temps de chaque fonction, c'est cProfile ; les valeurs des tenseurs, personne ne les garde pour toi.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0032-deboguer-et-profiler.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

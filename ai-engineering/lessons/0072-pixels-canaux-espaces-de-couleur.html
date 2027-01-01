@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixels, canaux, espaces de couleur · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Pixels, canaux, espaces de couleur</h1>
+<p class="lede">Ce que tu gagnes : suivre un pixel du capteur jusqu'au tensor qu'attend un modèle de vision, refaire à la main chaque étape de ce trajet, et reconnaître les erreurs de préparation qui ne plantent jamais.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une image est un tensor de mesures de lumière : des entiers <code>uint8</code> de 0 à 255, trois par pixel en couleur, de shape (hauteur, largeur, 3).</li>
+<li>Deux rangements des mêmes nombres : <b>HWC</b> (fichiers, PIL, OpenCV) et <b>CHW</b> (PyTorch). <code>transpose(2, 0, 1)</code> passe de l'un à l'autre sans changer une valeur.</li>
+<li>Avant un modèle déjà entraîné : diviser par 255, puis, canal par canal, ôter la moyenne et diviser par l'écart-type de <b>son</b> entraînement. Pour ImageNet : moyennes 0,485 / 0,456 / 0,406, écarts-types 0,229 / 0,224 / 0,225.</li>
+<li>Un type, une plage ou un ordre de canaux faux ne lève pas d'erreur : OpenCV, par exemple, range B, G, R. Avant le modèle, affiche la shape, le type, le minimum et le maximum.</li>
+<li>Le reste de la leçon du dépôt : le gris est une somme pondérée (0,299 / 0,587 / 0,114) ; HSV et YCbCr séparent la luminosité de la teinte ; un modèle a une taille d'entrée fixe, souvent 224 × 224, d'où un <i>resize</i> (changement de taille) : <i>bilinear</i> pour une photo, <i>nearest</i> dès que les cases portent des numéros de classe.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/01-image-fundamentals">AI Engineering from Scratch, « Image Fundamentals: Pixels, Channels, Color Spaces »</a> (phase 04, leçon 01). Le pixel (210, 140, 30), HWC et CHW, les moyennes et écarts-types d'ImageNet et les poids du gris en viennent ; l'image de 2 × 2 pixels et tous les résultats sont un exemple inventé, calculé ici.</p>
+<p class="cite">Source à lire, parmi celles que le dépôt recommande : <a href="https://pytorch.org/vision/stable/models.html">la documentation des modèles de torchvision</a>, que le dépôt donne comme référence pour ces moyennes et écarts-types.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une image sort d'un fichier en HWC avec la shape (224, 320, 3) : 224 de haut, 320 de large, 3 canaux. Quelle est sa shape après <code>transpose(2, 0, 1)</code>, qui met l'axe 2 en tête puis garde les deux autres dans l'ordre ?</p>
+<button type="button" data-right>(3, 224, 320)</button>
+<button type="button">(3, 320, 224)</button>
+<button type="button">(320, 224, 3)</button>
+<p class="why">L'axe 2 (les 3 canaux) passe en tête, puis l'axe 0 (224) et l'axe 1 (320) : (3, 224, 320), l'ordre CHW. Hauteur et largeur ne s'échangent pas.</p>
+</div>
+<div class="quiz">
+<p>Le canal vert d'un pixel vaut 200 sur 255. Pour le vert, la moyenne d'ImageNet est 0,456 et l'écart-type 0,224. Tu divises par 255, tu ôtes la moyenne, tu divises par l'écart-type. Que reçoit le modèle ?</p>
+<button type="button">environ 0,78</button>
+<button type="button">environ 891</button>
+<button type="button" data-right>environ 1,47</button>
+<p class="why">200 / 255 = 0,784, puis (0,784 − 0,456) / 0,224 = 1,47. 0,78 s'arrête après la division par 255 ; 891 l'oublie : (200 − 0,456) / 0,224.</p>
+</div>
+<div class="quiz">
+<p>Un modèle entraîné sur ImageNet (entrées divisées par 255, puis standardisées par canal) donne des réponses absurdes sur tes photos, sans erreur. Tu inspectes ce que tu lui envoies : float32, shape (3, 224, 224), valeurs de 0 à 255. Qu'as-tu oublié ?</p>
+<button type="button">Le passage en CHW</button>
+<button type="button" data-right>Diviser par 255, standardiser</button>
+<button type="button">La conversion en gris</button>
+<p class="why">La shape (3, 224, 224) est déjà en CHW. Mais des valeurs jusqu'à 255 là où le modèle a vu des nombres autour de −2 à 2,6 : il manque la division par 255 et la standardisation.</p>
+</div>
+<div class="quiz">
+<p>Le gris d'un pixel est 0,299 × R + 0,587 × G + 0,114 × B. Combien vaut-il pour le pixel (R, G, B) = (100, 200, 50) ?</p>
+<button type="button">117</button>
+<button type="button" data-right>153</button>
+<button type="button">350</button>
+<p class="why">29,9 + 117,4 + 5,7 = 153. 117 est la moyenne simple des trois, qui ignore que le vert pèse plus ; 350 est leur somme.</p>
+</div>
+<div class="quiz">
+<p>Une image en couleur (3 canaux) de 100 pixels de haut et 200 de large est stockée en uint8, un octet par valeur. Combien d'octets occupe-t-elle en mémoire ?</p>
+<button type="button" data-right>60 000 octets</button>
+<button type="button">20 000 octets</button>
+<button type="button">480 000 octets</button>
+<p class="why">100 × 200 = 20 000 pixels, et trois valeurs d'un octet par pixel : 60 000 octets. 20 000 oublie les canaux ; 480 000 compte des bits.</p>
+</div>
+<div class="quiz">
+<p>Une image HWC de 2 × 2 pixels, chaque pixel écrit (R, G, B). Ligne du haut : (10, 20, 30) puis (40, 50, 60). Ligne du bas : (70, 80, 90) puis (100, 110, 120). Après passage en CHW, que contient le plan G, lu ligne par ligne ?</p>
+<button type="button">10, 20, 30, 40</button>
+<button type="button">10, 40, 70, 100</button>
+<button type="button" data-right>20, 50, 80, 110</button>
+<p class="why">Le plan G rassemble la deuxième valeur de chaque pixel : 20, 50, 80, 110. « 10, 40, 70, 100 » est le plan R ; « 10, 20, 30, 40 » lit les nombres dans l'ordre HWC sans les trier par canal.</p>
+</div>
+<div class="quiz">
+<p>Tu charges la photo d'une voiture rouge vif avec OpenCV, qui range les trois canaux dans l'ordre B, G, R. Tu l'affiches avec un outil qui lit R, G, B. De quelle couleur paraît la voiture ?</p>
+<button type="button">Verte</button>
+<button type="button">Rouge</button>
+<button type="button" data-right>Bleue</button>
+<p class="why">Le rouge vif est (R, G, B) = (255, 0, 0). OpenCV le range (0, 0, 255). Lu comme R, G, B, c'est 255 dans le canal bleu : la voiture paraît bleue, sans aucune erreur.</p>
+</div>
+<div class="quiz">
+<p>Pour passer en gris on calcule 0,299 × R + 0,587 × G + 0,114 × B, et non la moyenne des trois canaux. Pourquoi le vert pèse-t-il cinq fois plus que le bleu ?</p>
+<button type="button" data-right>L'œil voit mieux le vert</button>
+<button type="button">Le vert est plus fréquent</button>
+<button type="button">Le bleu prend plus d'octets</button>
+<p class="why">Les poids imitent la sensibilité de l'œil, plus forte pour le vert que pour le rouge, et bien plus que pour le bleu. Les trois canaux prennent la même place : un octet chacun.</p>
+</div>
+<div class="quiz">
+<p>Pour le canal rouge, la moyenne d'ImageNet est 0,485 et l'écart-type 0,229. Après division par 255 puis standardisation, le rouge d'un pixel vaut exactement 0. Que valait à peu près l'octet d'origine ?</p>
+<button type="button">environ 0</button>
+<button type="button" data-right>environ 124</button>
+<button type="button">environ 58</button>
+<p class="why">Zéro après standardisation veut dire « égal à la moyenne » : 0,485 entre 0 et 1, soit 0,485 × 255 = 124. Un octet à 0 donnerait (0 − 0,485) / 0,229 = −2,12.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0072-pixels-canaux-espaces-de-couleur.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

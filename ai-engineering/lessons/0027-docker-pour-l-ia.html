@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Docker pour l'IA · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Setup &amp; Tooling</p>
+<h1>Docker pour l'IA</h1>
+<p class="lede">Ce que tu gagnes : emballer ton code avec ses versions exactes pour qu'il tourne pareil partout, prévoir ce qu'un rebuild va refaire, et ne plus perdre un modèle de 14 Go à l'arrêt d'un conteneur.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <i>Dockerfile</i> est une recette ; le build en fait une <i>image</i>, couche par couche ; un <i>container</i> est cette image en train de tourner. Même image, mêmes versions, sur toutes les machines.</li>
+<li>Le cache : une ligne inchangée reprend sa couche toute faite. Une ligne changée refait sa couche et toutes les suivantes. Donc le rare en haut, le fréquent en bas.</li>
+<li>Ce qui est écrit dans un conteneur disparaît avec lui. Le code, les modèles et les données passent par un volume (<code>-v dossier-du-PC:/chemin</code>) ; un port se relie avec <code>-p port-du-PC:port-du-conteneur</code>.</li>
+<li>Avec Compose, chaque service joint les autres par leur nom (<code>http://qdrant:6333</code>). <code>docker compose down</code> garde les volumes, <code>down -v</code> les efface.</li>
+<li>Le reste de la leçon du dépôt : <code>--gpus all</code> donne la carte graphique au conteneur (CUDA est dans l'image, le pilote reste sur l'hôte ; sans carte, on retire l'option et PyTorch calcule sur le processeur) ; l'image de départ se choisit selon le besoin, d'environ 150 Mo (<code>python:3.12-slim</code>, sans CUDA) à environ 4 Go (<code>devel</code>, avec les compilateurs).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/00-setup-and-tooling/07-docker-for-ai">AI Engineering from Scratch, « Docker for AI »</a> (phase 0, leçon 07). Les versions, la taille des images de départ, les 14 Go du modèle, les ports, les services ai-dev et qdrant et les commandes viennent de la leçon, de son <code>code/Dockerfile</code> et de son <code>code/docker-compose.yml</code>. Les quatre couches sont une version courte de ce Dockerfile, et leurs durées (5, 2, 6 et 2 minutes) sont un exemple inventé. La leçon donne l'installation pour macOS et Ubuntu et écrit les volumes <code>-v $(pwd):/workspace</code> ; sous Windows on passe par Docker Desktop, et dans PowerShell le dossier courant s'écrit <code>${PWD}</code>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un Dockerfile a cinq couches qui prennent, dans l'ordre, 3, 1, 8, 2 et 1 minutes. Tu modifies la troisième ligne. Combien dure le rebuild ?</p>
+<button type="button">8 minutes</button>
+<button type="button" data-right>11 minutes</button>
+<button type="button">15 minutes</button>
+<p class="why">La couche changée et toutes les suivantes sont refaites : 8 + 2 + 1 = 11. Les deux premières sortent du cache. 8 oublie les couches d'après, 15 est le build complet.</p>
+</div>
+<div class="quiz">
+<p>Dans un conteneur lancé avec <code>--rm</code> et sans <code>-v</code>, tu télécharges un modèle de 14 Go, puis tu arrêtes le conteneur. Où est le modèle ?</p>
+<button type="button" data-right>Perdu avec le conteneur</button>
+<button type="button">Rangé dans l'image ai-dev</button>
+<button type="button">Copié sur ton PC</button>
+<p class="why">Un conteneur écrit dans ses propres fichiers, et <code>--rm</code> le supprime à l'arrêt. L'image, elle, ne change jamais. Seul un volume (<code>-v</code>) écrit sur le disque du PC.</p>
+</div>
+<div class="quiz">
+<p>Un docker-compose.yml déclare deux services, ai-dev et qdrant ; qdrant écoute sur le port 6333. Quelle adresse le code d'ai-dev appelle-t-il ?</p>
+<button type="button">http://localhost:6333</button>
+<button type="button">http://127.0.0.1:6333</button>
+<button type="button" data-right>http://qdrant:6333</button>
+<p class="why">Compose met les services sur un même réseau où chacun répond à son nom. Dans un conteneur, localhost et 127.0.0.1 désignent ce conteneur lui-même, pas son voisin.</p>
+</div>
+<div class="quiz">
+<p>Un modèle a 3 milliards de paramètres, stockés en fp16, soit 2 octets par paramètre. Combien pèse-t-il sur le disque ?</p>
+<button type="button">3 Go</button>
+<button type="button">12 Go</button>
+<button type="button" data-right>6 Go</button>
+<p class="why">3 milliards × 2 octets = 6 milliards d'octets, soit 6 Go. 3 Go compterait 1 octet par paramètre, 12 Go en compterait 4.</p>
+</div>
+<div class="quiz">
+<p>Dans un Dockerfile, la ligne B (1 minute, modifiée chaque semaine) est placée avant la ligne A (6 minutes, jamais modifiée). Combien coûtent dix modifications de B ?</p>
+<button type="button" data-right>70 minutes</button>
+<button type="button">10 minutes</button>
+<button type="button">60 minutes</button>
+<p class="why">Changer B refait B puis A, posée dessus : 1 + 6 = 7 minutes, dix fois, soit 70. Avec B après A, A resterait en cache et les dix rebuilds coûteraient 10 minutes.</p>
+</div>
+<div class="quiz">
+<p>Tu lances <code>docker run -p 9000:8888 ai-dev jupyter notebook --ip=0.0.0.0 --port=8888</code>. Quelle adresse ouvres-tu dans le navigateur de ton PC ?</p>
+<button type="button">localhost:8888</button>
+<button type="button" data-right>localhost:9000</button>
+<button type="button">jupyter:8888</button>
+<p class="why"><code>-p</code> s'écrit port du PC, puis port du conteneur. Jupyter écoute sur 8888 dans le conteneur ; sur ton PC, la porte est 9000.</p>
+</div>
+<div class="quiz">
+<p>Un serveur Flask tourne dans un conteneur lancé avec <code>-p 5000:5000</code>. Il écoute sur 127.0.0.1. Depuis ton PC, localhost:5000 ne répond pas. Quelle est la cause ?</p>
+<button type="button" data-right>Le serveur écoute sur localhost</button>
+<button type="button">Le port 5000 est réservé</button>
+<button type="button">Il manque un volume monté</button>
+<p class="why">127.0.0.1 dans le conteneur n'accepte que ce qui vient du conteneur. Le serveur doit écouter sur 0.0.0.0 pour recevoir ce qui arrive par le port relié.</p>
+</div>
+<div class="quiz">
+<p>Les données de qdrant sont dans un volume nommé qdrant_data. Tu lances <code>docker compose down</code>, puis <code>docker compose up -d</code>. Que sont devenues les données ?</p>
+<button type="button">Effacées avec le conteneur</button>
+<button type="button" data-right>Conservées dans le volume</button>
+<button type="button">Restaurées depuis le registre</button>
+<p class="why"><code>down</code> arrête et supprime les conteneurs, pas les volumes : le nouveau conteneur retrouve les données. Il faut <code>down -v</code> pour effacer aussi le volume.</p>
+</div>
+<div class="quiz">
+<p>Le PC de ton collègue a CUDA 11.8 installé. Il construit ton image, qui part de <code>nvidia/cuda:12.4.1</code>, et lance le conteneur avec <code>--gpus all</code>. Quel CUDA ton code utilise-t-il ?</p>
+<button type="button">Le CUDA 11.8 du PC</button>
+<button type="button">Aucun, le conteneur est isolé</button>
+<button type="button" data-right>Le CUDA 12.4 de l'image</button>
+<p class="why">CUDA fait partie de l'image : le conteneur apporte le sien, quel que soit celui du PC. L'hôte ne prête que le pilote de la carte graphique, et <code>--gpus all</code> la rend visible.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0027-docker-pour-l-ia.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

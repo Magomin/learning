@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Régler son éditeur · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Setup &amp; Tooling</p>
+<h1>Régler son éditeur</h1>
+<p class="lede">Ce que tu gagnes : un éditeur qui souligne un mauvais type avant que le script tourne, remet le code en forme à chaque enregistrement, et ouvre une machine à GPU distante comme un dossier de ton PC.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>VS Code est une base ; chaque capacité est une extension. Pylance est un <i>language server</i> : un programme à part que l'éditeur interroge à chaque frappe, selon un protocole commun à tous les éditeurs, <i>LSP</i> (Language Server Protocol).</li>
+<li><code>"python.analysis.typeCheckingMode": "basic"</code> signale un mauvais type d'argument pendant la frappe. Python, lui, ne le dit qu'à l'exécution, ou jamais.</li>
+<li><code>"editor.formatOnSave": true</code> passe le fichier à Black à chaque enregistrement (lignes coupées à 88 caractères) ; <code>"files.autoSave": "afterDelay"</code> évite de lancer une vieille version.</li>
+<li>Remote SSH : la fenêtre reste sur ton PC ; les fichiers, le terminal et les programmes sont ceux de la machine distante. Une entrée dans <code>.ssh\config</code> lui donne un nom court, une paire de clés remplace le mot de passe.</li>
+<li>Le reste de la leçon du dépôt : Ruff (repère les fautes courantes), GitLens (qui a changé quelle ligne), Debugpy (exécuter pas à pas), <code>"notebook.output.scrolling": true</code> pour les longues sorties d'entraînement. Cursor et Windsurf sont des VS Code modifiés : mêmes extensions, mêmes réglages.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/00-setup-and-tooling/08-editor-setup">AI Engineering from Scratch, « Editor Setup »</a> (phase 0, leçon 08). Les extensions, les réglages, les raccourcis, l'entrée gpu-box du fichier SSH et les étapes de Remote SSH viennent de la leçon et de ses <code>code/vscode/settings.json</code> et <code>extensions.json</code>. Le fichier <code>scale.py</code> et ses résultats (33, puis 6.0) sont un exemple inventé. La leçon écrit les chemins pour macOS et Linux (<code>~/.ssh/config</code>) ; ici ils sont donnés pour Windows. VS Code se télécharge à l'adresse que donne la leçon : <a href="https://code.visualstudio.com/">code.visualstudio.com</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un fichier contient <code>def double(x: float) -&gt; float: return x * 2</code>, puis <code>print(double("7"))</code>. Aucun outil ne vérifie les types. Qu'affiche <code>python</code> ?</p>
+<button type="button" data-right>77</button>
+<button type="button">14.0</button>
+<button type="button">TypeError</button>
+<p class="why">Python ne vérifie pas l'annotation <code>: float</code> à l'exécution, et un texte multiplié par 2 est répété : "7" donne 77. Aucune erreur : c'est un vérificateur de types comme Pylance qui l'aurait signalé.</p>
+</div>
+<div class="quiz">
+<p>VS Code, sur ton PC, est connecté à la machine gpu-box par Remote SSH. Dans son terminal, tu tapes <code>python train.py</code>. Quelle carte graphique calcule ?</p>
+<button type="button">La carte du PC</button>
+<button type="button" data-right>La carte de gpu-box</button>
+<button type="button">Les deux cartes ensemble</button>
+<p class="why">Avec Remote SSH, le terminal de VS Code est un terminal de gpu-box : le programme y est lancé et utilise son matériel. Ton PC ne fait qu'afficher.</p>
+</div>
+<div class="quiz">
+<p>Ton fichier <code>.ssh/config</code> contient : <code>Host labo</code>, <code>HostName 198.51.100.7</code>, <code>User marie</code>. Que lance réellement <code>ssh labo</code> ?</p>
+<button type="button">ssh labo@198.51.100.7</button>
+<button type="button">ssh 198.51.100.7@marie</button>
+<button type="button" data-right>ssh marie@198.51.100.7</button>
+<p class="why"><code>Host</code> n'est que le surnom. La connexion part vers l'adresse de <code>HostName</code>, sous le compte de <code>User</code>, écrite compte@adresse : marie@198.51.100.7.</p>
+</div>
+<div class="quiz">
+<p>Auto-save est coupé. Sur le disque, un fichier finit par <code>print(double("7"))</code>, où <code>double</code> multiplie son argument par 2. Dans l'éditeur tu corriges en <code>double(7.0)</code> sans enregistrer, puis tu lances le fichier au terminal. Qu'affiche-t-il ?</p>
+<button type="button">14.0</button>
+<button type="button">Rien</button>
+<button type="button" data-right>77</button>
+<p class="why">Le terminal lance le fichier du disque, pas ce que montre l'éditeur : c'est encore l'ancienne version, qui répète "7" et affiche 77. <code>"files.autoSave": "afterDelay"</code> évite ce piège.</p>
+</div>
+<div class="quiz">
+<p><code>ssh-keygen -t ed25519</code> a créé deux fichiers sur ton PC : <code>id_ed25519</code> et <code>id_ed25519.pub</code>. Lequel copie-t-on sur le serveur pour s'y connecter sans mot de passe ?</p>
+<button type="button" data-right>Le fichier id_ed25519.pub</button>
+<button type="button">Le fichier id_ed25519</button>
+<button type="button">Les deux fichiers</button>
+<p class="why">La clé publique (.pub) va sur le serveur. La clé privée, sans extension, reste sur ton PC : celui qui l'a peut se faire passer pour toi.</p>
+</div>
+<div class="quiz">
+<p>Dans un fichier Python, la complétion et les erreurs soulignées ont disparu, mais le fichier se lance toujours au terminal. Quelle pièce ne répond plus ?</p>
+<button type="button">Black, formateur de code</button>
+<button type="button" data-right>Pylance, serveur de langage</button>
+<button type="button">Remote SSH, connexion distante</button>
+<p class="why">Complétion, types et erreurs en cours de frappe viennent du <i>language server</i>, que l'éditeur interroge à chaque frappe. Black n'agit qu'à l'enregistrement, et le terminal n'a besoin d'aucun des deux.</p>
+</div>
+<div class="quiz">
+<p>Black coupe les lignes de code à 88 caractères. Deux traits verticaux (<i>rulers</i>) sont réglés à 88 et à 120. Un commentaire fait 100 caractères. Quel trait dépasse-t-il ?</p>
+<button type="button" data-right>Seulement celui à 88</button>
+<button type="button">Seulement celui à 120</button>
+<button type="button">Les deux traits verticaux</button>
+<p class="why">100 est plus grand que 88 et plus petit que 120 : le commentaire passe le premier trait, pas le second. Le trait à 120 sert de limite pour les commentaires et les textes d'aide.</p>
+</div>
+<div class="quiz">
+<p>Un script entraîne un modèle pendant deux heures, puis sa dernière ligne appelle une fonction avec un argument du mauvais type, et plante. Sans vérification des types dans l'éditeur, quand vois-tu l'erreur ?</p>
+<button type="button">Pendant que tu tapes</button>
+<button type="button" data-right>Après deux heures d'entraînement</button>
+<button type="button">Dès le lancement, aussitôt</button>
+<p class="why">Python ne regarde une ligne qu'au moment de l'exécuter : la faute n'apparaît qu'au bout des deux heures. Un vérificateur de types lit tout le fichier avant et la signale pendant la frappe.</p>
+</div>
+<div class="quiz">
+<p><code>"editor.formatOnSave"</code> vaut <code>true</code>, mais aucune extension de mise en forme n'est installée. Tu enregistres un fichier Python plein d'espaces en trop. Que se passe-t-il ?</p>
+<button type="button">VS Code le formate seul</button>
+<button type="button">L'enregistrement échoue avec une erreur</button>
+<button type="button" data-right>Le fichier reste mal espacé</button>
+<p class="why">Le réglage ne fait que déclencher un <i>formatter</i> à chaque enregistrement. Le travail est fait par une extension comme Black Formatter ; sans elle, il n'y a personne à appeler.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0028-regler-son-editeur.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

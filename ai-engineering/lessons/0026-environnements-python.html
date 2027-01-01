@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les environnements Python · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Setup &amp; Tooling</p>
+<h1>Les environnements Python</h1>
+<p class="lede">Ce que tu gagnes : donner à chaque projet ses propres versions de paquets, savoir quel Python te répond dans un terminal, et permettre à quelqu'un d'autre de retrouver exactement ton installation.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un Python ne garde qu'une version de chaque paquet. Deux projets qui veulent deux versions de torch ne tiennent pas dans le même : installer l'une désinstalle l'autre.</li>
+<li>Un venv par projet : <code>python -m venv .venv</code>, puis <code>.venv\Scripts\Activate.ps1</code> (PowerShell) ou <code>source .venv/Scripts/activate</code> (Git Bash). L'activation vaut pour ce terminal seulement ; l'invite affiche <code>(.venv)</code>.</li>
+<li>Le <code>.venv</code> reste hors de git (<code>.gitignore</code>). Dans git : <code>pyproject.toml</code>, la recette avec ses versions minimales, et le <i>lockfile</i>, les versions exactes de tout, d'où n'importe qui réinstalle la même chose.</li>
+<li><i>uv</i> fait le même travail que venv et pip, plus vite : <code>uv venv</code>, <code>uv pip install</code>, <code>uv add</code> (qui tient son lockfile <code>uv.lock</code> à jour).</li>
+<li>conda sert quand il faut aussi des librairies hors Python (CUDA, les outils de calcul sur carte graphique) ; dans un environnement conda, pip passe en dernier. Avec une carte graphique, <code>nvidia-smi</code> donne la version de CUDA du pilote et <code>torch.version.cuda</code> celle de torch : elles doivent être compatibles.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/00-setup-and-tooling/06-python-environments">AI Engineering from Scratch, « Python Environments »</a> (phase 0, leçon 06). Les deux projets et leurs versions de torch, le venv par projet, l'oubli d'activation, le poids d'un <code>.venv</code>, les lignes du <code>pyproject.toml</code> (simplifié ici : le dépôt range torch dans un groupe optionnel) et les commandes du lockfile en viennent. Les versions exactes du lockfile et le collègue sont un exemple inventé ici. Le dépôt active avec <code>source .venv/bin/activate</code> et vérifie avec <code>which python</code> : les commandes PowerShell sont ajoutées ici.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Dans un seul Python, tu installes torch 2.4.0 pour un projet A, puis torch 2.1.0 pour un projet B. Quelles versions de torch ce Python contient-il ensuite ?</p>
+<button type="button" data-right>Une seule : la 2.1.0</button>
+<button type="button">Une seule : la 2.4.0</button>
+<button type="button">Les deux, côte à côte</button>
+<p class="why">Un Python ne garde qu'une version d'un paquet. pip désinstalle la 2.4.0 pour poser la 2.1.0 : B marche, A est cassé.</p>
+</div>
+<div class="quiz">
+<p>Le <code>.venv</code> du projet A contient torch 2.4.0. Dans un terminal que tu viens d'ouvrir, <code>python train.py</code> tourne pourtant avec torch 2.1.0, celui du Python global. Quelle est la cause ?</p>
+<button type="button">Le lockfile est trop ancien</button>
+<button type="button">Le venv a été corrompu</button>
+<button type="button" data-right>Le venv n'est pas activé</button>
+<p class="why">L'activation vaut pour un terminal. Dans un terminal neuf, sans <code>(.venv)</code> dans l'invite, <code>python</code> est le Python global et lit ses paquets à lui.</p>
+</div>
+<div class="quiz">
+<p>Quatre projets, chacun avec un <code>.venv</code> de 1,5 Go, et <code>.venv/</code> écrit dans leur <code>.gitignore</code>. Combien ces quatre environnements ajoutent-ils à ce que git envoie ?</p>
+<button type="button">6 Go</button>
+<button type="button" data-right>0 Go</button>
+<button type="button">1,5 Go</button>
+<p class="why">Ce que <code>.gitignore</code> nomme n'entre pas dans git : 0 Go. Les 4 × 1,5 = 6 Go restent sur ton disque ; git ne porte que la recette, quelques lignes de texte.</p>
+</div>
+<div class="quiz">
+<p>Un <code>pyproject.toml</code> demande <code>torch>=2.3</code>, sans lockfile. Tu as installé en mars et reçu la 2.4.0. Un collègue installe en juin, quand la plus récente est la 2.6.0. Laquelle reçoit-il ?</p>
+<button type="button">La 2.4.0</button>
+<button type="button">La 2.3.0</button>
+<button type="button" data-right>La 2.6.0</button>
+<p class="why"><code>>=2.3</code> est un minimum : l'installeur prend la plus récente qui le respecte, ici la 2.6.0. Seul un lockfile, qui écrit <code>torch==2.4.0</code>, lui aurait donné la tienne.</p>
+</div>
+<div class="quiz">
+<p>Trois projets, un venv chacun : A avec torch 2.4.0, B avec torch 2.1.0, C sans torch. Le Python global n'a aucun paquet. Combien de copies de torch y a-t-il sur le disque ?</p>
+<button type="button">Une</button>
+<button type="button" data-right>Deux</button>
+<button type="button">Trois</button>
+<p class="why">Chaque venv a son propre dossier de paquets : une copie chez A, une chez B, aucune chez C. C'est le prix de l'isolation, de la place sur le disque.</p>
+</div>
+<div class="quiz">
+<p>Un projet demande <code>numpy>=1.26</code>. Parmi les versions 1.25.2, 1.26.4 et 2.1.0, lesquelles peut-il recevoir ?</p>
+<button type="button" data-right>1.26.4 et 2.1.0</button>
+<button type="button">1.25.2 et 1.26.4</button>
+<button type="button">Seulement la 1.26.4</button>
+<p class="why"><code>>=</code> fixe un plancher, pas un plafond : 1.25.2 est en dessous, 1.26.4 et 2.1.0 passent. C'est pour cela que deux installations faites à des dates différentes peuvent différer.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi ne suffit-il pas d'envoyer ton dossier <code>.venv</code> à un collègue pour qu'il ait ton installation ?</p>
+<button type="button" data-right>Il est lié à ta machine</button>
+<button type="button">Git refuse tous les dossiers cachés</button>
+<button type="button">Python chiffre chaque venv par défaut</button>
+<p class="why">Un venv est construit pour la machine qui l'a créé (ses chemins, son système) et pèse de 200 Mo à 2 Go. On partage la recette et le lockfile ; chacun reconstruit le sien.</p>
+</div>
+<div class="quiz">
+<p>Dans un environnement conda, il te faut un paquet qui n'existe que chez pip. À quel moment l'installes-tu ?</p>
+<button type="button">Avant tous les paquets conda</button>
+<button type="button" data-right>Après tous les paquets conda</button>
+<button type="button">Jamais, pip y est interdit</button>
+<p class="why">conda ne sait pas ce que pip a posé. Tu le laisses donc tout installer d'abord, et pip passe en dernier ; l'inverse dérègle le suivi des dépendances de conda.</p>
+</div>
+<div class="quiz">
+<p>Tu actives le <code>.venv</code> du projet B, puis tu lances <code>python -m pip install pandas</code>. Où pandas arrive-t-il ?</p>
+<button type="button">Dans le Python global seul</button>
+<button type="button">Dans tous les venv existants</button>
+<button type="button" data-right>Dans le .venv de B</button>
+<p class="why">Un paquet va chez le Python qui lance la commande. Le venv de B étant activé, <code>python</code> est le sien : ni le Python global ni le venv de A ne voient pandas.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0026-environnements-python.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

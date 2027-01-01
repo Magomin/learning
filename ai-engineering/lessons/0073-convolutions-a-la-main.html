@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La convolution, à la main · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>La convolution, à la main</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main ce qu'un kernel sort d'une image, prévoir la taille de la sortie avec padding et stride, et dire pourquoi neuf poids suffisent là où une dense layer en demande des milliers.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une pose du <i>kernel</i> : chaque pixel de la fenêtre × le poids posé dessus, puis la somme. Un nombre par pose ; l'ensemble des poses fait la <i>feature map</i>.</li>
+<li>Le même kernel glisse partout avec les <b>mêmes poids</b> : un motif appris à un endroit est reconnu à tous les autres, avec 9 poids au lieu d'un poids par pixel.</li>
+<li>Taille de la sortie : <b>(taille − kernel + 2 × padding) / stride, arrondi vers le bas, + 1</b>. Un padding de (kernel − 1) / 2 garde la taille ; un stride de 2 la divise par deux.</li>
+<li>En couleur, un kernel a une tranche par canal d'entrée, et une couche empile plusieurs kernels : sorties × entrées × K × K poids, plus un <i>bias</i> par sortie. 64 kernels 3 × 3 sur 3 canaux : 64 × 3 × 3 × 3 + 64 = 1 792 paramètres.</li>
+<li>Le reste du dépôt, en une ligne : <i>im2col</i> range chaque fenêtre en colonne pour faire toute la convolution en une seule multiplication de matrices ; le <i>receptive field</i> (la zone de l'image qu'une case de sortie voit) de L couches K × K vaut 1 + L × (K − 1).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/02-convolutions-from-scratch">AI Engineering from Scratch, « Convolutions from Scratch »</a> (phase 04, leçon 02). L'image 5 × 5, le kernel, la formule de taille et le compte de 1 792 paramètres en viennent ; les sorties sont recalculées ici, et l'image sombre à gauche, claire à droite est un exemple inventé.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/1603.07285">A guide to convolution arithmetic for deep learning (Dumoulin &amp; Visin, 2016)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une fenêtre de 3 × 3 pixels vaut [[2, 0, 1], [1, 3, 0], [0, 1, 2]]. On pose dessus le kernel [[1, 0, −1], [2, 0, −2], [1, 0, −1]], case sur case. Quel nombre sort ?</p>
+<button type="button" data-right>1</button>
+<button type="button">7</button>
+<button type="button">10</button>
+<p class="why">Produits puis somme : (2 − 1) + (2 − 0) + (0 − 2) = 1. 7 oublie les signes moins du kernel ; 10 est la somme des pixels, sans le kernel.</p>
+</div>
+<div class="quiz">
+<p>Image de 32 × 32, kernel 3 × 3, pas de padding, stride 1. Règle : (taille − kernel + 2 × padding) / stride + 1. Quelle est la largeur de la sortie ?</p>
+<button type="button">32</button>
+<button type="button">29</button>
+<button type="button" data-right>30</button>
+<p class="why">(32 − 3 + 0) / 1 + 1 = 30. Une fenêtre de 3 tient à 30 endroits sur 32 pixels ; 29 oublie le + 1, et 32 demanderait un padding de 1.</p>
+</div>
+<div class="quiz">
+<p>Un kernel a appris à répondre à un bord vertical en haut à gauche d'une image. Le même bord apparaît en bas à droite. Que faut-il pour le détecter là aussi ?</p>
+<button type="button">Un second kernel entraîné</button>
+<button type="button" data-right>Rien, mêmes poids partout</button>
+<button type="button">Une image plus grande</button>
+<p class="why">Le kernel glisse sur toute l'image avec les mêmes poids : ce qu'il reconnaît à un endroit, il le reconnaît à tous. Une dense layer, elle, devrait le réapprendre à chaque position.</p>
+</div>
+<div class="quiz">
+<p>Image de 64 × 64, kernel 3 × 3, padding 1, stride 2. Règle : (taille − kernel + 2 × padding) / stride, arrondi vers le bas, + 1. Largeur de la sortie ?</p>
+<button type="button">31</button>
+<button type="button" data-right>32</button>
+<button type="button">64</button>
+<p class="why">(64 − 3 + 2) / 2 = 31,5, arrondi à 31, + 1 = 32. Le stride 2 divise la taille par deux ; 31 oublie le + 1, 64 oublie le stride.</p>
+</div>
+<div class="quiz">
+<p>Une couche de convolution a 32 kernels 3 × 3 et reçoit 16 canaux. Chaque kernel a une tranche 3 × 3 par canal d'entrée, plus un bias. Combien de paramètres ?</p>
+<button type="button" data-right>4 640</button>
+<button type="button">4 608</button>
+<button type="button">2 320</button>
+<p class="why">32 × 16 × 3 × 3 = 4 608 poids, plus 32 bias : 4 640. 2 320 compte 16 kernels au lieu de 32 ; 4 608 oublie les bias.</p>
+</div>
+<div class="quiz">
+<p>Tu empiles 20 convolutions 3 × 3, stride 1, sans padding. Ton image de 224 × 224 ressort en 184 × 184. Quelle cause ?</p>
+<button type="button">Le stride vaut deux partout</button>
+<button type="button">Le kernel est trop petit</button>
+<button type="button" data-right>Chaque couche rogne deux pixels</button>
+<p class="why">Sans padding, 224 − 3 + 1 = 222 : chaque couche enlève 2 pixels, et 20 couches en enlèvent 40. Un padding de 1 garderait 224 partout.</p>
+</div>
+<div class="quiz">
+<p>Kernel 5 × 5, stride 1, image de 28 × 28. Quel padding garde une sortie de 28 × 28 ? Règle : (taille − kernel + 2 × padding) / stride + 1.</p>
+<button type="button">1</button>
+<button type="button">4</button>
+<button type="button" data-right>2</button>
+<p class="why">28 − 5 + 2 × 2 + 1 = 28. Pour un kernel impair, le padding qui garde la taille est (kernel − 1) / 2, ici 2. Un padding de 1 ne suffit que pour un 3 × 3.</p>
+</div>
+<div class="quiz">
+<p>Le kernel [[1, 0, −1], [2, 0, −2], [1, 0, −1]] se pose sur une fenêtre 3 × 3 dont les neuf pixels valent tous 7. Quel nombre sort ?</p>
+<button type="button">63</button>
+<button type="button" data-right>0</button>
+<button type="button">28</button>
+<p class="why">La colonne de gauche donne 7 × (1 + 2 + 1) = 28, celle de droite −28 : total 0. Ce kernel compare la gauche à la droite ; sur une zone unie, il ne répond pas.</p>
+</div>
+<div class="quiz">
+<p>Trois convolutions 3 × 3 empilées, stride 1. Une case de la dernière sortie dépend d'une zone de l'image de départ de côté 1 + nombre de couches × (kernel − 1). Quelle zone ?</p>
+<button type="button" data-right>7 × 7</button>
+<button type="button">9 × 9</button>
+<button type="button">3 × 3</button>
+<p class="why">1 + 3 × (3 − 1) = 7. Chaque couche 3 × 3 élargit la zone vue de 2 pixels : 3, puis 5, puis 7.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0073-convolutions-a-la-main.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

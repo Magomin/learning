@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gérer ses données · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Setup &amp; Tooling</p>
+<h1>Gérer ses données</h1>
+<p class="lede">Ce que tu gagnes : savoir d'où viennent tes données, où elles dorment sur ton PC, et couper un dataset en train, validation et test sans te tromper dans les proportions.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><code>load_dataset</code> télécharge une fois depuis le Hub, puis relit le cache : <code>C:\Users\toi\.cache\huggingface\</code> sous Windows (<code>~</code> désigne ton dossier personnel). <code>streaming=True</code> lit ligne par ligne sans rien écrire, pour ce qui ne tient pas sur le disque.</li>
+<li>Trois parts : train pour apprendre, validation pour régler pendant l'entraînement, test une seule fois à la fin. La fonction coupe en deux, donc deux coupes ; la seconde proportion se compte sur le morceau coupé, pas sur le total.</li>
+<li>Toujours un <code>seed</code> : le même seed redonne la même coupe, et deux essais se comparent.</li>
+<li>Parquet pour stocker (par colonnes, compressé), Arrow en mémoire, CSV et JSON pour échanger avec d'autres outils.</li>
+<li>Données et poids de modèle hors de git : <code>.gitignore</code> suffit pour ce cours ; Git LFS et DVC laissent un pointeur dans git et mettent le fichier ailleurs. Les modèles se téléchargent comme les datasets, avec <code>hf_hub_download</code> (un fichier) ou <code>snapshot_download</code> (tout le modèle), et vont dans le même cache.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/00-setup-and-tooling/09-data-management">AI Engineering from Scratch, « Data Management »</a> (phase 0, leçon 09). Le Hub, le cache, le streaming, le tableau des formats et les trois façons de tenir un gros fichier hors de git en viennent ; les 500 lignes, la coupe 80/10/10 en deux temps et <code>seed=42</code> sont ceux de son <code>code/data_utils.py</code>. Le chemin Windows du cache est ajouté ici, et les chiffres des questions sont des exemples inventés.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Tu as 2 000 lignes. Première coupe : <code>test_size=0.2</code>. Seconde coupe, sur le morceau mis de côté : <code>test_size=0.5</code>. Combien de lignes en train, validation, test ?</p>
+<button type="button" data-right>1600 / 200 / 200</button>
+<button type="button">1400 / 200 / 400</button>
+<button type="button">1600 / 400 / 400</button>
+<p class="why">0,2 × 2 000 = 400 lignes mises de côté, il en reste 1 600 pour train. La moitié des 400 va à la validation, l'autre au test : 200 et 200. Le total refait bien 2 000.</p>
+</div>
+<div class="quiz">
+<p>Tu règles ton modèle dix fois, en regardant à chaque fois son score sur le test. Que vaut ce score à la fin ?</p>
+<button type="button">Il est trop sévère</button>
+<button type="button" data-right>Il est trop optimiste</button>
+<button type="button">Il reste parfaitement fiable</button>
+<p class="why">À force de choisir les réglages qui montent ce score, tu as ajusté le modèle à ces lignes-là. C'est le travail de la validation ; le test ne se regarde qu'une fois, à la fin.</p>
+</div>
+<div class="quiz">
+<p>Deux lancements du même code sur les mêmes données donnent deux scores de test différents. Le split est fait par <code>train_test_split(test_size=0.2)</code>, sans autre argument. Quelle cause y vois-tu ?</p>
+<button type="button">Le cache est périmé</button>
+<button type="button">Le format est Parquet</button>
+<button type="button" data-right>Aucun seed n'est fixé</button>
+<p class="why">Sans <code>seed</code>, le mélange avant la coupe change à chaque lancement : les lignes du test ne sont plus les mêmes, le score non plus. <code>seed=42</code> fige le tirage.</p>
+</div>
+<div class="quiz">
+<p>8 000 lignes. Première coupe : <code>test_size=0.2</code>. Puis, sur la part train obtenue, une seconde coupe <code>test_size=0.125</code> pour la validation. Combien de lignes reste-t-il en train ?</p>
+<button type="button">6 400</button>
+<button type="button">5 400</button>
+<button type="button" data-right>5 600</button>
+<p class="why">0,2 × 8 000 = 1 600 pour le test, reste 6 400. La seconde coupe porte sur ces 6 400 : 0,125 × 6 400 = 800 pour la validation, reste 5 600. Cela fait 70/10/20, pas 80/10/10. 5 400 vient de 0,125 × 8 000, pris sur le total.</p>
+</div>
+<div class="quiz">
+<p>Tu veux 70/15/15. Première coupe : <code>test_size=0.3</code>. Quel <code>test_size</code> pour la seconde coupe, faite sur les 30 % mis de côté ?</p>
+<button type="button">0,15</button>
+<button type="button" data-right>0,5</button>
+<button type="button">0,3</button>
+<p class="why">La seconde proportion se compte sur le morceau coupé : 15 sur 30, soit la moitié. 0,15 donnerait 15 % de 30 %, c'est-à-dire 4,5 % du total.</p>
+</div>
+<div class="quiz">
+<p>Tu veux 80/10/10 en coupant d'abord le test (<code>test_size=0.1</code>), puis la validation dans les 90 % restants. Quel <code>test_size</code> pour cette seconde coupe, à peu près ?</p>
+<button type="button" data-right>0,111</button>
+<button type="button">0,1</button>
+<button type="button">0,125</button>
+<p class="why">Il faut 10 % du total pris dans 90 % : 10 / 90 ≈ 0,111. Avec 0,1 tu n'aurais que 9 % du total en validation ; avec 0,125, 11,25 %.</p>
+</div>
+<div class="quiz">
+<p>Des poids de modèle de 4 Go, retéléchargeables depuis le Hub, dans un projet personnel suivi par git. Que fais-tu du fichier ?</p>
+<button type="button">Un commit git ordinaire</button>
+<button type="button" data-right>Une ligne dans .gitignore</button>
+<button type="button">DVC et un S3</button>
+<p class="why">Ce que tu peux retélécharger n'a pas besoin d'être versionné : <code>*.safetensors</code> dans <code>.gitignore</code> suffit. DVC vaut la peine quand une équipe doit retrouver exactement les mêmes données d'une machine à l'autre.</p>
+</div>
+<div class="quiz">
+<p>Un dataset de 300 Go, un disque avec 100 Go libres. Tu veux lire ses mille premières lignes. Comment ?</p>
+<button type="button" data-right>Charger avec streaming=True</button>
+<button type="button">Convertir en Parquet</button>
+<button type="button">Vider le cache</button>
+<p class="why">En streaming, les lignes arrivent une par une et rien n'est écrit sur le disque : tu t'arrêtes après mille. Convertir suppose d'avoir d'abord tout téléchargé, et le cache vidé ne rend pas les 200 Go qui manquent.</p>
+</div>
+<div class="quiz">
+<p>Après <code>git lfs track "*.safetensors"</code>, tu commites <code>model.safetensors</code>, un fichier de 2 Go. Que contient le dépôt git pour ce fichier ?</p>
+<button type="button">Les 2 Go</button>
+<button type="button">Rien du tout</button>
+<button type="button" data-right>Un petit pointeur</button>
+<p class="why">Git LFS laisse dans le dépôt un pointeur, une fiche qui désigne le fichier ; les 2 Go partent sur un serveur à part. Le dépôt reste léger, et le fichier reste retrouvable.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0029-gestion-des-donnees.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
