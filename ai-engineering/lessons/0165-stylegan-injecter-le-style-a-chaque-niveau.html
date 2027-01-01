@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StyleGAN : injecter le style à chaque niveau · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Generative AI</p>
+<h1>StyleGAN : injecter le style à chaque niveau</h1>
+<p class="lede">Ce que tu gagnes : refaire AdaIN à la main sur une feature map, dire pourquoi deux styles peuvent se partager une même image, et régler le bouton ψ qui échange variété contre netteté.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>StyleGAN ne donne plus le bruit z aux couches : un <i>mapping network</i> de 8 couches le traduit en un style w, et le réseau qui dessine part d'une grille constante apprise.</li>
+<li><i>AdaIN</i> : sortie = scale × (x − moyenne) / écart-type + bias, avec scale et bias tirés de w par une projection. Après lui, la moyenne de la carte vaut le bias et son écart-type le scale.</li>
+<li>La normalisation efface ce que les niveaux d'avant ont laissé : chaque niveau ne porte que le style qu'il lit. D'où le <i>style mixing</i> : un w pour les niveaux grossiers (pose, identité), un autre pour les fins (lumière, couleur).</li>
+<li>Un bruit par couche règle le détail (pores, mèches) sans toucher au style. Le <i>truncation trick</i>, w′ = w̄ + ψ × (w − w̄), rapproche w de la moyenne : ψ plus petit, images plus sûres et moins variées.</li>
+<li>Le reste de la leçon du dépôt en une ligne : StyleGAN2 remplace AdaIN par une normalisation des poids (fin des taches en forme de goutte), StyleGAN3 décolle les textures de la grille de pixels, l'<i>inversion</i> cherche le w d'une vraie photo pour la retoucher, et un visage sort en un seul passage (moins de 10 ms contre environ 3 s pour une diffusion en 50 pas, selon le dépôt).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/08-generative-ai/05-stylegan">AI Engineering from Scratch, « StyleGAN »</a> (phase 08, leçon 05). Le mapping network de 8 couches, les 512 nombres, la grille constante, la formule d'AdaIN, les résolutions de 4 à 1024, le bruit par couche, le truncation trick et ψ ≈ 0,7 en viennent. Les vecteurs z et w de deux nombres, la feature map 2 × 2, la projection, le bruit, le w moyen et la coupure du style mixing après 8 × 8 sont des exemples inventés, calculés ici.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://arxiv.org/abs/1812.04948">Karras et al., 2019, <i>A Style-Based Generator Architecture for GANs</i></a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>AdaIN : sortie = scale × (x − moyenne) / écart-type + bias. Une feature map a une moyenne de 20 et un écart-type de 4. Case x = 28, scale 3, bias −1. Que vaut la sortie ?</p>
+<button type="button">7</button>
+<button type="button" data-right>5</button>
+<button type="button">83</button>
+<p class="why">(28 − 20) / 4 = 2, puis 3 × 2 − 1 = 5. Le 7 ajoute le bias au lieu de respecter son signe ; le 83 saute la normalisation et calcule 3 × 28 − 1.</p>
+</div>
+<div class="quiz">
+<p>Dans StyleGAN, tu multiplies par 10 tous les nombres d'une feature map juste avant un AdaIN. Que devient la sortie de cet AdaIN ?</p>
+<button type="button" data-right>Elle ne change pas</button>
+<button type="button">Elle est décuplée aussi</button>
+<button type="button">Son bias est décuplé</button>
+<p class="why">AdaIN commence par retirer la moyenne et diviser par l'écart-type, tous deux multipliés par 10 : la carte normalisée est la même. Le scale et le bias viennent de w, pas de la carte. C'est ce qui rend le style de chaque niveau indépendant des niveaux d'avant.</p>
+</div>
+<div class="quiz">
+<p>Truncation trick de StyleGAN : w′ = w̄ + ψ × (w − w̄). Avec w̄ = (0 ; 1), w = (2 ; −1) et ψ = 0,5, que vaut w′ ?</p>
+<button type="button">(1 ; −0,5)</button>
+<button type="button">(1 ; 0,5)</button>
+<button type="button" data-right>(1 ; 0)</button>
+<p class="why">w − w̄ = (2 ; −2), la moitié = (1 ; −1), ajoutée à w̄ : (1 ; 0). Le (1 ; −0,5) multiplie w par ψ en oubliant w̄ ; le (1 ; 0,5) ajoute ψ × w à w̄ sans retirer w̄ d'abord.</p>
+</div>
+<div class="quiz">
+<p>Dans StyleGAN, le scale d'un AdaIN est une projection du style w : scale = 0,5 × w₁ + 2 × w₂. Avec w = (4 ; −0,5), que vaut ce scale ?</p>
+<button type="button" data-right>1</button>
+<button type="button">3</button>
+<button type="button">−1</button>
+<p class="why">0,5 × 4 + 2 × (−0,5) = 2 − 1 = 1. Le 3 oublie le signe de w₂ ; le −1 retourne les deux signes.</p>
+</div>
+<div class="quiz">
+<p>Une feature map a une moyenne de 8 et un écart-type de 2. Elle passe dans un AdaIN de scale 0,5 et de bias 3. Moyenne et écart-type à la sortie ?</p>
+<button type="button">7 et 1</button>
+<button type="button" data-right>3 et 0,5</button>
+<button type="button">4 et 1</button>
+<p class="why">La normalisation ramène la carte à moyenne 0 et écart-type 1, quoi qu'elle valût avant. Le scale devient alors l'écart-type (0,5) et le bias la moyenne (3). Le « 7 et 1 » applique scale et bias sans normaliser : 0,5 × 8 + 3 et 0,5 × 2.</p>
+</div>
+<div class="quiz">
+<p>StyleGAN double la résolution de 4 × 4 jusqu'à 1024 × 1024, avec deux AdaIN à chaque résolution. Combien d'AdaIN lisent le style w ?</p>
+<button type="button">9</button>
+<button type="button">16</button>
+<button type="button" data-right>18</button>
+<p class="why">4, 8, 16, 32, 64, 128, 256, 512, 1024 : 9 résolutions, fois 2 = 18. Le 16 compte les 8 doublements au lieu des 9 résolutions ; le 9 oublie qu'il y a deux AdaIN par résolution.</p>
+</div>
+<div class="quiz">
+<p>Tu génères des visages avec StyleGAN et ψ = 0,3 dans le truncation trick (w′ = w̄ + ψ × (w − w̄)). Ils sont nets mais se ressemblent presque tous. Quelle cause ?</p>
+<button type="button">Le bruit par couche manque</button>
+<button type="button" data-right>Les w collent à w̄</button>
+<button type="button">Le mapping network est figé</button>
+<p class="why">Avec ψ = 0,3, chaque w est ramené à 30 % de sa distance à la moyenne w̄ : tous les styles tombent dans un petit coin, celui où le générateur réussit le mieux. On gagne en netteté, on perd la variété ; ψ = 1 la rend.</p>
+</div>
+<div class="quiz">
+<p>StyleGAN ajoute un bruit tiré au hasard après chaque AdaIN. Tu gardes le même style w et tu retires ce bruit. Que change-t-il dans le visage ?</p>
+<button type="button">La pose du visage</button>
+<button type="button">L'identité de la personne</button>
+<button type="button" data-right>Le détail des mèches</button>
+<p class="why">Le bruit par couche, multiplié par une petite dose, ne déplace presque pas la moyenne ni l'écart-type des feature maps : le style, fixé par w, reste. Il ne règle que le détail qui peut tomber n'importe comment : pores, mèches, grain.</p>
+</div>
+<div class="quiz">
+<p>Style mixing dans StyleGAN : le style w<sub>A</sub> est lu par les niveaux 4 × 4 et 8 × 8, le style w<sub>B</sub> par tous les niveaux suivants. Qu'obtiens-tu ?</p>
+<button type="button" data-right>Pose de A, couleurs de B</button>
+<button type="button">Pose de B, couleurs de A</button>
+<button type="button">Un seul visage moyen des deux</button>
+<p class="why">Les niveaux de basse résolution posent la structure : pose, identité. Les niveaux fins règlent lumière et couleur. Et comme chaque AdaIN efface les statistiques laissées avant lui, les deux styles ne se mélangent pas en une moyenne : chacun règne sur ses niveaux.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0165-stylegan-injecter-le-style-a-chaque-niveau.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
