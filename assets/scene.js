@@ -1,5 +1,5 @@
 // A stepped isometric scene: scene(target, { nodes, links, metrics, legend, steps }).
-// turn: true shows a model a quarter turn round. A node's kind is a plain solid (box, cell, cylinder, slab, crowd) or a model of the thing itself (server, valve, pump…): tools/models.html shows them all.
+// Flat kinds (chart, matrix, token) face the reader: a plot, numbers between brackets, a word. turn: true shows a model a quarter turn round. A node's kind is a plain solid (box, cell, cylinder, slab, crowd) or a model of the thing itself (server, valve, pump…): tools/models.html shows them all.
 // demo.html is the worked example; DIAGRAMS.md (teach skill) says when a lesson uses one.
 (() => {
   const C = Math.cos(Math.PI / 6), S = 0.5, U = 44
@@ -206,6 +206,86 @@
   SHAPES.cloud = (g, s) => [[-17, -14, 13], [0, -22, 17], [17, -14, 13], [0, -10, 14]].forEach(([cx, cy, r]) => svg('circle', { class: 'puff', cx: cx * s, cy: cy * s, r: r * s }, g))
   SHAPES.neuron = (g, s) => { svg('ellipse', { class: 'shade', cx: 0, cy: 0, rx: 18 * s, ry: 7 * s }, g); svg('circle', { class: 'top', cx: 0, cy: -21 * s, r: 21 * s }, g) }
 
+  // Flat kinds face the reader instead of lying on the floor: what has no body but has a proper picture.
+  // chart: a plot (a curve, points, arrows, bars) · matrix: numbers between brackets · token: a word as a chip.
+  const INK = { ink: '#0a0a0a', grey: '#9a9a9a', blue: '#1d5fbf', red: '#c4242a', green: '#2e7d32', yellow: '#b7791f' }
+  const TINT = { on: '#cfe0f7', hot: '#ffd0c9', ok: '#cdeed6' }
+  const FLAT = {
+    chart: (node) => [(node.w || 6) * U, (node.h || 4) * U],
+    matrix: (node) => [node.rows[0].length * (node.cw || 38) + 14, node.rows.length * 30],
+    token: (node) => [Math.max(44, String(node.text || '').length * 8.5 + 26), 32],
+  }
+  const flatBox = (node) => FLAT[node.kind](node).map((v) => v * (node.size || 1))
+  const num = (v) => String(v).replace('.', ',').replace('-', '−')
+  let clips = 0
+  // A chart's marks, in the chart's own units. Each mark: { fn | curve | area | seg | arrow | bar | dot | text, color, label, dash }.
+  const chartMarks = (g, node, marks) => {
+    const [W, H] = flatBox(node), [x0, x1] = node.x || [0, 1], [y0, y1] = node.y || [0, 1]
+    const X = (x) => -W / 2 + (x - x0) / (x1 - x0) * W, Y = (y) => -(y - y0) / (y1 - y0) * H
+    const pts = (list) => list.map(([x, y]) => `${X(x)},${Y(y)}`).join(' ')
+    const note = (x, y, text, color, anchor = 'start', dx = 9, dy = -9) => {
+      if (text == null) return
+      const t = svg('text', { class: 'note', x: X(x) + dx, y: Y(y) + dy, 'text-anchor': anchor }, g)
+      t.textContent = text
+      if (color) t.style.fill = INK[color]
+    }
+    const clip = `scene-clip-${++clips}`
+    svg('rect', { x: -W / 2 - 2, y: -H - 2, width: W + 4, height: H + 4 }, svg('clipPath', { id: clip }, g))
+    marks.forEach((m) => {
+      const c = INK[m.color] || INK.ink
+      if (m.fn) m = { ...m, curve: Array.from({ length: 81 }, (_, i) => [x0 + (x1 - x0) * i / 80, m.fn(x0 + (x1 - x0) * i / 80)]) }
+      if (m.area) svg('polygon', { class: 'c-area', points: pts(m.area), style: `fill:${c}`, 'clip-path': `url(#${clip})` }, g)
+      if (m.curve) { svg('polyline', { class: `c-line${m.dash ? ' dash' : ''}`, points: pts(m.curve), style: `stroke:${c}`, 'clip-path': `url(#${clip})` }, g); note(...m.curve[m.curve.length - 1], m.label, m.color, 'end', -4, -8) }
+      const line = m.seg || m.arrow
+      if (line) {
+        const [[ax, ay], [bx, by]] = line.map(([x, y]) => [X(x), Y(y)])
+        svg('line', { class: `c-line${m.dash ? ' dash' : ''}`, x1: ax, y1: ay, x2: bx, y2: by, style: `stroke:${c}` }, g)
+        if (m.arrow) {
+          const a = Math.atan2(by - ay, bx - ax), tip = (d, w) => `${bx - d * Math.cos(a) + w * Math.sin(a)},${by - d * Math.sin(a) - w * Math.cos(a)}`
+          svg('polygon', { class: 'c-head', points: `${bx},${by} ${tip(11, 5)} ${tip(11, -5)}`, style: `fill:${c}` }, g)
+        }
+        m.arrow ? note(...line[1], m.label, m.color) : note((line[0][0] + line[1][0]) / 2, (line[0][1] + line[1][1]) / 2, m.label, m.color, 'middle', 0, -8)
+      }
+      if (m.bar) {
+        const [x, y] = m.bar, w = (m.width || 0.6) / (x1 - x0) * W
+        svg('rect', { class: 'c-bar', x: X(x) - w / 2, y: Math.min(Y(0), Y(y)), width: w, height: Math.abs(Y(y) - Y(0)), style: `fill:${COLORS[m.color] || COLORS.grey}` }, g)
+        note(x, Math.max(y, 0), m.label, null, 'middle', 0, -7)
+      }
+      if (m.dot) { svg('circle', { class: 'c-dot', cx: X(m.dot[0]), cy: Y(m.dot[1]), r: m.r || 6, style: `fill:${c}` }, g); note(...m.dot, m.label, m.color) }
+      if (m.text) note(...m.text, m.label, m.color, m.anchor || 'middle', 0, 4)
+    })
+  }
+  SHAPES.chart = (g, s, turn, node) => {
+    const [W, H] = flatBox(node), [x0, x1] = node.x || [0, 1], [y0, y1] = node.y || [0, 1]
+    const X = (x) => -W / 2 + (x - x0) / (x1 - x0) * W, Y = (y) => -(y - y0) / (y1 - y0) * H
+    const ax = y0 <= 0 && y1 >= 0 ? Y(0) : 0, ay = x0 <= 0 && x1 >= 0 ? X(0) : -W / 2
+    ;(node.ticks?.x || []).forEach((x) => { if (node.grid) svg('line', { class: 'c-grid', x1: X(x), y1: 0, x2: X(x), y2: -H }, g); svg('text', { class: 'c-tick', x: X(x), y: ax + 15, 'text-anchor': 'middle' }, g).textContent = num(x) })
+    ;(node.ticks?.y || []).forEach((y) => { if (node.grid) svg('line', { class: 'c-grid', x1: -W / 2, y1: Y(y), x2: W / 2, y2: Y(y) }, g); svg('text', { class: 'c-tick', x: ay - 7, y: Y(y) + 4, 'text-anchor': 'end' }, g).textContent = num(y) })
+    svg('line', { class: 'c-axis', x1: -W / 2, y1: ax, x2: W / 2, y2: ax }, g); svg('line', { class: 'c-axis', x1: ay, y1: 0, x2: ay, y2: -H }, g)
+    if (node.axes?.x) svg('text', { class: 'c-tick name', x: W / 2, y: ax - 7, 'text-anchor': 'end' }, g).textContent = node.axes.x
+    if (node.axes?.y) svg('text', { class: 'c-tick name', x: ay + 7, y: -H + 4 }, g).textContent = node.axes.y
+    chartMarks(g, node, node.draw || [])
+  }
+  // rows: the numbers; tint: { 'row,column' | 'row,*' | '*,column': on | hot | ok }
+  const matrixCells = (g, node, rows, tint = {}) => {
+    const [W, H] = flatBox(node), k = node.size || 1, cw = (W - 14 * k) / rows[0].length, ch = H / rows.length
+    rows.forEach((row, r) => row.forEach((value, c) => {
+      const state = tint[`${r},${c}`] || tint[`${r},*`] || tint[`*,${c}`], x = -W / 2 + 7 * k + c * cw, y = -H + r * ch
+      if (state) svg('rect', { class: 'c-cell', x: x + 1, y: y + 2, width: cw - 2, height: ch - 4, rx: 4, style: `fill:${TINT[state]}` }, g)
+      svg('text', { class: 'c-num', x: x + cw / 2, y: y + ch / 2, 'text-anchor': 'middle', dy: '.35em' }, g).textContent = typeof value === 'number' ? num(value) : value
+    }))
+  }
+  SHAPES.matrix = (g, s, turn, node) => {
+    const [W, H] = flatBox(node)
+    svg('rect', { class: 'c-back', x: -W / 2, y: -H - 3, width: W, height: H + 6 }, g)
+    ;[-1, 1].forEach((d) => svg('polyline', { class: 'c-bracket', points: `${d * (W / 2 - 6)},${-H - 3} ${d * W / 2},${-H - 3} ${d * W / 2},3 ${d * (W / 2 - 6)},3` }, g))
+  }
+  SHAPES.token = (g, s, turn, node) => {
+    const [W, H] = flatBox(node)
+    svg('rect', { class: 'top', x: -W / 2, y: -H, width: W, height: H, rx: 8 }, g)
+    svg('text', { class: 'face', 'text-anchor': 'middle', dy: '.35em', y: -H / 2 }, g).textContent = node.text
+  }
+
   const pill = (parent, y, cls) => {
     const g = svg('g', { class: `pill ${cls}`, transform: `translate(0,${y})` }, parent)
     svg('rect', { y: -10, height: 20, rx: 10 }, g)
@@ -234,7 +314,7 @@
     }
     ;(cfg.links || []).forEach(([a, b]) => { known(a, 'a link'); known(b, 'a link') })
     cfg.steps.forEach((s, n) => {
-      const named = [...(s.show || []), ...Object.keys(s.state || {}), ...Object.keys(s.badge || {}), ...Object.keys(s.at || {}), ...flows(s).flatMap((f) => f.path)]
+      const named = [...(s.show || []), ...Object.keys(s.state || {}), ...Object.keys(s.badge || {}), ...Object.keys(s.at || {}), ...Object.keys(s.chart || {}), ...Object.keys(s.cells || {}), ...Object.keys(s.rows || {}), ...flows(s).flatMap((f) => f.path)]
       named.forEach((id) => known(id, `step ${n + 1}`))
       ;(s.cut || []).forEach((pair) => {
         if (!(cfg.links || []).some(([a, b]) => `${a}>${b}` === pair)) throw new Error(`scene: step ${n + 1} cuts "${pair}", which is not a link (write "from>to")`)
@@ -265,40 +345,56 @@
     if (!cfg.metrics?.length) metrics.remove()
 
     const stage = html('div', 'scene-stage', grid)
-    const everywhere = ids.flatMap((id) => [cfg.nodes[id].at, ...cfg.steps.map((s) => s.at?.[id]).filter(Boolean)].map((p) => iso(...p)))
+    // The screen points a node covers at a place: its foot, and for a flat kind the corners of its box.
+    const reachOf = (id, at) => {
+      const [x, y] = iso(...at)
+      if (!FLAT[kind(id)]) return [[x, y]]
+      const [W, H] = flatBox(cfg.nodes[id])
+      return [[x - W / 2 + 1.2 * U, y], [x + W / 2 - 1.2 * U, y], [x, y - H + 1.4 * U]]
+    }
+    const centre = (id, step) => { const [x, y] = iso(...place(id, step)); return FLAT[kind(id)] ? [x, y - flatBox(cfg.nodes[id])[1] / 2] : [x, y] }
+    const everywhere = ids.flatMap((id) => [cfg.nodes[id].at, ...cfg.steps.map((s) => s.at?.[id]).filter(Boolean)].flatMap((p) => reachOf(id, p)))
     const xs = everywhere.map((p) => p[0]), ys = everywhere.map((p) => p[1])
     const left = Math.min(...xs) - 2.2 * U, top = Math.min(...ys) - 2.2 * U
     const picture = svg('svg', { viewBox: `${left} ${top} ${Math.max(...xs) + 2.2 * U - left} ${Math.max(...ys) + 1.9 * U - top}`, role: 'img' }, stage)
     const defs = svg('defs', {}, picture)
-    svg('path', { d: 'M0,0 L8,4 L0,8 z' }, svg('marker', { id: 'scene-arrow', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, defs))
+    svg('path', { d: 'M0,0 L8,4 L0,8 z' }, svg('marker', { id: 'scene-arrow', viewBox: '0 0 8 8', refX: 7, refY: 4, markerUnits: 'userSpaceOnUse', markerWidth: 9, markerHeight: 9, orient: 'auto-start-reverse' }, defs))
 
     const linkLayer = svg('g', {}, picture), dotLayer = svg('g', {}, picture), nodeLayer = svg('g', {}, picture), labelLayer = svg('g', {}, picture)
 
     // shortcut: a link is drawn between the nodes' first places; give a node that a step moves no links.
-    const links = (cfg.links || []).map(([a, b, both]) => {
+    const links = (cfg.links || []).map(([a, b, both, label]) => {
       const [ax, ay] = cfg.nodes[a].at, [bx, by] = cfg.nodes[b].at
       const length = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / length, uy = (by - ay) / length
-      const [x1, y1] = iso(ax + ux * 0.85 * size(a), ay + uy * 0.85 * size(a))
-      const [x2, y2] = iso(bx - ux * 0.85 * size(b), by - uy * 0.85 * size(b))
+      let [x1, y1] = iso(ax + ux * 0.85 * size(a), ay + uy * 0.85 * size(a))
+      let [x2, y2] = iso(bx - ux * 0.85 * size(b), by - uy * 0.85 * size(b))
+      if (FLAT[kind(a)] || FLAT[kind(b)]) {
+        // from the edge of a flat node's box, towards the other end
+        const A = centre(a), B = centre(b), dx = B[0] - A[0], dy = B[1] - A[1], far = Math.hypot(dx, dy)
+        const out = (id) => { if (!FLAT[kind(id)]) return 0.7 * size(id) * U; const [W, H] = flatBox(cfg.nodes[id]); return Math.min((W / 2 + 8) / Math.abs(dx / far || 1e-9), (H / 2 + 8) / Math.abs(dy / far || 1e-9)) }
+        ;[x1, y1, x2, y2] = [A[0] + dx / far * out(a), A[1] + dy / far * out(a), B[0] - dx / far * out(b), B[1] - dy / far * out(b)]
+      }
       const el = svg('line', { class: 'link', x1, y1, x2, y2, 'marker-end': 'url(#scene-arrow)' }, linkLayer)
       if (both) el.setAttribute('marker-start', 'url(#scene-arrow)')
-      return { a, b, el }
+      const tag = svg('text', { class: 'note', x: (x1 + x2) / 2, y: (y1 + y2) / 2, 'text-anchor': 'middle', dy: '.35em' }, linkLayer)
+      return { a, b, el, tag, label }
     })
 
     const depth = (id) => { const [x, y, z = 0] = cfg.nodes[id].at; return x + y + z * 0.001 }
-    const nodeEl = {}, labelEl = {}, badgeEl = {}
+    const nodeEl = {}, labelEl = {}, badgeEl = {}, stepEl = {}
     ;[...ids].sort((a, b) => depth(a) - depth(b)).forEach((id) => {
-      const node = cfg.nodes[id], tall = (node.dims ? node.dims[2] : HEIGHT[kind(id)] * size(id)) * U
+      const node = cfg.nodes[id], flat = FLAT[kind(id)] && flatBox(node), tall = flat ? flat[1] : (node.dims ? node.dims[2] : HEIGHT[kind(id)] * size(id)) * U
       nodeEl[id] = svg('g', {}, nodeLayer)
       if (node.color) nodeEl[id].style.setProperty('--fill', COLORS[node.color] || node.color)
       if (node.dims) prism(nodeEl[id], ...node.dims)
-      else SHAPES[kind(id)](nodeEl[id], size(id), node.turn)
-      if (node.text) svg('text', { class: MODELS[kind(id)] ? 'face on-model' : 'face', 'text-anchor': 'middle', dy: '.35em', y: -tall }, nodeEl[id]).textContent = node.text
+      else SHAPES[kind(id)](nodeEl[id], size(id), node.turn, node)
+      if (flat) stepEl[id] = svg('g', {}, nodeEl[id])
+      else if (node.text) svg('text', { class: MODELS[kind(id)] ? 'face on-model' : 'face', 'text-anchor': 'middle', dy: '.35em', y: -tall }, nodeEl[id]).textContent = node.text
       labelEl[id] = svg('g', {}, labelLayer)
       labelEl[id].dataset.label = node.label || ''
       const reach = node.dims ? (node.dims[0] + node.dims[1]) / 2 * 0.62 : size(id) * 0.8
-      pill(labelEl[id], reach * U + 14, 'label')
-      badgeEl[id] = pill(labelEl[id], -tall - reach * U * 0.94 - 14, 'badge')
+      pill(labelEl[id], flat ? (kind(id) === 'chart' ? 38 : 20) : reach * U + 14, 'label')
+      badgeEl[id] = pill(labelEl[id], flat ? -tall - 20 : -tall - reach * U * 0.94 - 14, 'badge')
     })
 
     const key = html('ul', 'scene-legend', stage)
@@ -347,11 +443,22 @@
         setPill(badgeEl[id], step.badge?.[id])
         badgeEl[id].setAttribute('class', `pill badge${state ? ` is-${state}` : ''}`)
       })
-      links.forEach(({ a, b, el }) => el.classList.toggle('gone', !shown.has(a) || !shown.has(b) || (step.cut || []).includes(`${a}>${b}`)))
+      for (const id in stepEl) {
+        const node = cfg.nodes[id]
+        stepEl[id].replaceChildren()
+        if (kind(id) === 'chart') chartMarks(stepEl[id], node, step.chart?.[id] || [])
+        if (kind(id) === 'matrix') matrixCells(stepEl[id], node, step.rows?.[id] || node.rows, step.cells?.[id])
+      }
+      links.forEach(({ a, b, el, tag, label }) => {
+        const gone = !shown.has(a) || !shown.has(b) || (step.cut || []).includes(`${a}>${b}`)
+        el.classList.toggle('gone', gone); tag.classList.toggle('gone', gone)
+        el.classList.toggle('lit', (step.lit || []).includes(`${a}>${b}`))
+        tag.textContent = step.link?.[`${a}>${b}`] ?? label ?? ''
+      })
 
       dotLayer.replaceChildren()
       flows(step).forEach((flow) => {
-        const route = flow.path.map((id) => iso(...place(id, step))), d = 'M' + route.map((p) => p.join(',')).join(' L')
+        const route = flow.path.map((id) => centre(id, step)), d = 'M' + route.map((p) => p.join(',')).join(' L')
         const time = 1.2 * (route.length - 1)
         for (let n = 0; n < (still ? 1 : 3); n++) {
           const dot = svg('circle', { class: 'dot', r: 4.5 }, dotLayer)
@@ -388,7 +495,7 @@
     }
     // Frame the picture on what the current step shows, for a small still of the scene.
     const fit = () => {
-      const step = cfg.steps[current], seen = (step.show || ids).map((id) => iso(...place(id, step)))
+      const step = cfg.steps[current], seen = (step.show || ids).flatMap((id) => reachOf(id, place(id, step)))
       const x0 = Math.min(...seen.map((p) => p[0])) - 1.4 * U, y0 = Math.min(...seen.map((p) => p[1])) - 2.3 * U
       picture.setAttribute('viewBox', `${x0} ${y0} ${Math.max(...seen.map((p) => p[0])) + 1.4 * U - x0} ${Math.max(...seen.map((p) => p[1])) + 1.7 * U - y0}`)
     }

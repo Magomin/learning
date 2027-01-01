@@ -74,9 +74,12 @@
     if (!onward || !here) return
     const mine = of(here.subject), after = mine[mine.indexOf(here) + 1]
     const left = quizzes.filter((quiz) => !quiz.classList.contains('done')).length
+    const card = (lesson, label, cls) => el('a', { class: cls, href: lesson.href }, el('small', {}, label), el('b', {}, lesson.title))
+    const before = mine[mine.indexOf(here) - 1]
     onward.replaceChildren(
       el('span', {}, left ? `Encore ${plural(left, 'question')} pour terminer la leçon.` : 'Leçon terminée.'),
-      after ? el('a', { class: 'button', href: after.href }, `${after.title} →`) : el('a', { class: 'button', href: `${root}${here.subject.id}/index.html` }, 'Retour au programme'),
+      before ? card(before, '← Leçon précédente', 'prev') : el('i'),
+      after ? card(after, 'Leçon suivante →', 'next') : el('a', { class: 'next', href: `${root}${here.subject.id}/index.html` }, el('small', {}, 'Dernière leçon écrite'), el('b', {}, 'Retour au programme')),
     )
   }
   quizzes.forEach((quiz) => quiz.querySelectorAll('button').forEach((button) => button.addEventListener('click', () => {
@@ -94,6 +97,7 @@
   drawOnward()
 
   // A lesson says where it sits: its subject (a link back to the programme), its chapter, its rank.
+  if (here) document.querySelector('.canvas').classList.add('lesson')
   if (here && document.querySelector('.crumb')) document.querySelector('.crumb').replaceChildren(
     el('a', { href: `${root}index.html` }, 'Learning'), ' › ', el('a', { href: `${root}${here.subject.id}/index.html` }, here.subject.name),
     ` › ${here.chapter.name} · Leçon ${here.n} sur ${of(here.subject).length}`)

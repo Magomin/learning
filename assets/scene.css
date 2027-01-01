@@ -46,6 +46,21 @@
 .scene .node .metal { --fill: #dcdcdc; } .scene .node .dark { --fill: #5c5c5c; } .scene .node .lite { --fill: #ffffff; }
 .scene .node .puff { fill: var(--fill); stroke: none; }
 .scene .node .led { fill: #3fae5a; } .scene .node .flame { fill: #f59e42; } .scene .node .shade { fill: #00000014; stroke: none; }
+.scene .node .c-line { fill: none; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.scene .node .c-line.dash { stroke-dasharray: 5 5; stroke-width: 1.5; }
+.scene .node .c-axis { stroke: var(--s-ink); stroke-width: 1.25; }
+.scene .node .c-grid { stroke: var(--s-line); stroke-width: 1; }
+.scene .node .c-area { opacity: .16; stroke: none; }
+.scene .node .c-head { stroke: none; }
+.scene .node .c-dot { stroke: var(--s-surface); stroke-width: 2; }
+.scene .node .c-cell, .scene .node .c-back { stroke: none; }
+.scene .node .c-back { fill: var(--s-surface); }
+.scene .node .c-bracket { stroke-width: 1.75; }
+.scene .c-num { font-size: 14px; fill: var(--s-ink); font-variant-numeric: tabular-nums; }
+.scene .c-tick { font-size: 12px; fill: var(--s-muted); font-variant-numeric: tabular-nums; }
+.scene .c-tick.name { font-size: 13px; fill: var(--s-ink); }
+.scene .note { font-size: 13px; fill: var(--s-ink); paint-order: stroke; stroke: var(--s-surface); stroke-width: 4px; stroke-linejoin: round; font-variant-numeric: tabular-nums; transition: opacity .3s; }
+.scene .link.lit { stroke: var(--s-hue); stroke-width: 2.5; }
 .scene .face { font-size: 15px; font-weight: 500; fill: var(--s-ink); }
 .scene .node.is-on { --fill: #cfe0f7 !important; }
 .scene .node.is-hot { --fill: #ffd0c9 !important; }

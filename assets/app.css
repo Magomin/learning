@@ -114,13 +114,42 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
 .later summary { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--text); }
 .later summary span + span { color: var(--muted); font-size: 13px; }
 
-/* Lesson: the scene across the canvas, then what to keep (7 of 12) beside the questions (5 of 12). */
+/* Lesson. The scene is one card: a rail of steps, the picture with its figures under it, and the step's words beside it.
+   Then what to keep (7 of 12) beside the questions (5 of 12), and the way to the lessons before and after. */
+.lesson h1 { font-size: 30px; line-height: 38px; letter-spacing: -0.02em; }
+.lesson .lede { font-size: 16px; line-height: 26px; max-width: 760px; }
+#scene.scene { margin: 28px 0 var(--gap); }
+#scene .scene-grid { gap: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; grid-template-areas: "steps" "stage" "metrics" "side"; }
+#scene .scene-metrics, #scene .scene-stage, #scene .scene-side { border: 0; border-radius: 0; background: none; }
+#scene .scene-metrics, #scene .scene-side { border-top: 1px solid var(--border); }
+#scene .scene-stage { padding: 4px 20px 12px; }
+#scene svg { max-height: 500px; }
+#scene .scene-text small::before { content: "Étape "; }
+#scene .scene-text h3 { margin: 4px 0 10px; font-size: 20px; line-height: 28px; letter-spacing: -0.01em; }
+#scene .scene-text p { font-size: 16px; line-height: 26px; }
+#scene .scene-side { padding: 24px; }
+#scene .scene-nav button { height: 48px; }
+/* the rail: one segment per step, filled up to the step shown; each is a button a thumb can hit */
+#scene .scene-steps { flex-wrap: nowrap; gap: 4px; padding: 10px 20px 0; }
+#scene .scene-steps li { flex: 1; }
+#scene .scene-steps button { position: relative; display: block; width: 100%; min-width: 0; height: 28px; border: 0; background: none; font-size: 0; }
+#scene .scene-steps button::before { content: ""; position: absolute; inset: 12px 0; border-radius: 2px; background: var(--raised); transition: background .2s; }
+#scene .scene-steps .done button::before { background: #9a9a9a; }
+#scene .scene-steps .here button::before { background: var(--text); }
+@container (min-width: 820px) {
+  #scene .scene-grid { grid-template-columns: minmax(0, 1fr) 360px; grid-template-areas: "steps steps" "stage side" "metrics side"; }
+  #scene .scene-side { border-top: 0; border-left: 1px solid var(--border); }
+}
 .after { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); align-items: start; }
+.after h2 { font-size: 18px; margin-bottom: 14px; }
+.after { counter-reset: question; }
+.quiz::before { counter-increment: question; content: "Question " counter(question); display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
 .keep { font-size: 15px; line-height: 24px; }
 .keep ul { margin: 0 0 16px; padding-left: 20px; }
 .keep li { margin-bottom: 6px; }
 .keep p { margin: 0 0 12px; }
 .keep .cite { font-size: 13px; line-height: 20px; color: var(--muted); }
+.keep ul + .cite, .keep p:not(.cite) + .cite { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--rule); }
 .quiz + .quiz { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rule); }
 .quiz p { margin: 0 0 10px; font-size: 15px; line-height: 22px; }
 .quiz button {
@@ -134,8 +163,14 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
 .quiz button.wrong, .quiz.done button.wrong:hover { background: #ffedea; border-color: #f0b7b0; color: #831c1e; }
 .quiz .why { display: none; margin: 10px 0 0; font-size: 14px; line-height: 20px; color: var(--muted); }
 .quiz.done .why { display: block; }
-.onward { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: var(--gap); }
-.onward span { font-size: 13px; color: var(--muted); }
+.onward { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); margin-top: 28px; }
+.onward span { grid-column: 1 / -1; font-size: 13px; color: var(--muted); }
+.onward a { display: block; padding: 16px 20px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); text-decoration: none; transition: transform .1s; }
+.onward a:active { transform: scale(.99); }
+.onward a small { display: block; font-size: 13px; line-height: 20px; color: var(--muted); }
+.onward a b { font-size: 16px; line-height: 24px; font-weight: 500; }
+.onward .next { text-align: right; background: #141414; border-color: #141414; color: #fff; }
+.onward .next small { color: #b5b5b5; }
 .ask { margin: 20px 0 0; font-size: 13px; color: var(--muted); }
 
 /* Tablet and phone: the sidebar folds into a bar whose menu button opens it as a full sheet. */
@@ -155,7 +190,12 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
   .canvas { margin-left: 0; padding: 24px 16px 56px; }
   .after { grid-template-columns: minmax(0, 1fr); }
   .next-up { flex-direction: column; align-items: flex-start; }
-  .onward { flex-direction: column; align-items: flex-start; }
+  .onward { grid-template-columns: minmax(0, 1fr); }
+  .onward i { display: none; }
+  .lesson h1 { font-size: 24px; line-height: 32px; }
+  #scene .scene-stage { padding: 0 8px 8px; }
+  #scene .scene-side { padding: 20px 16px; }
+  #scene .scene-steps { padding: 8px 16px 0; }
   .subjects { grid-template-columns: minmax(0, 1fr); }
   .chapter li a { padding: 10px 8px; }
   .planned ul { columns: 1; }
@@ -164,4 +204,4 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
   .scene-stage { padding: 4px 8px 12px; }
 }
 @media (min-width: 641px) and (max-width: 1000px) { .subjects { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media print { .sidebar, .topbar, .onward { display: none; } .canvas { margin: 0; } .quiz .why { display: block; } }
+@media print { .sidebar, .topbar, .onward, #scene .scene-steps { display: none; } .canvas { margin: 0; } .quiz .why { display: block; } }
