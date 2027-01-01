@@ -1,11 +1,12 @@
 // The scene of the lesson. Every figure (10 °C, 22 °C, 8 V, 80 %) is an invented example.
 // The air crosses the coil along the x axis (top left to bottom right on screen); the hot water pipe runs along x too, on its left, and enters the coil from its side.
+// The pipe from the hot water to the valve is there from the start; the one from the valve to the coil is drawn once the valve opens.
 // The actuator (servo, "M") is a prism drawn over the actuator of the valve model: same place, raised to where that box starts.
 window.SCENE = {
   nodes: {
     air: { at: [-1.4, 3], kind: 'cloud', size: 0.9, color: 'blue', label: 'Air neuf' },
-    bat: { at: [3, 3], kind: 'coil', color: 'red', label: 'Batterie chaude' },
-    sonde: { at: [6.2, 3], kind: 'sensor', color: 'yellow', label: 'Sonde de soufflage' },
+    bat: { at: [3, 3], kind: 'coil', color: 'red', label: 'Batterie' },
+    sonde: { at: [6.2, 3], kind: 'sensor', color: 'yellow', label: 'Sonde' },
     auto: { at: [4, 7], kind: 'controller', color: 'green', label: 'Automate' },
     vanne: { at: [-0.5, 6.5], kind: 'valve', color: 'grey', label: 'Vanne' },
     servo: { at: [-0.5, 6.5, 0.92], dims: [0.57, 0.57, 0.47], color: 'green', text: 'M' },
@@ -16,17 +17,17 @@ window.SCENE = {
   legend: { air: '#1d5fbf', 'eau chaude': '#c4242a', 'signal électrique': '#b7791f' },
   steps: [
     { name: 'Un air trop froid', text: "De l'air à 10 °C traverse une <b>batterie chaude</b> : un radiateur placé dans la gaine, fait de tubes où peut passer de l'eau chaude. La vanne est fermée, la batterie est froide : l'air ressort à 10 °C. On le veut à 22 °C.",
-      show: ['air', 'bat', 'vanne', 'servo', 'eau'], cut: ['eau>vanne', 'vanne>bat'], badge: { air: '10 °C' },
+      show: ['air', 'bat', 'vanne', 'servo', 'eau'], cut: ['vanne>bat'], badge: { air: '10 °C' },
       flow: [{ path: ['air', 'bat'], kind: 'air' }],
       metrics: { 'Air neuf': '10 °C', 'Air soufflé': ['10 °C', 'bad'], Vanne: '0 %' } },
     { name: 'La sonde mesure', text: "Après la batterie, une <b>sonde</b> (<i>sensor</i>) : une petite résistance électrique dont la valeur change avec la température. Elle ne fait que mesurer.",
-      show: ['air', 'bat', 'vanne', 'servo', 'eau', 'sonde'], cut: ['eau>vanne', 'vanne>bat'], state: { sonde: 'on' }, badge: { air: '10 °C', sonde: '10 °C' },
+      show: ['air', 'bat', 'vanne', 'servo', 'eau', 'sonde'], cut: ['vanne>bat'], state: { sonde: 'on' }, badge: { air: '10 °C', sonde: '10 °C' },
       flow: [{ path: ['air', 'bat', 'sonde'], kind: 'air' }] },
     { name: "L'automate compare", text: "La mesure arrive par un fil à l'<b>automate</b> (<i>controller</i>). Il la compare à la température voulue, la <b>consigne</b> : 22 − 10 = 12 °C d'écart. Il manque de la chaleur.",
-      cut: ['eau>vanne', 'vanne>bat'], state: { auto: 'on' }, badge: { air: '10 °C', sonde: '10 °C', auto: 'écart 12 °C' },
+      cut: ['vanne>bat'], state: { auto: 'on' }, badge: { air: '10 °C', sonde: '10 °C', auto: 'écart 12 °C' },
       flow: [{ path: ['air', 'bat', 'sonde'], kind: 'air' }, { path: ['sonde', 'auto'], kind: 'signal électrique' }] },
     { name: 'Un ordre au servomoteur', text: "Sur la vanne est fixé un <b>servomoteur</b> (<i>actuator</i>) : un petit moteur électrique qui tourne ou pousse sa tige. L'automate lui envoie une tension entre 0 et 10 V : 0 V, fermée ; 10 V, ouverte en grand. Ici 8 V.",
-      cut: ['eau>vanne', 'vanne>bat'], state: { servo: 'on' }, badge: { air: '10 °C', sonde: '10 °C', servo: '8 V' },
+      cut: ['vanne>bat'], state: { servo: 'on' }, badge: { air: '10 °C', sonde: '10 °C', servo: '8 V' },
       flow: [{ path: ['air', 'bat', 'sonde'], kind: 'air' }, { path: ['sonde', 'auto', 'servo'], kind: 'signal électrique' }] },
     { name: "La vanne s'ouvre", text: "Le servomoteur amène la vanne à 80 % d'ouverture. L'eau chaude passe dans les tubes de la batterie, qui chauffe.",
       state: { bat: 'hot' }, badge: { air: '10 °C', sonde: '10 °C', servo: '80 %' },

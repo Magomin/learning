@@ -259,7 +259,7 @@
     const [W, H] = flatBox(node), [x0, x1] = node.x || [0, 1], [y0, y1] = node.y || [0, 1]
     const X = (x) => -W / 2 + (x - x0) / (x1 - x0) * W, Y = (y) => -(y - y0) / (y1 - y0) * H
     const ax = y0 <= 0 && y1 >= 0 ? Y(0) : 0, ay = x0 <= 0 && x1 >= 0 ? X(0) : -W / 2
-    ;(node.ticks?.x || []).forEach((x) => { if (node.grid) svg('line', { class: 'c-grid', x1: X(x), y1: 0, x2: X(x), y2: -H }, g); svg('text', { class: 'c-tick', x: X(x), y: ax + 15, 'text-anchor': 'middle' }, g).textContent = num(x) })
+    ;(node.ticks?.x || []).forEach((x) => { if (node.grid) svg('line', { class: 'c-grid', x1: X(x), y1: 0, x2: X(x), y2: -H }, g); svg('text', { class: 'c-tick', x: X(x), y: ax + 5, 'dominant-baseline': 'hanging', 'text-anchor': 'middle' }, g).textContent = num(x) })
     ;(node.ticks?.y || []).forEach((y) => { if (node.grid) svg('line', { class: 'c-grid', x1: -W / 2, y1: Y(y), x2: W / 2, y2: Y(y) }, g); svg('text', { class: 'c-tick', x: ay - 7, y: Y(y) + 4, 'text-anchor': 'end' }, g).textContent = num(y) })
     svg('line', { class: 'c-axis', x1: -W / 2, y1: ax, x2: W / 2, y2: ax }, g); svg('line', { class: 'c-axis', x1: ay, y1: 0, x2: ay, y2: -H }, g)
     if (node.axes?.x) svg('text', { class: 'c-tick name', x: W / 2, y: ax - 7, 'text-anchor': 'end' }, g).textContent = node.axes.x

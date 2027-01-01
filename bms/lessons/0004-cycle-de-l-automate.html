@@ -25,7 +25,7 @@
 <li>Un automate répète sans fin le même <b>cycle</b> (<i>scan</i>) : lire les entrées, exécuter le programme, écrire les sorties.</li>
 <li>Le programme ne travaille pas sur le terrain mais sur une copie en mémoire, prise au début du cycle. Ce qui change pendant le calcul attend le cycle suivant.</li>
 <li>Une sortie ne change sur sa borne qu'à l'écriture, d'après les entrées lues au début de ce cycle.</li>
-<li>Un cycle dure quelques millisecondes : ce retard ne compte pas pour une température, qui met des minutes à bouger.</li>
+<li>Un cycle dure de quelques millisecondes à une seconde selon l'automate : ce retard ne compte pas pour une température, qui met des minutes à bouger.</li>
 </ul>
 <p class="cite">Source à lire : <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (le chapitre 12 décrit l'automate industriel, le PLC : ses entrées et ses sorties sont mises à jour avant ou après chaque passage du programme, et un passage dure quelques millisecondes).</p>
 <p class="cite">Deux précisions. La source décrit un automate industriel : qu'un automate de bâtiment tourne selon le même cycle est une déduction de notre part. Et « lire d'abord, écrire à la fin » est un arrangement courant, pas le seul possible. Les températures, la consigne de 21 °C et la règle (30 % de vanne par degré) sont un exemple inventé.</p>
@@ -47,7 +47,7 @@
 <p class="why">Le résultat du programme reste en mémoire jusqu'au troisième geste, qui le recopie sur les bornes.</p>
 </div>
 <div class="quiz">
-<p>Un cycle dure quelques millisecondes. Pourquoi ce retard ne gêne-t-il pas une régulation de température ?</p>
+<p>Un cycle dure de quelques millisecondes à une seconde selon l'automate. Pourquoi ce retard ne gêne-t-il pas une régulation de température ?</p>
 <button type="button">Le programme devine la suite</button>
 <button type="button" data-right>Elle change bien plus lentement</button>
 <button type="button">La sonde garde la valeur</button>
