@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encapsulation · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Networking · Foundations</p>
+<h1>Encapsulation</h1>
+<p class="lede">Ce que tu gagnes : savoir ce qu'il y a vraiment dans une trame qui passe sur le câble, quelle couche a ajouté quoi, et dans quel ordre l'appareil d'arrivée l'ouvre. C'est la carte qui sert à lire toutes les autres leçons.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Chaque couche ajoute <b>son en-tête devant</b> ce que la couche du dessus lui donne, sans regarder dedans.</li>
+<li>TCP désigne le <b>programme</b> (le port), IP la <b>machine</b> (l'adresse IP), Ethernet le <b>prochain appareil sur le câble</b> (l'adresse MAC).</li>
+<li>Le nom change avec l'enveloppe : message, puis <i>segment</i> (TCP), <i>paquet</i> (IP), <i>trame</i> (Ethernet).</li>
+<li>À l'arrivée, les en-têtes sont retirés dans l'ordre inverse : le dernier posé est le premier lu.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://book.systemsapproach.org/foundation/architecture.html">Computer Networks: A Systems Approach, section 1.3 « Architecture »</a> (1.3.2 pour l'encapsulation, 1.3.5 pour les couches d'Internet).</p>
+<p class="cite">Les tailles : 20 octets pour un en-tête IPv4 sans option (<a href="https://www.rfc-editor.org/rfc/rfc791.html">RFC 791</a>, section 3.1), 20 pour un en-tête TCP sans option (<a href="https://www.rfc-editor.org/rfc/rfc9293.html">RFC 9293</a>, section 3.1), 14 octets d'en-tête et 4 de contrôle pour Ethernet (<a href="https://book.systemsapproach.org/direct/ethernet.html">même livre, section 2.6</a>).</p>
+<p class="cite">Le message de 12 octets et les adresses sont un exemple inventé. Le port 502 est celui que l'IANA a enregistré pour Modbus.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un message de 100 octets part en TCP sur IPv4 puis Ethernet, sans option. Quelle taille fait la trame ?</p>
+<button type="button" data-right>158 octets</button>
+<button type="button">140 octets</button>
+<button type="button">120 octets</button>
+<p class="why">100 + 20 (TCP) + 20 (IP) + 14 + 4 (Ethernet) = 158. Chaque couche ajoute le sien, aucune ne remplace celui d'une autre.</p>
+</div>
+<div class="quiz">
+<p>L'automate reçoit une trame dont la MAC de destination n'est pas la sienne. Que fait-il ?</p>
+<button type="button">Il lit quand même l'IP</button>
+<button type="button" data-right>Il jette la trame entière</button>
+<button type="button">Il répond par une erreur</button>
+<p class="why">L'en-tête Ethernet est lu en premier. Si la trame n'est pas pour lui, la carte réseau s'arrête là : les en-têtes IP et TCP ne sont jamais ouverts.</p>
+</div>
+<div class="quiz">
+<p>À l'arrivée, quel en-tête est retiré en dernier, juste avant de remettre le message au programme ?</p>
+<button type="button">L'en-tête Ethernet</button>
+<button type="button">L'en-tête IP</button>
+<button type="button" data-right>L'en-tête TCP</button>
+<p class="why">TCP a été posé en premier au départ, donc il est le plus près du message. C'est lui qui porte le port, la dernière chose à savoir : quel programme.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>networking</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0001-encapsulation.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbre binaire de recherche · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Algorithmes · Trees</p>
+<h1>Arbre binaire de recherche</h1>
+<p class="lede">Ce que tu gagnes : chercher et insérer une clé dans un arbre binaire de recherche en suivant un seul chemin, et voir quand l'arbre cesse d'être rapide.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La règle, vraie à chaque nœud : <b>à gauche tout est plus petit, à droite tout est plus grand</b>.</li>
+<li>Chercher : partir de la racine, comparer, descendre à gauche ou à droite. Une comparaison par niveau ; on arrive sur la clé, ou sur une place vide (absente).</li>
+<li>Insérer : la même descente, et on accroche le nouveau nœud à la place vide où elle s'arrête.</li>
+<li>Le coût est la <b>hauteur</b> de l'arbre : autour de log₂ n s'il est équilibré, n si les clés arrivent déjà triées et qu'il dégénère en chaîne.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://algs4.cs.princeton.edu/32bst/">Sedgewick et Wayne, <i>Algorithms</i>, section 3.2, « Binary Search Trees »</a> : les paragraphes « Search » et « Insert », puis l'analyse selon la forme de l'arbre. Les clés de la scène sont un exemple inventé.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://byte-sized-algorithms.vercel.app/#/binary-search-trees/1">Algo Lab, Binary Search Trees</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>On insère 8, 3, 10, 1, 6, 14 dans cet ordre, dans un arbre vide. Où se trouve 6 ?</p>
+<button type="button">À gauche de 10</button>
+<button type="button">À droite de 1</button>
+<button type="button" data-right>À droite de 3</button>
+<p class="why">6 &lt; 8 : à gauche de la racine, où se trouve 3. 6 &gt; 3 : à droite de 3, place encore vide.</p>
+</div>
+<div class="quiz">
+<p>Dans ce même arbre, on cherche 7, qui n'y est pas. Quels nœuds lui sont comparés ?</p>
+<button type="button" data-right>8, 3 puis 6</button>
+<button type="button">8, 10 puis 14</button>
+<button type="button">8, 3 puis 1</button>
+<p class="why">7 &lt; 8 : à gauche. 7 &gt; 3 : à droite. 7 &gt; 6 : à droite, où il n'y a rien. Absent, en trois comparaisons.</p>
+</div>
+<div class="quiz">
+<p>On insère 5, 4, 3, 2, 1 dans cet ordre, dans un arbre vide. Combien de comparaisons pour retrouver 1 ?</p>
+<button type="button">Trois comparaisons</button>
+<button type="button" data-right>Cinq comparaisons</button>
+<button type="button">Une comparaison</button>
+<p class="why">Chaque clé est plus petite que les précédentes : toujours à gauche. L'arbre est une chaîne de 5 nœuds, et 1 est tout au bout.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>algorithms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0008-arbre-binaire-de-recherche.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

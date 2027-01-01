@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RS-485 : un maître, des esclaves · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Networking · Serial Buses: RS-485</p>
+<h1>RS-485 : une paire de fils, un seul qui parle</h1>
+<p class="lede">Ce que tu gagnes : savoir comment des dizaines d'appareils partagent deux fils sans se couper la parole, lire une trame Modbus RTU, et comprendre pourquoi un seul appareil éteint ou mal adressé dérange toute la ligne.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>RS-485 est une ligne partagée : tout ce qui est émis est entendu par tous, et deux émissions en même temps se détruisent.</li>
+<li>Modbus RTU règle le tour de parole : <b>un maître</b> interroge, <b>l'esclave appelé</b> répond, les autres se taisent. Un esclave ne parle jamais de lui-même.</li>
+<li>Une trame : adresse (1 octet), fonction (1 octet), données, CRC (2 octets). Adresses d'esclaves de 1 à 247 ; l'adresse 0 parle à tous, et personne n'y répond.</li>
+<li>Le maître fait le tour des esclaves (<i>polling</i>). Un esclave absent coûte un délai d'attente à chaque tour.</li>
+<li>Côté câble : mêmes vitesse et parité partout, adresses uniques, ligne d'appareil en appareil, terminaison aux deux bouts seulement, 32 appareils sans répéteur.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://www.modbus.org/file/secure/modbusoverserial.pdf">Modbus.org, « MODBUS over Serial Line, Specification and Implementation Guide V1.02 »</a> : section 2.1 (maître et esclaves), 2.2 (adresses), 2.5.1 (trame RTU, silence de 3,5 caractères, CRC), 3.4 (32 appareils, topologie, terminaison aux deux extrémités). Le document est listé sur la <a href="https://www.modbus.org/modbus-specifications">page des spécifications de Modbus.org</a>.</p>
+<p class="cite">Pour la fonction 03, lecture de registres : <a href="https://www.modbus.org/file/secure/modbusprotocolspecification.pdf">« MODBUS Application Protocol Specification »</a>, section 6.3.</p>
+<p class="cite">Les appareils et la valeur 215 sont un exemple inventé. Les deux trames sont complètes, leur CRC est calculé selon la spécification. La même spécification demande 19 200 bit/s et la parité paire comme réglage par défaut.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Par erreur, deux esclaves de la ligne sont réglés sur l'adresse 5. Le maître interroge le 5. Que se passe-t-il ?</p>
+<button type="button" data-right>Les deux répondent, trames brouillées</button>
+<button type="button">Le premier câblé répond seul</button>
+<button type="button">Aucun des deux ne répond</button>
+<p class="why">Chacun reconnaît son adresse et répond, en même temps, sur la même paire. Le maître reçoit un mélange dont le CRC est faux.</p>
+</div>
+<div class="quiz">
+<p>Une ligne de 10 esclaves. Chaque échange dure 50 ms, le délai de réponse du maître est réglé à 1 s, et un esclave est éteint. Combien dure environ un tour complet ?</p>
+<button type="button">0,50 s</button>
+<button type="button" data-right>1,45 s</button>
+<button type="button">10 s</button>
+<p class="why">9 esclaves présents × 50 ms = 0,45 s, plus 1 s d'attente pour l'absent. Un seul appareil éteint triple la durée du tour.</p>
+</div>
+<div class="quiz">
+<p>La sonde, adresse 3, détecte une alarme pendant que le maître interroge le compteur. Que fait-elle ?</p>
+<button type="button">Elle prévient aussitôt le maître</button>
+<button type="button">Elle coupe la parole, prioritaire</button>
+<button type="button" data-right>Elle attend son tour, muette</button>
+<p class="why">Un esclave ne prend jamais la parole. Le maître n'apprendra l'alarme qu'en interrogeant le 3 : le temps de réaction dépend de la durée du tour.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>networking</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0008-rs485-maitre-esclaves.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

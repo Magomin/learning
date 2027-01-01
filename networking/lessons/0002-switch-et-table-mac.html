@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le switch et sa table MAC · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Networking · Ethernet &amp; Switching</p>
+<h1>Le switch et sa table MAC</h1>
+<p class="lede">Ce que tu gagnes : savoir comment le switch d'une armoire apprend tout seul qui est branché où, pourquoi il envoie parfois une trame à tout le monde, et à partir de quand il arrête.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le switch apprend avec l'adresse <b>source</b> de chaque trame qui entre : « cette MAC est derrière ce port ».</li>
+<li>Il décide avec l'adresse de <b>destination</b> : connue, la trame sort par un seul port ; inconnue, elle sort par tous les autres (<i>flooding</i>).</li>
+<li>Un appareil qui n'a encore rien émis est inconnu du switch. Une entrée qui n'est plus rafraîchie finit par être effacée.</li>
+<li>Le <i>broadcast</i> (FF:FF:FF:FF:FF:FF) sort toujours par tous les ports.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://book.systemsapproach.org/internetworking/ethernet.html">Computer Networks: A Systems Approach, section 3.2 « Switched Ethernet »</a> (3.2.1, <i>Learning Bridges</i> : l'apprentissage par la source et le délai d'oubli ; 3.2.4 pour le broadcast).</p>
+<p class="cite">Le montage est un exemple inventé. Les adresses MAC sont prises dans la plage réservée aux exemples, 00:00:5E:00:53:00 à 00:00:5E:00:53:FF (<a href="https://www.rfc-editor.org/rfc/rfc7042.html">RFC 7042</a>, section 2.1.2) ; « …:0A » abrège 00:00:5E:00:53:0A.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>La table contient le PC (port 1) et A (port 2). B, sur le port 3, émet sa toute première trame, adressée à A. Par combien de ports ressort-elle ?</p>
+<button type="button">Deux ports exactement</button>
+<button type="button" data-right>Un seul port</button>
+<button type="button">Aucun port, jetée</button>
+<p class="why">La destination A est déjà dans la table : la trame sort par le port 2 seulement. Au passage le switch apprend B grâce à la source.</p>
+</div>
+<div class="quiz">
+<p>Un switch à 8 ports, tous occupés, vient de démarrer. L'appareil du port 5 envoie une trame à une MAC précise. Où sort-elle ?</p>
+<button type="button">Sur huit ports</button>
+<button type="button">Sur un port</button>
+<button type="button" data-right>Sur sept ports</button>
+<p class="why">Table vide, donc destination inconnue : diffusion sur tous les ports sauf celui d'arrivée, soit 8 − 1 = 7.</p>
+</div>
+<div class="quiz">
+<p>Tu débranches l'automate A du port 2 et tu le rebranches sur le port 3. Il n'a encore rien émis. Le PC lui écrit aussitôt : par où sort la trame ?</p>
+<button type="button" data-right>Par l'ancien port, le 2</button>
+<button type="button">Par le nouveau port, 3</button>
+<button type="button">Par tous les ports actifs</button>
+<p class="why">La table dit encore « …:0A = port 2 ». La trame part dans le vide jusqu'à ce que A émette depuis le port 3 ou que l'ancienne entrée soit effacée.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>networking</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0002-switch-et-table-mac.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

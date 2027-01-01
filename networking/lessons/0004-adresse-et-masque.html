@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adresse, masque, même réseau ou pas · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Networking · IP Addressing &amp; Subnetting</p>
+<h1>Adresse, masque, et « même réseau ou pas ? »</h1>
+<p class="lede">Ce que tu gagnes : savoir dire, avec une adresse et un masque, si deux appareils peuvent se parler directement, combien de machines tient un réseau, et reconnaître la panne du masque mal réglé.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le masque coupe l'adresse en deux : à gauche le <b>réseau</b>, à droite la <b>machine</b>. /24 et 255.255.255.0 disent la même chose.</li>
+<li>Deux adresses sont sur le même réseau si, une fois le masque appliqué, leur partie réseau est identique.</li>
+<li>Calcul rapide sur le dernier nombre : taille du bloc = 256 − masque. Le réseau est le multiple de cette taille juste en dessous de l'adresse.</li>
+<li>Première adresse du bloc : le réseau. Dernière : le broadcast. Machines possibles : taille − 2.</li>
+<li>Chaque appareil décide avec son propre masque : un masque différent sur un seul appareil suffit à casser un sens de la conversation.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://book.systemsapproach.org/internetworking/basic-ip.html">Computer Networks: A Systems Approach, section 3.3.5 « Subnetting and Classless Addressing »</a> (le masque, le ET bit à bit, la notation /n).</p>
+<p class="cite">Les textes de référence : <a href="https://www.rfc-editor.org/rfc/rfc4632.html">RFC 4632</a>, section 3.1, pour la notation par préfixe ; <a href="https://www.rfc-editor.org/rfc/rfc1122.html">RFC 1122</a>, section 3.3.1.1, pour la décision « local ou distant » que prend chaque machine ; <a href="https://www.rfc-editor.org/rfc/rfc1918.html">RFC 1918</a> pour les plages privées comme 192.168.x.x.</p>
+<p class="cite">Les adresses de la scène sont un exemple inventé.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>192.168.1.130/25 veut écrire à 192.168.1.20. Sont-ils sur le même réseau ?</p>
+<button type="button">Oui, tous deux en .0</button>
+<button type="button" data-right>Non, l'un .128, l'autre .0</button>
+<button type="button">Oui, tous deux en .128</button>
+<p class="why">/25 : blocs de 128, qui commencent à 0 et à 128. 130 tombe dans le bloc .128, 20 dans le bloc .0. Le paquet passera par la passerelle.</p>
+</div>
+<div class="quiz">
+<p>Un automate a l'adresse 10.0.5.77/27. Quelle est l'adresse de son réseau ?</p>
+<button type="button" data-right>10.0.5.64</button>
+<button type="button">10.0.5.32</button>
+<button type="button">10.0.5.72</button>
+<p class="why">/27 s'écrit 255.255.255.224 : blocs de 256 − 224 = 32, qui commencent à 0, 32, 64, 96… 77 est entre 64 et 95.</p>
+</div>
+<div class="quiz">
+<p>Masque 255.255.255.240. Combien de machines peut-on adresser dans un bloc ?</p>
+<button type="button">16 machines</button>
+<button type="button">30 machines</button>
+<button type="button" data-right>14 machines</button>
+<p class="why">256 − 240 = 16 adresses par bloc, moins l'adresse du réseau et celle du broadcast : 14.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>networking</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0004-adresse-et-masque.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

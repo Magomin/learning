@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recherche dichotomique · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Algorithmes · Sorting &amp; Searching</p>
+<h1>Recherche dichotomique</h1>
+<p class="lede">Ce que tu gagnes : retrouver une valeur dans un tableau trié en jetant la moitié des cases à chaque comparaison, et savoir dérouler lo, mid et hi à la main.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Condition : le tableau est <b>trié</b>. Sans tri, jeter une moitié n'a aucun sens.</li>
+<li>Deux bornes, <i>lo</i> et <i>hi</i>, et le milieu <i>mid</i> = (lo + hi) / 2 en division entière. Trop petit : lo = mid + 1. Trop grand : hi = mid − 1.</li>
+<li>La boucle tourne <b>tant que lo ≤ hi</b>. Quand lo dépasse hi, l'intervalle est vide : la valeur est absente.</li>
+<li>Chaque comparaison divise l'intervalle par deux : O(log n). Pour un million de valeurs, 20 comparaisons au pire.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://algs4.cs.princeton.edu/11model/">Sedgewick et Wayne, <i>Algorithms</i>, section 1.1, « Programming Model »</a> ; son exemple fil rouge est cet algorithme, <code>BinarySearch.java</code>, avec les mêmes lo, mid et hi.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://byte-sized-algorithms.vercel.app/#/binary-search/1">Algo Lab, Binary Search</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Tableau [1, 4, 6, 9, 13, 17, 20], indices 0 à 6. On cherche 17. Quelles valeurs sont comparées à la cible ?</p>
+<button type="button">13 puis 17</button>
+<button type="button" data-right>9 puis 17</button>
+<button type="button">20 puis 17</button>
+<p class="why">mid = (0 + 6) / 2 = 3, qui contient 9 : trop petit, lo = 4. Puis mid = (4 + 6) / 2 = 5, qui contient 17.</p>
+</div>
+<div class="quiz">
+<p>Même tableau, on cherche 5. Après combien de comparaisons sait-on qu'il est absent ?</p>
+<button type="button">Sept comparaisons</button>
+<button type="button">Deux comparaisons</button>
+<button type="button" data-right>Trois comparaisons</button>
+<p class="why">9 est trop grand (hi = 2), 4 trop petit (lo = 2), 6 trop grand (hi = 1). lo = 2 dépasse hi = 1 : absent.</p>
+</div>
+<div class="quiz">
+<p>On lance la même recherche sur [8, 3, 12, 5, 1], qui n'est pas trié, pour trouver 5. Que se passe-t-il ?</p>
+<button type="button" data-right>Elle répond absent à tort</button>
+<button type="button">Elle le trouve quand même</button>
+<button type="button">Elle boucle sans jamais finir</button>
+<p class="why">mid = 2 contient 12, trop grand : hi = 1. mid = 0 contient 8, trop grand : hi = −1. Elle conclut « absent » alors que 5 est à l'indice 3.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>algorithms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0003-recherche-dichotomique.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

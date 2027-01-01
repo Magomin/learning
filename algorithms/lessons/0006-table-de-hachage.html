@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Table de hachage · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Algorithmes · Hashing</p>
+<h1>Table de hachage</h1>
+<p class="lede">Ce que tu gagnes : comprendre comment un dictionnaire retrouve une clé en un calcul, ce qu'est une collision, et pourquoi le chaînage la règle.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une <b>fonction de hachage</b> transforme la clé en un numéro de case (<i>bucket</i>). Insérer et chercher refont le même calcul : on va droit à la bonne case.</li>
+<li><b>Collision</b> : deux clés différentes, même case. Inévitable dès qu'il y a plus de clés possibles que de cases.</li>
+<li><b>Chaînage</b> : chaque case porte la liste des clés qui y tombent. Chercher = calculer la case, puis parcourir sa chaîne.</li>
+<li>Le coût est la longueur de la chaîne. Avec assez de cases et une fonction qui répartit bien, il reste constant en moyenne, O(1) ; si tout tombe dans la même case, c'est une liste, O(n).</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://algs4.cs.princeton.edu/34hash/">Sedgewick et Wayne, <i>Algorithms</i>, section 3.4, « Hash Tables »</a> : les fonctions de hachage (dont le hachage modulaire, le reste d'une division), puis « Hashing with separate chaining ». Les clés de la scène sont un exemple inventé.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://byte-sized-algorithms.vercel.app/#/hash-tables/1">Algo Lab, Hash Tables</a>, puis <a href="https://byte-sized-algorithms.vercel.app/#/collision-handling/1">Collision Handling</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Table de 7 cases, case = clé mod 7. On insère 10, 24, 15 et 3. Quelles clés partagent une case ?</p>
+<button type="button">10 et 15 seulement</button>
+<button type="button">24 et 15 seulement</button>
+<button type="button" data-right>10, 24 et 3</button>
+<p class="why">10 = 7 + 3, 24 = 21 + 3 et 3 ont tous le reste 3. 15 = 14 + 1 va seul dans la case 1.</p>
+</div>
+<div class="quiz">
+<p>Dans cette même table, on cherche 17, qui n'y est pas. À combien de clés est-il comparé ?</p>
+<button type="button" data-right>Trois clés</button>
+<button type="button">Quatre clés</button>
+<button type="button">Aucune clé</button>
+<p class="why">17 = 14 + 3 : case 3. On parcourt toute sa chaîne (10, 24, 3) avant de conclure. La clé 15 n'est jamais regardée.</p>
+</div>
+<div class="quiz">
+<p>Toutes les clés qu'on insère dans cette table sont des multiples de 7. Que devient une recherche ?</p>
+<button type="button">Elle reste toujours aussi rapide qu'avant</button>
+<button type="button" data-right>Elle parcourt une seule longue chaîne</button>
+<button type="button">Elle échoue car la table déborde</button>
+<p class="why">Un multiple de 7 a toujours le reste 0 : tout va dans la case 0. La table est devenue une liste.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>algorithms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0006-table-de-hachage.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un neurone : poids, biais, activation · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Deep Learning Core</p>
+<h1>Un neurone : poids, biais, activation</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main la sortie d'un neurone et voir ce que règlent ses poids et son biais. C'est l'atome dont tous les réseaux sont faits.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>z = w₁x₁ + w₂x₂ + b : le produit scalaire des entrées et des <i>weights</i>, plus le <i>bias</i>.</li>
+<li>L'<i>activation</i> transforme z en sortie. Ici la fonction <i>step</i> : 1 si z ≥ 0, sinon 0.</li>
+<li>Un poids dit combien son entrée compte ; le biais règle le seuil à dépasser.</li>
+<li>Apprendre : w ← w + learning rate × erreur × entrée, avec erreur = attendu − prédit. Réponse juste : rien ne bouge.</li>
+<li>Limite : un seul neurone ne trace qu'une droite entre les 0 et les 1. Il ne peut pas apprendre XOR ; il faut empiler des neurones en couches.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/03-deep-learning-core/01-the-perceptron">AI Engineering from Scratch, « The Perceptron »</a> (phase 03, leçon 01). Les neurones AND (poids 1 et 1, biais −1,5) et OR (biais −0,5), la fonction step et la règle d'apprentissage en viennent ; la mise à jour de la dernière étape est calculée ici avec cette règle.</p>
+<p class="cite">Source à lire : <a href="https://d2l.ai/chapter_multilayer-perceptrons/mlp.html">Zhang, Lipton, Li et Smola, <i>Dive into Deep Learning</i>, section 4.1, « Multilayer Perceptrons »</a> ; sa partie « Limits of Linear Models: The XOR Problem » démontre la limite et montre comment une couche cachée la lève.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un neurone a les poids 2 et −1 et le biais −0,5. Entrées (1, 1), activation step. Résultat ?</p>
+<button type="button">z = −0,5 : sortie 0</button>
+<button type="button" data-right>z = 0,5 : sortie 1</button>
+<button type="button">z = 1,5 : sortie 1</button>
+<p class="why">2 × 1 + (−1) × 1 − 0,5 = 0,5, et 0,5 ≥ 0 : sortie 1.</p>
+</div>
+<div class="quiz">
+<p>Après la correction de la dernière étape (w₁ = 0,9 ; w₂ = 1 ; b = −0,6), on redonne (1, 0). Sortie ?</p>
+<button type="button" data-right>Toujours 1 : encore faux</button>
+<button type="button">Enfin 0 : c'est corrigé</button>
+<button type="button">Aucune sortie : neurone bloqué</button>
+<p class="why">z = 0,9 + 0 − 0,6 = 0,3, encore ≥ 0. Une correction ne suffit pas : la règle sera appliquée à nouveau, un petit pas à chaque erreur.</p>
+</div>
+<div class="quiz">
+<p>XOR vaut 1 quand exactement une des deux entrées vaut 1. Un seul neurone peut-il l'apprendre ?</p>
+<button type="button">Oui, avec un biais positif</button>
+<button type="button">Oui, après assez d'essais répétés</button>
+<button type="button" data-right>Non, une droite ne suffit</button>
+<p class="why">(0, 1) et (1, 0) doivent donner 1, (0, 0) et (1, 1) donner 0 : aucune droite ne sépare ces deux paires.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0005-un-neurone.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

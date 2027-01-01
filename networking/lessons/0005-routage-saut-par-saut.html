@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le routage, saut par saut · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Networking · Routing</p>
+<h1>Le routage, saut par saut</h1>
+<p class="lede">Ce que tu gagnes : savoir comment un paquet sort de son réseau, ce que fait chaque routeur sur le chemin, et pourquoi un automate sans passerelle reçoit les demandes mais ne répond jamais.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Destination hors de mon réseau : je donne le paquet à ma <b>passerelle par défaut</b>, qui doit être une adresse de mon propre réseau.</li>
+<li>Chaque routeur lit l'IP de destination, choisit la ligne la plus précise de sa table et ne décide que du <b>prochain saut</b>.</li>
+<li>D'un saut à l'autre, les adresses IP du paquet ne changent pas ; la trame Ethernet, elle, est refaite à chaque fois avec de nouvelles MAC.</li>
+<li>Chaque routeur retire 1 au <i>TTL</i> ; à 0 le paquet est jeté, ce qui empêche de tourner en rond sans fin.</li>
+<li>L'aller et le retour se décident séparément : il faut une route dans les deux sens.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://book.systemsapproach.org/internetworking/basic-ip.html">Computer Networks: A Systems Approach, section 3.3.4 « Datagram Forwarding in IP »</a> (la table, le prochain saut, le routeur par défaut), et 3.3.5 pour le préfixe le plus long.</p>
+<p class="cite">Les textes de référence : <a href="https://www.rfc-editor.org/rfc/rfc1122.html">RFC 1122</a>, section 3.3.1, pour ce que fait une machine (local ou distant, passerelle par défaut) ; <a href="https://www.rfc-editor.org/rfc/rfc791.html">RFC 791</a>, section 3.2, pour le TTL ; <a href="https://www.rfc-editor.org/rfc/rfc792.html">RFC 792</a> pour le message « destination inaccessible ».</p>
+<p class="cite">Les réseaux, les adresses et les tables de la scène sont un exemple inventé. Le TTL de départ (64 ici) dépend du système qui émet.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Le PC 192.168.10.5/24, passerelle 192.168.10.1, écrit à 192.168.10.77. Quelle MAC de destination porte sa trame ?</p>
+<button type="button" data-right>Celle de la machine .77</button>
+<button type="button">Celle de la passerelle .1</button>
+<button type="button">Celle du routeur suivant R2</button>
+<p class="why">192.168.10.77 est dans son réseau : il lui parle directement. La passerelle ne sert que pour ce qui est hors du réseau.</p>
+</div>
+<div class="quiz">
+<p>Un paquet part avec un TTL de 64 et traverse trois routeurs. Avec quel TTL arrive-t-il ?</p>
+<button type="button">64</button>
+<button type="button" data-right>61</button>
+<button type="button">60</button>
+<p class="why">Chaque routeur retire 1 : 64 − 3 = 61. Le switch, lui, ne touche pas au TTL : il ne lit pas l'en-tête IP.</p>
+</div>
+<div class="quiz">
+<p>La table d'un routeur contient « 192.168.20.0/24 : via 10.0.0.2 » et « 0.0.0.0/0 : via 10.0.0.6 ». Un paquet arrive pour 192.168.20.30. Par où part-il ?</p>
+<button type="button">Par 10.0.0.6 seulement</button>
+<button type="button">Par les deux</button>
+<button type="button" data-right>Par 10.0.0.2 seulement</button>
+<p class="why">Les deux lignes conviennent, mais /24 est plus précise que /0. La route par défaut ne sert que lorsque rien d'autre ne convient.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>networking</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0005-routage-saut-par-saut.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

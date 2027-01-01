@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La file, face à la pile · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Algorithmes · Stacks &amp; Queues</p>
+<h1>La file, face à la pile</h1>
+<p class="lede">Ce que tu gagnes : choisir entre une pile et une file en sachant, pour chacune, quel élément sortira le premier.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>Pile</b> (<i>stack</i>) : on entre et on sort par le même bout. Dernier entré, premier sorti (<i>LIFO</i>).</li>
+<li><b>File</b> (<i>queue</i>) : on entre par un bout (<i>enqueue</i>, enfiler), on sort par l'autre (<i>dequeue</i>, défiler). Premier entré, premier sorti (<i>FIFO</i>).</li>
+<li>La pile rend les arrivées à l'envers, la file dans l'ordre. On prend une file chaque fois que l'ordre d'arrivée doit être respecté : demandes à traiter, messages, parcours d'un graphe niveau par niveau.</li>
+<li>Bien construites, les deux ajoutent et retirent en temps constant, O(1). En Python, une file s'écrit avec <code>collections.deque</code> et <code>popleft()</code> : <code>list.pop(0)</code> décale toute la liste, O(n).</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://algs4.cs.princeton.edu/13stacks/">Sedgewick et Wayne, <i>Algorithms</i>, section 1.3, « Bags, Queues, and Stacks »</a> : les files FIFO et les piles, côte à côte, avec leurs implémentations.</p>
+<p class="cite">Pour Python : <a href="https://docs.python.org/3/library/collections.html#collections.deque">la documentation de <code>collections.deque</code></a>, qui donne le coût O(1) aux deux bouts et le O(n) de <code>pop(0)</code> sur une liste.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://byte-sized-algorithms.vercel.app/#/queues/1">Algo Lab, Queues</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>On ajoute 1, 2, 3 dans cet ordre, puis on retire deux éléments. Que reste-t-il dans une file, et dans une pile ?</p>
+<button type="button">File : 1, pile : 3</button>
+<button type="button" data-right>File : 3, pile : 1</button>
+<button type="button">File : 3, pile : 3</button>
+<p class="why">La file rend 1 puis 2, il reste 3. La pile rend 3 puis 2, il reste 1.</p>
+</div>
+<div class="quiz">
+<p>File vide. On fait : enfiler A, enfiler B, défiler, enfiler C, défiler. Qui sort au second « défiler » ?</p>
+<button type="button">L'élément A</button>
+<button type="button">L'élément C</button>
+<button type="button" data-right>L'élément B</button>
+<p class="why">Le premier « défiler » sort A. Il reste B, puis C entre derrière lui : la tête est B.</p>
+</div>
+<div class="quiz">
+<p>Des alarmes arrivent plus vite qu'on ne les traite, et la plus ancienne doit passer d'abord. Où les ranger ?</p>
+<button type="button" data-right>Une file : premier arrivé, premier servi</button>
+<button type="button">Une pile : dernier arrivé, premier servi</button>
+<button type="button">Peu importe : les deux structures conviennent</button>
+<p class="why">Avec une pile, la plus ancienne alarme resterait au fond tant qu'il en arrive de nouvelles.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>algorithms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0007-file-fifo.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

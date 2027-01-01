@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TCP et UDP · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Networking · TCP &amp; UDP</p>
+<h1>TCP : la poignée de main, la perte, la retransmission. Et UDP.</h1>
+<p class="lede">Ce que tu gagnes : savoir lire les trois premiers segments d'une connexion, comprendre comment TCP rattrape un segment perdu sans que le programme le voie, et ce que tu perds, ou gagnes, quand un protocole de bâtiment passe par UDP.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>TCP ouvre une connexion en trois segments : <b>SYN</b>, <b>SYN + ACK</b>, <b>ACK</b>. Chacun annonce son numéro de départ et confirme celui de l'autre.</li>
+<li>Chaque octet a un numéro. Un ACK dit « j'ai tout reçu avant ce numéro, c'est lui que j'attends » : ack = numéro du premier octet + longueur reçue.</li>
+<li>Pas d'ACK avant la fin du minuteur : l'émetteur renvoie le même segment. Le programme reçoit ses octets complets et dans l'ordre, ou la connexion tombe.</li>
+<li>UDP envoie et oublie : ni connexion, ni ACK, ni renvoi, ni ordre. La fiabilité, s'il en faut, est l'affaire du programme.</li>
+<li>Dans un bâtiment : Modbus TCP passe par TCP (port 502), BACnet/IP par UDP (port 47808).</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://www.rfc-editor.org/rfc/rfc9293.html">RFC 9293, Transmission Control Protocol</a>, section 3.5 pour l'ouverture en trois temps (figure 6) et section 3.8.1 pour le minuteur de retransmission ; <a href="https://www.rfc-editor.org/rfc/rfc768.html">RFC 768</a> pour UDP, qui tient en trois pages.</p>
+<p class="cite">Expliqué pas à pas : <a href="https://book.systemsapproach.org/e2e/tcp.html">Computer Networks: A Systems Approach, section 5.2 « Reliable Byte Stream (TCP) »</a> et <a href="https://book.systemsapproach.org/e2e/udp.html">section 5.1</a> pour UDP.</p>
+<p class="cite">Les numéros 1000 et 5000 sont un exemple inventé : une vraie connexion part d'un numéro tiré au hasard. Les ports 502 et 47808 sont ceux du <a href="https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml?search=47808">registre de l'IANA</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Le client envoie SYN avec seq=300. Le serveur répond SYN + ACK avec seq=900. Quel numéro d'ACK porte le troisième segment, celui du client ?</p>
+<button type="button" data-right>ack=901</button>
+<button type="button">ack=301</button>
+<button type="button">ack=900</button>
+<p class="why">Le client confirme le numéro du serveur : il a reçu 900, il attend 901. (301 est l'ACK que le serveur a mis dans le deuxième segment.)</p>
+</div>
+<div class="quiz">
+<p>Connexion établie. Le client envoie 100 octets dont le premier porte le numéro 301. Que répond le serveur s'il a tout reçu ?</p>
+<button type="button">ack=400</button>
+<button type="button" data-right>ack=401</button>
+<button type="button">ack=301</button>
+<p class="why">Les octets vont de 301 à 400. L'ACK annonce le prochain octet attendu : 301 + 100 = 401.</p>
+</div>
+<div class="quiz">
+<p>Un datagramme UDP se perd entre le PC et l'automate. Qui le renvoie ?</p>
+<button type="button">La couche UDP de l'émetteur</button>
+<button type="button">Le premier routeur du chemin</button>
+<button type="button" data-right>L'application seule, si elle veut</button>
+<p class="why">UDP n'a ni ACK ni minuteur, et un routeur ne garde aucune copie. Seul le programme peut remarquer qu'aucune réponse n'est venue et redemander.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>networking</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0006-tcp-et-udp.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

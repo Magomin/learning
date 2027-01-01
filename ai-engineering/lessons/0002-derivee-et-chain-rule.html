@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dérivée et chain rule sur un petit graphe · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Dérivée et chain rule sur un petit graphe</h1>
+<p class="lede">Ce que tu gagnes : suivre à la main un gradient qui remonte un graphe de calcul, opération par opération. C'est ce que fait PyTorch quand tu appelles <code>backward()</code>.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La dérivée ∂y/∂x dit de combien y bouge quand x bouge un peu.</li>
+<li>À l'aller (<i>forward</i>) on calcule et on <b>garde</b> chaque valeur. Au retour (<i>backward</i>) on part de ∂y/∂y = 1 et on remonte.</li>
+<li><i>Chain rule</i> : à chaque nœud, gradient reçu × dérivée locale. Pour + : 1 vers chaque entrée. Pour × : l'autre entrée. Pour relu : 1 si son entrée est positive, 0 sinon.</li>
+<li>Un aller et un retour donnent le gradient de toutes les entrées d'un coup (<i>reverse mode</i>) : c'est ce qu'il faut à un réseau, qui a des millions de poids et une seule loss.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/05-chain-rule-and-autodiff">AI Engineering from Scratch, « Chain Rule &amp; Automatic Differentiation »</a> (phase 01, leçon 05). Le graphe, ses valeurs et ses gradients sont son exemple ; tu y construis ensuite le moteur qui fait ce calcul.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1502.05767">Baydin, Pearlmutter, Radul et Siskind, « Automatic differentiation in machine learning: a survey »</a> : la différentiation automatique y est présentée comme une famille de techniques plus générale que la backpropagation.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>On remplace b = 1 par b = −10 (x₁ = 2, x₂ = 3). Que vaut ∂y/∂x₁ ?</p>
+<button type="button">3</button>
+<button type="button">−3</button>
+<button type="button" data-right>0</button>
+<p class="why">c = 6 − 10 = −4, négatif : relu renvoie 0 et sa dérivée locale vaut 0. Tout gradient qui la traverse est multiplié par 0.</p>
+</div>
+<div class="quiz">
+<p>On garde b = 1 mais x₂ passe à 5. Que vaut ∂y/∂x₁ ?</p>
+<button type="button" data-right>5</button>
+<button type="button">2</button>
+<button type="button">3</button>
+<p class="why">À travers ×, la dérivée locale par rapport à x₁ est l'autre entrée : x₂ = 5. Le reste du chemin multiplie par 1.</p>
+</div>
+<div class="quiz">
+<p>Les deux entrées de × sont le même x₁ = 2, donc a = x₁ × x₁. Que vaut ∂a/∂x₁ ?</p>
+<button type="button">2</button>
+<button type="button" data-right>4</button>
+<button type="button">8</button>
+<p class="why">x₁ reçoit un gradient par chaque chemin, 2 et 2, et les additionne : 4. C'est bien la dérivée de x², 2x.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0002-derivee-et-chain-rule.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -6,17 +6,32 @@ COURSE.push({
   about: "Structures de données et algorithmes, un mécanisme à la fois.",
   sources: [["Algo Lab", "https://byte-sized-algorithms.vercel.app/"], ["CS Lab", "https://cs-lab.in/"], ["Sedgewick & Wayne, Algorithms", "https://algs4.cs.princeton.edu/"]],
   chapters: [
-    { name: "Foundations", lessons: [] },
-    { name: "Arrays & Strings", lessons: [] },
-    { name: "Linked Lists", lessons: [] },
+    { name: "Foundations", lessons: [
+      { file: "0002-big-o-compter-les-pas", title: "Big-O : compter les pas", pitch: "Compter les comparaisons d'un algorithme et voir comment ce compte grandit quand l'entrée double.", preview: 7 },
+    ] },
+    { name: "Arrays & Strings", lessons: [
+      { file: "0004-deux-pointeurs", title: "Deux pointeurs", pitch: "Trouver dans un tableau trié deux valeurs qui font une somme donnée, en une seule traversée.", preview: 3 },
+    ] },
+    { name: "Linked Lists", lessons: [
+      { file: "0005-inverser-une-liste-chainee", title: "Inverser une liste chaînée", pitch: "Retourner une liste sur place, flèche par flèche, avec trois pointeurs et sans perdre de nœud.", preview: 4 },
+    ] },
     { name: "Stacks & Queues", lessons: [
       { file: "0001-parentheses-equilibrees", title: "Parenthèses équilibrées", pitch: "Vérifier que chaque parenthèse se ferme dans le bon ordre, avec une pile et une seule lecture.", preview: 2 },
+      { file: "0007-file-fifo", title: "La file, face à la pile", pitch: "Les mêmes arrivées sortent d'une pile à l'envers et d'une file dans l'ordre : savoir laquelle choisir.", preview: 3 },
     ] },
-    { name: "Hashing", lessons: [] },
-    { name: "Trees", lessons: [] },
+    { name: "Hashing", lessons: [
+      { file: "0006-table-de-hachage", title: "Table de hachage", pitch: "Ranger et retrouver une clé en un calcul, et régler les collisions par chaînage.", preview: 5 },
+    ] },
+    { name: "Trees", lessons: [
+      { file: "0008-arbre-binaire-de-recherche", title: "Arbre binaire de recherche", pitch: "Chercher et insérer une clé en descendant un seul chemin, une comparaison par niveau.", preview: 2 },
+    ] },
     { name: "Heaps", lessons: [] },
-    { name: "Graphs", lessons: [] },
-    { name: "Sorting & Searching", lessons: [] },
+    { name: "Graphs", lessons: [
+      { file: "0009-parcours-en-largeur", title: "Parcours en largeur (BFS)", pitch: "Explorer un graphe niveau par niveau avec une file, et en tirer les plus courts chemins.", preview: 3 },
+    ] },
+    { name: "Sorting & Searching", lessons: [
+      { file: "0003-recherche-dichotomique", title: "Recherche dichotomique", pitch: "Retrouver une valeur dans un tableau trié en jetant la moitié des cases à chaque comparaison.", preview: 2 },
+    ] },
     { name: "Greedy Algorithms", lessons: [] },
     { name: "Backtracking", lessons: [] },
     { name: "Dynamic Programming", lessons: [] },

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcours en largeur (BFS) · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Algorithmes · Graphs</p>
+<h1>Parcours en largeur (BFS)</h1>
+<p class="lede">Ce que tu gagnes : explorer un graphe niveau par niveau avec une file, et en tirer le plus court chemin, en nombre de sauts, depuis un sommet.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le parcours en largeur (<i>breadth-first search</i>, BFS) visite d'abord tous les sommets à 1 saut du départ, puis tous ceux à 2 sauts, et ainsi de suite.</li>
+<li>Le mécanisme : une <b>file</b>. Défiler un sommet, marquer et enfiler ses voisins pas encore marqués, recommencer jusqu'à file vide.</li>
+<li>On marque un sommet <b>au moment où on l'enfile</b> : il n'entre ainsi qu'une seule fois dans la file.</li>
+<li>Le niveau d'un sommet est sa distance au départ, en nombre d'arêtes. En notant qui a découvert qui, on reconstruit le plus court chemin.</li>
+<li>Chaque sommet est défilé une fois, chaque arête regardée depuis ses deux bouts : O(sommets + arêtes).</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://algs4.cs.princeton.edu/41graph/">Sedgewick et Wayne, <i>Algorithms</i>, section 4.1, « Undirected Graphs »</a>, paragraphe « Breadth-first search » et <code>BreadthFirstPaths.java</code>. Le graphe de la scène est un exemple inventé.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://byte-sized-algorithms.vercel.app/#/breadth-first-search/1">Algo Lab, Breadth-First Search</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Arêtes : S–T, S–U, T–V, U–V, V–W. On part de S, voisins pris dans l'ordre alphabétique. Dans quel ordre les sommets sortent-ils de la file ?</p>
+<button type="button">S, T, V, W, U</button>
+<button type="button" data-right>S, T, U, V, W</button>
+<button type="button">S, U, T, W, V</button>
+<p class="why">S enfile T et U. T enfile V, derrière U. U ne trouve rien de nouveau. V enfile W.</p>
+</div>
+<div class="quiz">
+<p>Même graphe, même départ. À quel niveau se trouve W ?</p>
+<button type="button" data-right>Au niveau 3</button>
+<button type="button">Au niveau 2</button>
+<button type="button">Au niveau 4</button>
+<p class="why">S est au niveau 0, T et U au niveau 1, V au niveau 2, et W, découvert par V, au niveau 3.</p>
+</div>
+<div class="quiz">
+<p>On remplace la file par une pile, sans rien changer d'autre. Que perd-on ?</p>
+<button type="button">La visite de certains sommets</button>
+<button type="button">Rien, le résultat est identique</button>
+<button type="button" data-right>Les distances les plus courtes</button>
+<p class="why">Tous les sommets sont encore visités, mais la pile plonge d'abord au plus loin : un sommet peut être atteint par un détour avant de l'être par son plus court chemin.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>algorithms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0009-parcours-en-largeur.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

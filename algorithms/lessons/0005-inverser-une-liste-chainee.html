@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inverser une liste chaînée · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Algorithmes · Linked Lists</p>
+<h1>Inverser une liste chaînée</h1>
+<p class="lede">Ce que tu gagnes : retourner une liste chaînée sur place, flèche par flèche, avec trois pointeurs et sans perdre un seul nœud.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une liste chaînée ne se parcourt que par ses flèches : un nœud vers lequel plus rien ne pointe est perdu.</li>
+<li>Trois pointeurs : <i>prev</i> (déjà retourné), <i>cur</i> (à retourner), <i>next</i> (la suite, mise de côté).</li>
+<li>À chaque tour, dans cet ordre : <code>next = cur.next</code>, <code>cur.next = prev</code>, <code>prev = cur</code>, <code>cur = next</code>.</li>
+<li>La boucle s'arrête quand <code>cur</code> vaut <i>null</i> ; la nouvelle tête est <code>prev</code>. Un passage, O(n), aucun nœud créé.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://algs4.cs.princeton.edu/13stacks/">Sedgewick et Wayne, <i>Algorithms</i>, section 1.3, « Bags, Queues, and Stacks »</a>, partie « Linked lists » : ce qu'est un nœud, et comment insérer ou retirer en tête et en queue. L'inversion elle-même n'est pas sur cette page : la trace de cette leçon est la mienne, sur un exemple inventé.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://byte-sized-algorithms.vercel.app/#/reversing-a-list/1">Algo Lab, Reversing a List</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Liste X → Y → Z → null. Après le premier tour de boucle complet, où sont prev et cur ?</p>
+<button type="button">prev sur null, cur sur X</button>
+<button type="button" data-right>prev sur X, cur sur Y</button>
+<button type="button">prev sur Y, cur sur Z</button>
+<p class="why">Au départ prev = null et cur = X. Le tour retourne la flèche de X, puis fait avancer les deux d'un cran.</p>
+</div>
+<div class="quiz">
+<p>On oublie la ligne <code>next = cur.next</code> et on écrit tout de suite <code>cur.next = prev</code>. Que se passe-t-il ?</p>
+<button type="button">La liste est inversée plus vite</button>
+<button type="button">Rien ne change dans le résultat</button>
+<button type="button" data-right>Le reste de la liste disparaît</button>
+<p class="why">La seule flèche qui menait au nœud suivant vient d'être écrasée : on ne peut plus avancer.</p>
+</div>
+<div class="quiz">
+<p>On inverse une liste de 5 nœuds. Combien de flèches réécrites, et combien de nœuds créés ?</p>
+<button type="button" data-right>Cinq flèches, zéro nœud</button>
+<button type="button">Quatre flèches, zéro nœud</button>
+<button type="button">Cinq flèches, cinq nœuds</button>
+<p class="why">Chaque nœud voit sa flèche réécrite une fois, y compris le premier, qui pointe désormais vers null. Tout se fait sur place.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>algorithms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0005-inverser-une-liste-chainee.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

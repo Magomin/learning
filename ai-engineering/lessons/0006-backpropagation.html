@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backpropagation dans un réseau à deux couches · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Deep Learning Core</p>
+<h1>Backpropagation dans un réseau à deux couches</h1>
+<p class="lede">Ce que tu gagnes : remonter à la main l'erreur d'un réseau jusqu'à chacun de ses poids, en un seul passage, et comprendre pourquoi le gradient faiblit en route.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>À l'aller on calcule et on garde z et a de chaque couche. Au retour on part de ∂L/∂a₂ et on remonte vers l'entrée.</li>
+<li>À chaque nœud : gradient reçu × dérivée locale. Sigmoid : a × (1 − a). Un poids : ce qu'il multiplie. Un biais : 1.</li>
+<li>La couche 1 réutilise le gradient déjà calculé pour la couche 2. Un seul retour donne tous les gradients, au lieu d'un aller par poids.</li>
+<li>a × (1 − a) vaut au plus 0,25 : empiler des sigmoids fait fondre le gradient avant qu'il atteigne les premières couches (<i>vanishing gradient</i>).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/03-deep-learning-core/03-backpropagation">AI Engineering from Scratch, « Backpropagation from Scratch »</a> (phase 03, leçon 03). Le réseau à deux couches et les formules de son retour en viennent ; les nombres (x = 2, w₁ = 0,5…) sont un exemple inventé ici, vérifié par différence finie.</p>
+<p class="cite">Source à lire : <a href="https://www.nature.com/articles/323533a0">Rumelhart, Hinton et Williams, « Learning representations by back-propagating errors », <i>Nature</i>, 1986</a> : l'article qui a fait connaître la méthode (le résumé est en accès libre, le texte complet est payant).</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Même réseau, mais la cible est y = 0 au lieu de 1. Que vaut ∂L/∂w₂ ?</p>
+<button type="button">−0,125</button>
+<button type="button">0</button>
+<button type="button" data-right>+0,125</button>
+<p class="why">∂L/∂a₂ = 2 × (0,5 − 0) = +1 : seul le signe change. Puis 1 × 0,25 × 0,5 = +0,125 : il faudra baisser w₂.</p>
+</div>
+<div class="quiz">
+<p>Un gradient traverse trois sigmoids de suite. Par combien est-il multiplié, au mieux ?</p>
+<button type="button">0,75</button>
+<button type="button" data-right>0,0156</button>
+<button type="button">0,25</button>
+<p class="why">Chaque sigmoid multiplie par 0,25 au plus : 0,25 × 0,25 × 0,25 ≈ 0,0156.</p>
+</div>
+<div class="quiz">
+<p>Si l'entrée x valait 0, que vaudrait ∂L/∂w₁ ?</p>
+<button type="button" data-right>Zéro : w₁ ne bouge pas</button>
+<button type="button">Le double : w₁ bouge plus</button>
+<button type="button">Identique : x ne compte pas</button>
+<p class="why">∂L/∂w₁ = ∂L/∂z₁ × x. Avec x = 0 le produit est nul : un poids n'apprend rien d'un exemple où son entrée vaut 0.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0006-backpropagation.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

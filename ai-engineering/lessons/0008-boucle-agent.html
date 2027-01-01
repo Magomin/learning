@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La boucle d'un agent · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Agent Engineering</p>
+<h1>La boucle d'un agent</h1>
+<p class="lede">Ce que tu gagnes : savoir ce qui se passe à chaque tour d'un agent comme Claude Code, assez précisément pour en écrire la boucle toi-même.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un agent est un LLM dans une boucle : lire la liste de messages, demander un outil, recevoir le résultat, recommencer.</li>
+<li>Le modèle n'exécute rien. Il écrit un <i>tool call</i> ; le programme autour (le <i>harness</i>) lance l'outil et ajoute le résultat, l'<i>observation</i>, à la liste.</li>
+<li>Deux freins : une <i>stop condition</i> (un tour sans tool call, ou un « finish » explicite) et un nombre maximal de tours (<i>turn budget</i>).</li>
+<li>Le résultat d'un outil est une entrée non fiable : un document lu peut contenir des instructions. Seules celles de l'utilisateur valent permission.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/14-agent-engineering/01-the-agent-loop">AI Engineering from Scratch, « The Agent Loop: Observe, Think, Act »</a> (phase 14, leçon 01). L'exemple de la capitale de la France, la liste de messages, la stop condition et le turn budget en viennent.</p>
+<p class="cite">Sources à lire : <a href="https://arxiv.org/abs/2210.03629">Yao et al., « ReAct: Synergizing Reasoning and Acting in Language Models »</a>, l'article d'origine de cette boucle ; et <a href="https://www.anthropic.com/research/building-effective-agents">Anthropic, « Building effective agents »</a>, qui décrit un agent comme un LLM utilisant des outils en boucle, d'après ce que lui renvoie son environnement.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une tâche demande deux recherches avant la réponse. Combien de messages dans la liste à la fin ?</p>
+<button type="button">4</button>
+<button type="button">5</button>
+<button type="button" data-right>6</button>
+<p class="why">Question, tool call, résultat, tool call, résultat, réponse : 6. Chaque appel d'outil ajoute deux messages.</p>
+</div>
+<div class="quiz">
+<p>L'outil renvoie une erreur 400. Que doit faire le harness ?</p>
+<button type="button" data-right>Ajouter l'erreur à la liste</button>
+<button type="button">Arrêter la boucle sans répondre</button>
+<button type="button">Cacher cette erreur au modèle</button>
+<p class="why">L'erreur devient une observation comme une autre : le modèle la lit au tour suivant et peut corriger son appel.</p>
+</div>
+<div class="quiz">
+<p>Qui exécute réellement search("capital of France") ?</p>
+<button type="button">Le modèle, dans sa tête</button>
+<button type="button" data-right>Le harness autour du modèle</button>
+<button type="button">L'utilisateur, lui-même à la main</button>
+<p class="why">Le modèle n'écrit que la demande. C'est le programme qui l'entoure qui lance l'outil et rapporte le résultat.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0008-boucle-agent.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

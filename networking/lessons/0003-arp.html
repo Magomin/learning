@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARP · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Networking · Ethernet &amp; Switching</p>
+<h1>ARP : d'une adresse IP à une adresse MAC</h1>
+<p class="lede">Ce que tu gagnes : savoir ce qui se passe avant la toute première trame entre deux machines du même réseau, et reconnaître la panne « l'adresse IP est bonne mais rien ne répond ».</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Sur le câble, une trame va à une <b>adresse MAC</b>. ARP (<i>Address Resolution Protocol</i>) trouve la MAC qui correspond à une adresse IP du même réseau.</li>
+<li>La <b>requête</b> part en broadcast (tout le monde la reçoit) ; la <b>réponse</b> revient à celui qui a demandé, et à lui seul.</li>
+<li>Le résultat est gardé dans le cache ARP, puis oublié au bout d'un moment : la question est reposée.</li>
+<li>Pas de réponse ARP, pas de trame : l'appareil est éteint, débranché, ou n'a pas cette adresse IP.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://www.rfc-editor.org/rfc/rfc826.html">RFC 826, An Ethernet Address Resolution Protocol</a> (trois pages : la requête diffusée, la table, et pourquoi le destinataire note l'émetteur avant de répondre).</p>
+<p class="cite">Pour le replacer dans IP : <a href="https://book.systemsapproach.org/internetworking/basic-ip.html">Computer Networks: A Systems Approach, section 3.3.6 « Address Translation (ARP) »</a>.</p>
+<p class="cite">Le montage et les adresses IP sont un exemple inventé ; les MAC viennent de la plage réservée aux exemples (<a href="https://www.rfc-editor.org/rfc/rfc7042.html">RFC 7042</a>). La durée de vie d'une entrée du cache dépend du système.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Le PC écrit pour la première fois à l'automate B, 192.168.10.21. Quelle MAC de destination porte sa requête ARP ?</p>
+<button type="button" data-right>FF:FF:FF:FF:FF:FF</button>
+<button type="button">00:00:5E:00:53:0B</button>
+<button type="button">00:00:00:00:00:00</button>
+<p class="why">Il ne connaît pas encore la MAC de B, c'est justement ce qu'il demande. Il s'adresse donc à tout le monde avec l'adresse de broadcast.</p>
+</div>
+<div class="quiz">
+<p>B répond à cette requête. Qui reçoit sa réponse ARP ?</p>
+<button type="button">Toutes les machines branchées</button>
+<button type="button">Seulement le switch central</button>
+<button type="button" data-right>Seulement le PC demandeur</button>
+<p class="why">La requête contenait la MAC du PC : B lui répond directement, en unicast, et le switch ne sort la trame que par le port du PC.</p>
+</div>
+<div class="quiz">
+<p>Le PC a « .20 = …:0A » dans son cache. Tu remplaces l'automate A par un neuf : même IP, autre MAC, et il n'a encore rien émis. Le PC lui écrit tout de suite. Que se passe-t-il ?</p>
+<button type="button">Le PC redemande aussitôt la MAC</button>
+<button type="button" data-right>Les trames partent vers l'ancienne MAC</button>
+<button type="button">Le switch corrige l'adresse tout seul</button>
+<p class="why">Le PC fait confiance à son cache tant que l'entrée existe. Ses trames visent une MAC que plus personne ne porte, jusqu'à ce que l'entrée expire ou soit mise à jour.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>networking</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0003-arp.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

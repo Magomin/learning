@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attention : un token regarde les autres · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>Attention : un token regarde les autres</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main comment un token décide à quels autres tokens il emprunte de l'information. C'est le mécanisme au centre des transformers.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Chaque token produit trois vecteurs : <i>query</i> (ce que je cherche), <i>key</i> (ce que je contiens), <i>value</i> (ce que j'apporte).</li>
+<li>Score = q · k, divisé par √d<sub>k</sub>. Puis <i>softmax</i> : des poids positifs dont la somme fait 1.</li>
+<li>Sortie = la somme des values, pesées par ces poids. En une ligne : softmax(Q Kᵀ / √d<sub>k</sub>) V.</li>
+<li>Tous les tokens le font en même temps, chacun avec sa query : rien n'est lu mot après mot, et un token lointain est aussi accessible qu'un voisin.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/02-self-attention-from-scratch">AI Engineering from Scratch, « Self-Attention from Scratch »</a> (phase 07, leçon 02). La formule et le vocabulaire query, key, value en viennent ; la phrase et ses vecteurs à 2 dimensions sont un exemple inventé ici, calculé à la main.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1706.03762">Vaswani et al., « Attention Is All You Need », 2017</a>, section 3.2.1, « Scaled Dot-Product Attention » : l'article qui pose cette formule.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Les trois scores sont égaux (2, 2 et 2). Quels poids donne softmax ?</p>
+<button type="button">Tout pour le premier</button>
+<button type="button" data-right>Un tiers pour chacun</button>
+<button type="button">Zéro pour les trois</button>
+<p class="why">Trois scores égaux donnent trois parts égales, et leur somme doit faire 1 : un tiers chacun.</p>
+</div>
+<div class="quiz">
+<p>La key de « le » devient [3, 3], les autres ne changent pas. Quel token reçoit le plus gros poids ?</p>
+<button type="button" data-right>« le »</button>
+<button type="button">« chat »</button>
+<button type="button">« dort »</button>
+<p class="why">q · k = 1 × 3 + 1 × 3 = 6, plus que le 3 de « chat ». Le plus gros score reçoit le plus gros poids.</p>
+</div>
+<div class="quiz">
+<p>Sans la division par √2 les scores restent 1, 3 et 2. Le poids de « chat », 0,58 avec la division, devient :</p>
+<button type="button">0,33</button>
+<button type="button">0,58</button>
+<button type="button" data-right>0,67</button>
+<p class="why">Des scores plus écartés donnent des poids plus tranchés : softmax(1, 3, 2) ≈ 0,09 ; 0,67 ; 0,24. Diviser adoucit la répartition.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0007-attention.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

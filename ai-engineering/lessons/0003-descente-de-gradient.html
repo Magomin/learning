@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Descente de gradient · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Descente de gradient</h1>
+<p class="lede">Ce que tu gagnes : dérouler à la main la règle qui entraîne tous les modèles, et reconnaître un learning rate trop grand ou trop petit à la façon dont la loss bouge.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Toute la règle : <b>w ← w − learning rate × gradient</b>. On avance à l'opposé de la pente.</li>
+<li>Le pas rétrécit tout seul près du fond, parce que la pente s'y aplatit.</li>
+<li><i>Learning rate</i> trop grand : on saute par-dessus le fond, la loss rebondit ou explose. Trop petit : elle descend, mais en rampant.</li>
+<li>Il n'y a pas de formule pour le bon learning rate : on l'essaie. Le dépôt donne comme points de départ courants 0,001 pour Adam et 0,01 pour SGD avec momentum.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/08-optimization">AI Engineering from Scratch, « Optimization »</a> (phase 01, leçon 08). La règle et les trois régimes du learning rate en viennent ; la courbe (w − 3)² et ses chiffres sont un exemple inventé ici.</p>
+<p class="cite">Source à lire : <a href="https://d2l.ai/chapter_optimization/gd.html">Zhang, Lipton, Li et Smola, <i>Dive into Deep Learning</i>, section 9.1, « Landscapes and Gradient Descent »</a> : pourquoi un learning rate au-delà d'un seuil fait diverger.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Même courbe, learning rate 0,25. On est à w = 5. Où est-on après un pas ?</p>
+<button type="button">6</button>
+<button type="button" data-right>4</button>
+<button type="button">4,5</button>
+<p class="why">Pente : 2 × (5 − 3) = 4, positive, donc on recule : 5 − 0,25 × 4 = 4.</p>
+</div>
+<div class="quiz">
+<p>On repart de w = 0 avec un learning rate de 0,5. Où est-on après un seul pas ?</p>
+<button type="button">w = 1,5</button>
+<button type="button">w = 6</button>
+<button type="button" data-right>w = 3</button>
+<p class="why">0 − 0,5 × (−6) = 3 : pile au fond, en un pas. Sur cette courbe 0,5 est le réglage parfait ; sur une autre il ne le serait pas.</p>
+</div>
+<div class="quiz">
+<p>De w = 0 avec un learning rate de 1,1, la loss après un pas est :</p>
+<button type="button" data-right>Plus grande qu'au départ</button>
+<button type="button">Plus petite qu'au départ</button>
+<button type="button">Exactement la même qu'avant</button>
+<p class="why">w = 0 − 1,1 × (−6) = 6,6 et la loss vaut 3,6² = 12,96, plus que 9. Chaque saut ira plus loin : ça diverge.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0003-descente-de-gradient.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
