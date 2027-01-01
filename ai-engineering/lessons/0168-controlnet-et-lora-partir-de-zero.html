@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ControlNet et LoRA : ajouter en partant de zéro · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Generative AI</p>
+<h1>ControlNet et LoRA : ajouter en partant de zéro</h1>
+<p class="lede">Ce que tu gagnes : expliquer comment on ajoute un guide (ControlNet) ou un style (LoRA) à un modèle d'images gelé sans le casser, refaire à la main le premier pas d'entraînement d'une porte à zéro, et dire quel rang un LoRA doit avoir.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le modèle de base reste gelé ; on lui ajoute une petite pièce entraînée. <i>ControlNet</i> : une copie de l'encoder du U-Net qui lit une image-guide (contours, profondeur, pose) et dit <b>où</b>. <i>LoRA</i> : deux matrices minces ajoutées aux poids, pour un style ou un sujet.</li>
+<li>Les deux partent de zéro : la porte de ControlNet (<i>zero convolution</i>) vaut 0, le B de LoRA vaut 0. Au premier pas le modèle est intact, et l'ajout ne grandit que si l'entraînement le demande.</li>
+<li>Plusieurs ControlNets s'additionnent avec des poids : garder leur somme proche de 1.</li>
+<li>LoRA : W + alpha × B × A, avec 2 × d × r poids au lieu de d × d (20 480 au lieu de 409 600 pour d = 640, r = 16). Le rang r doit être au moins celui du changement à apprendre ; alpha reste entre 0,5 et 1,5.</li>
+<li>Le reste de la leçon du dépôt en une ligne : <i>IP-Adapter</i> fait lire au modèle une image de référence en plus du texte ; <i>DreamBooth</i> réentraîne tout le modèle sur un sujet ; fondre un LoRA dans W accélère un peu la génération mais fige alpha ; un LoRA fait pour SDXL ne fait rien sur SD 1.5, dont les matrices n'ont pas la même taille.</li>
+</ul>
+<p class="cite">Leçon du dépôt : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/08-generative-ai/08-controlnet-lora-conditioning">AI Engineering from Scratch, « ControlNet, LoRA &amp; Conditioning »</a> (phase 08, leçon 08). ControlNet, la porte à zéro et son modèle jouet (sortie = x + porte × w × c, cible x + 0,7 × c), la somme des poids proche de 1, la formule et le compte de LoRA, B qui démarre à zéro et la règle du rang en viennent ; 20 480 et 409 600 sont recalculés ici. Les valeurs x = 2, c = 1, w = 0,5, le learning rate 0,1 et la courbe qui en sort, les vecteurs des deux ControlNets et tous les nombres de W, A et B sont des exemples inventés. LoRA calculé case par case : <a href="0082-stable-diffusion.html">Stable Diffusion : latent, guidance et LoRA</a>.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://arxiv.org/abs/2302.05543">Zhang, Rao, Agrawala, 2023, <i>Adding Conditional Control to Text-to-Image Diffusion Models</i></a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Modèle jouet d'un ControlNet : sortie = x + porte × w × c, où x est la réponse du modèle gelé, c le guide et w le poids de la copie. Avec x = 3, c = −1, w = 0,4 et porte = 0,5, que vaut la sortie ?</p>
+<button type="button">3,2</button>
+<button type="button" data-right>2,8</button>
+<button type="button">2,6</button>
+<p class="why">3 + 0,5 × 0,4 × (−1) = 3 − 0,2 = 2,8. Le 3,2 perd le signe du guide ; le 2,6 oublie la porte (3 − 0,4).</p>
+</div>
+<div class="quiz">
+<p>ControlNet ajoute au U-Net gelé ce que calcule une copie de son encoder, à travers une couche dont tous les poids valent 0 au départ. Pourquoi partir de 0 ?</p>
+<button type="button" data-right>Le modèle gelé reste intact</button>
+<button type="button">L'entraînement va beaucoup plus vite</button>
+<button type="button">La copie pèse moins lourd</button>
+<p class="why">Au premier pas la copie n'a rien appris : ce qu'elle calcule est sans valeur. Multiplié par 0, cela n'ajoute rien, et le modèle rend exactement ce qu'il rendait avant. L'ajout ne grandit que lorsque l'entraînement le juge utile. Ni la vitesse ni la taille de la copie n'en dépendent.</p>
+</div>
+<div class="quiz">
+<p>LoRA remplace l'entraînement d'une matrice W de d × d poids par celui de B (d × r) et A (r × d). Pour d = 1 024 et r = 8, combien de fois moins de poids entraîne-t-on ?</p>
+<button type="button">128 fois</button>
+<button type="button">8 fois</button>
+<button type="button" data-right>64 fois</button>
+<p class="why">W : 1 024 × 1 024 = 1 048 576. B et A : 2 × 1 024 × 8 = 16 384. Rapport : 64. Le 128 ne compte qu'une des deux matrices ; le 8 est le rang, pas le rapport.</p>
+</div>
+<div class="quiz">
+<p>ControlNet jouet : sortie = x + porte × w × c. Au départ porte = 0, w = 0,2, c = 1 et l'erreur (sortie − cible) vaut −0,5. La pente de la porte vaut 2 × erreur × w × c, et nouvelle porte = porte − 0,1 × pente. Que vaut la nouvelle porte ?</p>
+<button type="button" data-right>0,02</button>
+<button type="button">−0,02</button>
+<button type="button">0,2</button>
+<p class="why">Pente = 2 × (−0,5) × 0,2 × 1 = −0,2. Nouvelle porte = 0 − 0,1 × (−0,2) = 0,02 : elle s'ouvre un peu. Le −0,02 oublie que l'on soustrait la pente ; le 0,2 oublie le 0,1.</p>
+</div>
+<div class="quiz">
+<p>Deux ControlNets s'ajoutent à ce que calcule le U-Net gelé : total = h + 0,8 × a + 0,2 × b. Sur un nombre : h = 1, a = 2, b = −5. Que vaut le total ?</p>
+<button type="button">−2</button>
+<button type="button">3,6</button>
+<button type="button" data-right>1,6</button>
+<p class="why">1 + 0,8 × 2 + 0,2 × (−5) = 1 + 1,6 − 1 = 1,6. Le −2 oublie les deux poids (1 + 2 − 5) ; le 3,6 perd le signe de b.</p>
+</div>
+<div class="quiz">
+<p>LoRA de rang 1 : B est la colonne [3 ; −1] et A la ligne [1 ; 2]. Chaque ligne de B × A est la ligne A multipliée par un nombre de B. Que vaut la ligne du bas de B × A ?</p>
+<button type="button">[3 ; 6]</button>
+<button type="button" data-right>[−1 ; −2]</button>
+<button type="button">[3 ; −2]</button>
+<p class="why">Ligne du bas : −1 × [1 ; 2] = [−1 ; −2]. Le [3 ; 6] est la ligne du haut (3 × A). Le [3 ; −2] multiplie B et A case à case, ce qui n'est pas le produit d'une colonne par une ligne.</p>
+</div>
+<div class="quiz">
+<p>Ton LoRA de rang 1 doit apprendre le changement [[1 ; 0], [0 ; 1]] sur une matrice de 2 × 2. Après un long entraînement, il reste loin du compte. Quelle est la cause ?</p>
+<button type="button">Alpha est beaucoup trop grand</button>
+<button type="button" data-right>Le rang est trop petit</button>
+<button type="button">B a démarré à zéro</button>
+<p class="why">Au rang 1, les deux lignes de B × A sont des multiples de la même ligne A. Or [1 ; 0] et [0 ; 1] ne sont pas multiples l'une de l'autre : il faut un rang 2. Démarrer B à zéro est normal, et alpha ne change que la force, pas la forme de ce qu'on peut apprendre.</p>
+</div>
+<div class="quiz">
+<p>Tu branches un ControlNet de pose et un ControlNet de profondeur sur le même modèle, chacun au poids 1,0. L'image sort déformée, comme poussée trop fort. Que fais-tu d'abord ?</p>
+<button type="button" data-right>Ramener leur somme vers 1</button>
+<button type="button">Monter les deux à 2</button>
+<button type="button">Réentraîner tout le U-Net gelé</button>
+<p class="why">Les ajouts des deux ControlNets s'additionnent : à 1,0 chacun, le modèle reçoit deux fois la poussée prévue. Des poids comme 0,6 et 0,4 gardent les deux guides sans dépasser. Le U-Net n'a rien : il est gelé et n'a pas changé.</p>
+</div>
+<div class="quiz">
+<p>Tu crées un LoRA neuf sur W = [[1 ; 2], [3 ; 4]] : A est tirée au hasard, B ne contient que des zéros, alpha = 1. Avant tout entraînement, que vaut W + alpha × B × A ?</p>
+<button type="button">Une matrice de zéros</button>
+<button type="button">W plus du hasard</button>
+<button type="button" data-right>Exactement W, sans changement</button>
+<p class="why">B × A = 0 quel que soit A, puisque chaque ligne est A multipliée par un zéro de B. Donc W + 0 = W : le modèle répond comme avant. C'est B × A qui vaut zéro, pas le total.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0168-controlnet-et-lora-partir-de-zero.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

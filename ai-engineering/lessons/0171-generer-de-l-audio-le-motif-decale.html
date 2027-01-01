@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générer de l'audio : le motif décalé · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Generative AI</p>
+<h1>Générer de l'audio : le motif décalé</h1>
+<p class="lede">Ce que tu gagnes : compter les passes qu'un modèle doit faire pour écrire une grille de tokens audio, à plat ou en motif décalé, et dire s'il tient le rythme d'une écoute en direct. Les leçons sur les codecs audio et sur la génération de musique ont posé la grille de tokens et la boucle qui la remplit ; celle-ci ajoute l'ordre d'écriture et le budget du direct.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Parole, musique, bruitages : le même socle. Un <i>codec</i> neuronal change le son en grille de tokens (une colonne par trame, une ligne par <i>codebook</i>), et un modèle génère la grille. Selon le dépôt : 75 trames par seconde × 8 codebooks = <b>600 tokens par seconde</b>.</li>
+<li>À plat, un token par passe : trames × codebooks passes. En <i>delay pattern</i> (motif décalé), chaque codebook part une passe après le précédent : <b>trames + codebooks − 1</b> passes, et chaque token connaît celui du codebook d'avant pour la même trame.</li>
+<li>Le son s'écoute pendant qu'il se fabrique : le modèle doit fournir au moins autant de trames par seconde que l'oreille en consomme. Son prêt par seconde = passes par seconde / passes qu'il faut pour 1 s de son.</li>
+<li>Tokens écrits un à un : le son sort dès la première trame, c'est le choix du direct (voix, conversation). <i>Flow matching</i> : tout le clip d'un bloc, plus vite au total, mais rien à écouter avant la fin ; c'est le choix d'un clip rendu à la demande.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : la qualité du codec plafonne celle de la sortie, les erreurs du premier codebook se propagent aux suivants, une structure longue (30 s et plus) reste difficile, et 3 s d'une voix suffisent à la cloner, donc consentement et détection d'abus obligatoires.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/08-generative-ai/11-audio-generation">AI Engineering from Scratch, « Audio Generation »</a> (phase 08, leçon 11). Les 75 trames par seconde, les 8 codebooks, les 600 tokens par seconde, le motif décalé de MusicGen, les deux styles de son code (parole de 1 en 1, musique de 3 en 3), les 10 s de Stable Audio 2.5 pour une minute et le choix tokens ou flow matching en viennent. La courbe, les numéros de la grille et le serveur à 150 passes par seconde sont des exemples inventés ici ; les probabilités 0,25, 0,5 et 0,25 sont recalculées à partir de la règle du code.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2306.05284">Copet et al., 2023, « Simple and Controllable Music Generation » (MusicGen)</a>, cité par la leçon du dépôt : la raison du décalage (un codebook code ce que le précédent a laissé) vient de ce papier, pas du texte du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un codec donne 50 trames par seconde, avec 4 codebooks. Tu génères 10 s en motif décalé : chaque codebook part une passe après le précédent, et une passe écrit un token par codebook. Combien de passes ?</p>
+<button type="button">2000 passes</button>
+<button type="button" data-right>503 passes</button>
+<button type="button">500 passes</button>
+<p class="why">10 × 50 = 500 trames, et passes = trames + codebooks − 1 = 500 + 4 − 1 = 503. 2000 est le compte à plat (500 × 4) ; 500 oublie les 3 passes de retard du dernier codebook.</p>
+</div>
+<div class="quiz">
+<p>Dans un codec, le codebook 2 code ce que le codebook 1 a laissé de côté. Pourquoi ne pas tirer les tokens de tous les codebooks d'une même trame dans la même passe ?</p>
+<button type="button" data-right>Cb 2 ignore le cb 1 tiré</button>
+<button type="button">Le modèle fait alors trop de passes</button>
+<button type="button">Le codec refuse plusieurs tokens par trame</button>
+<p class="why">Tirés en même temps, les deux tokens sont choisis chacun de son côté : cb 2 corrige un cb 1 qu'il ne connaît pas. C'est au contraire la méthode qui fait le moins de passes, et le codec décode n'importe quelle grille.</p>
+</div>
+<div class="quiz">
+<p>L'oreille consomme 75 trames par seconde. Ton modèle fait 60 passes par seconde, une trame par passe. Après 10 s d'attente, combien de secondes de son sont prêtes ?</p>
+<button type="button">12,5 s</button>
+<button type="button">10 s</button>
+<button type="button" data-right>8 s</button>
+<p class="why">60 / 75 = 0,8 s de son par seconde, donc 8 s en 10 s : il manque 2 s, l'écoute se coupe. 12,5 vient de la division à l'envers (75 / 60).</p>
+</div>
+<div class="quiz">
+<p>Motif décalé, 4 codebooks : cb 1 écrit la trame 7 à la passe 7, cb 2 part une passe plus tard, cb 3 deux passes plus tard. À la passe 7, quelle trame écrit cb 3 ?</p>
+<button type="button" data-right>Trame 5</button>
+<button type="button">Trame 7</button>
+<button type="button">Trame 9</button>
+<p class="why">Deux passes de retard : 7 − 2 = 5. La trame 7 est celle de cb 1 ; la trame 9 n'a encore aucun token à la passe 7.</p>
+</div>
+<div class="quiz">
+<p>Grille à plat, un token par passe : 75 trames par seconde, 8 codebooks. Le serveur fait 150 passes par seconde. Combien de son fabrique-t-il par seconde ?</p>
+<button type="button">2 s</button>
+<button type="button" data-right>0,25 s</button>
+<button type="button">4 s</button>
+<p class="why">1 s de son coûte 75 × 8 = 600 passes, donc 150 / 600 = 0,25 s par seconde. 2 s serait vrai avec une trame par passe (150 / 75) ; 4 est la division à l'envers.</p>
+</div>
+<div class="quiz">
+<p>Dans un assistant vocal, le premier son n'arrive qu'une fois toute la réponse calculée, 8 s plus tard. Quelle cause est la plus probable ?</p>
+<button type="button">Le codec a trop de codebooks</button>
+<button type="button">Le motif décalé retarde les lignes</button>
+<button type="button" data-right>Le clip est rendu d'un bloc</button>
+<p class="why">Un modèle de flow matching ou de diffusion sort le clip entier à la fin, rien avant. Un modèle à tokens, même lent, ferait entendre la première trame tout de suite ; le motif décalé ne retarde que de quelques passes.</p>
+</div>
+<div class="quiz">
+<p>Pour le style « parole », on a compté ce qui suit le token 5 : le 5 dix fois, le 6 vingt fois, le 7 dix fois. Quelle probabilité le modèle donne-t-il au 6 après un 5 ?</p>
+<button type="button">0,67</button>
+<button type="button" data-right>0,5</button>
+<button type="button">0,25</button>
+<p class="why">20 / (10 + 20 + 10) = 20 / 40 = 0,5. 0,25 est la part du 5 ou du 7 ; 0,67 oublie un des deux autres dans le total.</p>
+</div>
+<div class="quiz">
+<p>Ton générateur de tokens est excellent, mais le codec rend mal les cymbales, même quand il recode un vrai enregistrement. Qu'entendras-tu dans les clips générés ?</p>
+<button type="button" data-right>Des cymbales toujours mal rendues</button>
+<button type="button">Des cymbales corrigées par l'entraînement</button>
+<button type="button">Un clip sans aucune cymbale</button>
+<p class="why">Le générateur ne fait qu'écrire des tokens ; c'est le décodeur du codec qui refait le son. Ce que le codec ne sait pas rendre, aucun générateur ne le rattrape.</p>
+</div>
+<div class="quiz">
+<p>Tu dois livrer un clip de 90 s. Un modèle à tokens fabrique 3 s de son par seconde ; un modèle de flow matching rend le clip entier en 12 s. Lequel livre le clip complet en premier, et avec quelle avance ?</p>
+<button type="button">Les tokens, 18 s avant</button>
+<button type="button">Le flow, 78 s avant</button>
+<button type="button" data-right>Le flow, 18 s avant</button>
+<p class="why">Tokens : 90 / 3 = 30 s. Flow matching : 12 s. Avance : 30 − 12 = 18 s. Mais avec les tokens l'écoute aurait commencé dès la première seconde.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0171-generer-de-l-audio-le-motif-decale.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
