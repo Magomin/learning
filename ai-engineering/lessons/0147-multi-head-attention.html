@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-head attention · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>Multi-head attention : plusieurs têtes</h1>
+<p class="lede">Ce que tu gagnes : couper un vecteur en têtes, refaire à la main l'attention de chacune, et dire pourquoi un transformer en aligne 12 ou 64 sans payer un paramètre de plus.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une tête d'attention ne donne qu'<b>un jeu de poids</b> par token. Un token qui a deux liens à suivre les voit fondus en une moyenne. Plusieurs têtes : plusieurs jeux de poids, chacun avec son propre softmax.</li>
+<li>La découpe : <b>d_head = d_model ÷ nombre de têtes</b>. Chaque tête refait tout le calcul sur son morceau : score q · k, division par √d_head, softmax, moyenne pesée des values.</li>
+<li>On colle bout à bout les sorties des têtes, puis la matrice apprise <b>W<sub>o</sub></b> les mélange. C'est le seul endroit où les têtes se parlent.</li>
+<li>Plus de têtes ne coûte aucun paramètre : on découpe les mêmes vecteurs en plus de morceaux. Dans les vrais modèles d_head vaut presque toujours 64 ou 128 ; le dépôt déconseille de descendre sous 32 ou de dépasser 256.</li>
+<li>Le dépôt couvre aussi les variantes qui économisent la mémoire : MQA (une seule tête de keys et values pour toutes les queries), GQA (des groupes : 64 têtes de queries pour 8 de keys et values dans Llama 3 70B, un <i>KV cache</i> 8 fois plus petit) et MLA (keys et values compressées, DeepSeek).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/03-multi-head-attention">AI Engineering from Scratch, « Multi-Head Attention »</a> (phase 07, leçon 03). La découpe en têtes, W<sub>o</sub>, le tableau des tailles (768 ÷ 12, 1024 ÷ 16, 2048 ÷ 16, 8192 ÷ 64) et les variantes MQA, GQA, MLA en viennent. La phrase « Léa lit son livre », ses vecteurs en 4 dimensions et le W<sub>o</sub> de la scène sont un exemple inventé ici ; tous les chiffres en sont recalculés.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1706.03762">Vaswani et al. (2017), « Attention Is All You Need »</a>, section 3.2.2 : l'article qui a défini le multi-head attention, que le dépôt donne en lecture.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un modèle a des vecteurs de 512 nombres par token (d_model = 512) et 8 têtes d'attention. Combien de dimensions reçoit chaque tête ?</p>
+<button type="button">4096</button>
+<button type="button" data-right>64</button>
+<button type="button">504</button>
+<p class="why">d_head = d_model ÷ nombre de têtes = 512 ÷ 8 = 64. On découpe le vecteur, on ne le multiplie pas.</p>
+</div>
+<div class="quiz">
+<p>Une tête a 2 dimensions. Sa query vaut [1, 3], la key d'un token vaut [2, 1]. Le score est q · k divisé par √d_head, avec √2 ≈ 1,41. Combien vaut-il ?</p>
+<button type="button" data-right>3,54</button>
+<button type="button">5</button>
+<button type="button">2,5</button>
+<p class="why">q · k = 1 × 2 + 3 × 1 = 5, puis 5 ÷ 1,41 ≈ 3,54. Répondre 5, c'est oublier la division ; 2,5, c'est diviser par 2 au lieu de √2.</p>
+</div>
+<div class="quiz">
+<p>Dans « Léa lit son livre », une tête seule donne au token « son » 40 % vers « Léa » et 40 % vers « livre ». Avec deux têtes, l'une met 85 % sur « Léa », l'autre 73 % sur « livre ». Qu'est-ce qui le permet ?</p>
+<button type="button">Elles doublent les paramètres appris</button>
+<button type="button">Elles lisent deux phrases différentes</button>
+<button type="button" data-right>Chacune a son propre softmax</button>
+<p class="why">Un softmax partage 100 % une seule fois. Deux têtes font deux partages indépendants sur la même phrase, avec le même nombre de paramètres au total.</p>
+</div>
+<div class="quiz">
+<p>d_model = 4 et 2 têtes : la tête 1 prend les dimensions 1 et 2, la tête 2 les dimensions 3 et 4. La query vaut [1, 2, 3, 0], une key vaut [2, 0, 1, 5]. Quel est le score q · k de la tête 2, avant la division ?</p>
+<button type="button">2</button>
+<button type="button">5</button>
+<button type="button" data-right>3</button>
+<p class="why">La tête 2 ne voit que [3, 0] et [1, 5] : 3 × 1 + 0 × 5 = 3. Le 2 est le score de la tête 1 ; le 5 est celui d'une tête unique qui verrait les 4 dimensions.</p>
+</div>
+<div class="quiz">
+<p>Une tête donne les poids 0,7, 0,2 et 0,1 à trois tokens. Leurs morceaux de value sont [10, 0], [0, 10] et [10, 10]. Que rapporte cette tête ?</p>
+<button type="button" data-right>[8, 3]</button>
+<button type="button">[20, 20]</button>
+<button type="button">[10, 0]</button>
+<p class="why">Moyenne pesée : 0,7 × 10 + 0,2 × 0 + 0,1 × 10 = 8, et 0,7 × 0 + 0,2 × 10 + 0,1 × 10 = 3. [20, 20] additionne sans peser ; [10, 0] ne garde que le token le plus regardé.</p>
+</div>
+<div class="quiz">
+<p>Quand il génère, un modèle garde en mémoire les keys et les values de chaque tête pour tous les tokens déjà lus : le <i>KV cache</i>. Llama 3 70B a 64 têtes de queries qui se partagent 8 têtes de keys et values (<i>Grouped-Query Attention</i>). De combien son cache rétrécit-il ?</p>
+<button type="button">64 fois</button>
+<button type="button" data-right>8 fois</button>
+<button type="button">56 fois</button>
+<p class="why">Le cache ne stocke plus que 8 jeux de keys et values au lieu de 64 : 64 ÷ 8 = 8 fois moins. Les queries ne sont pas dans le cache, leur nombre ne change rien.</p>
+</div>
+<div class="quiz">
+<p>Après l'attention, on colle bout à bout les sorties des têtes, puis on multiplie le tout par une matrice apprise, W<sub>o</sub>. À quoi sert-elle ?</p>
+<button type="button" data-right>Mélanger ce que les têtes rapportent</button>
+<button type="button">Remettre les poids à 100 %</button>
+<button type="button">Retrouver l'ordre perdu des quatre tokens</button>
+<p class="why">Pendant l'attention chaque tête travaille sur son morceau sans voir les autres. W<sub>o</sub> est le seul endroit où un nombre de la sortie peut combiner plusieurs têtes. Les poids font déjà 100 % grâce au softmax.</p>
+</div>
+<div class="quiz">
+<p>Un modèle a d_model = 768 et 12 têtes. Tu passes à 24 têtes sans rien changer d'autre. Que devient la taille d'une tête ?</p>
+<button type="button">d_head monte à 128</button>
+<button type="button" data-right>d_head tombe à 32</button>
+<button type="button">d_head reste à 64</button>
+<p class="why">768 ÷ 24 = 32, contre 768 ÷ 12 = 64 avant. Le nombre de paramètres ne bouge pas, mais chaque tête voit deux fois moins de dimensions : 32 est la limite basse que donne le dépôt.</p>
+</div>
+<div class="quiz">
+<p>Tu règles un modèle sur d_model = 512 et 7 têtes d'attention. Le code s'arrête avant le premier calcul. Pourquoi ?</p>
+<button type="button">7 têtes dépassent la limite permise</button>
+<button type="button">Il faut un nombre pair obligatoirement</button>
+<button type="button" data-right>512 n'est pas divisible par 7</button>
+<p class="why">512 ÷ 7 ≈ 73,14 : on ne peut pas couper 512 dimensions en 7 morceaux égaux, et le code du dépôt le vérifie dès l'entrée. Un nombre impair marche s'il divise d_model : 3 têtes pour d_model = 768 donnent 256.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0147-multi-head-attention.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

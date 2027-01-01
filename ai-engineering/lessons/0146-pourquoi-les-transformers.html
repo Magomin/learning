@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pourquoi les transformers · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>Pourquoi les transformers : les limites des RNN</h1>
+<p class="lede">Ce que tu gagnes : montrer par le calcul les trois faiblesses d'un réseau récurrent (la file d'attente, le début qui s'efface, le goulot), dire ce que l'attention change, et ce qu'elle coûte en mémoire.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <b>RNN</b> met à jour un état h mot après mot. Trois faiblesses : chaque calcul attend le précédent (N tours pour N mots, quel que soit le GPU) ; ce qui a été lu tôt s'efface (avec la règle h = 0,9 × h + x, il reste 0,5 % d'un mot après 50 pas) ; tout doit tenir dans un état de taille fixe.</li>
+<li>L'<b>attention</b> calcule chaque sortie comme une somme de tous les mots, chacun avec son poids, et toutes les sorties en même temps. Plus de file : quelques tours à la suite au lieu de N, et un mot éloigné est aussi accessible qu'un voisin.</li>
+<li>Le prix : un poids par paire de mots, soit <b>N × N</b> nombres en mémoire là où le RNN en garde N. 2 000 tokens : 4 millions ; 128 000 tokens : plus de 16 milliards.</li>
+<li>Un RNN suppose que les mots proches et récents comptent le plus. Le transformer ne suppose rien, toute paire de mots peut compter : selon le dépôt, il lui faut donc plus de données pour bien apprendre, mais il va plus loin une fois qu'il les a.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : le même bloc sert aujourd'hui au texte, à l'image, à l'audio et à la biologie ; la récurrence survit dans les modèles à espace d'états (Mamba) et dans des modèles hybrides, pour le direct, les très longues séquences et les petits appareils.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/01-why-transformers">AI Engineering from Scratch, « Why Transformers — The Problems with RNNs »</a> (phase 07, leçon 01). La règle h = 0,9 × h + x et la moyenne à poids égaux de son code, la profondeur en série (64 contre 6), les 1 024 tours pour 1 024 tokens, les trois faiblesses, la mémoire en N × N et le tableau des cas où garder la récurrence en viennent. Les quatre mots valant 2, 1, 3, 1 et tous les chiffres qui en sortent, les restes 0,73, 0,35 et 0,005, et les nombres de poids (16, 4 096, 4 millions, 16 milliards) sont calculés ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1706.03762">Vaswani et al., 2017, « Attention Is All You Need »</a>, cité par la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un RNN réduit à un seul nombre suit la règle h = 0,9 × h + x, en partant de h = 0. Il lit trois mots valant 1, 2 puis 1. Que vaut h à la fin ?</p>
+<button type="button">4</button>
+<button type="button" data-right>3,61</button>
+<button type="button">3,7</button>
+<p class="why">h = 1 après le premier mot ; 0,9 × 1 + 2 = 2,9 après le deuxième ; 0,9 × 2,9 + 1 = 3,61 après le troisième. 4 additionne sans jamais multiplier par 0,9 ; 3,7 additionne d'abord les deux premiers mots (3) et n'applique 0,9 qu'une fois.</p>
+</div>
+<div class="quiz">
+<p>Un RNN calcule son état h5 à partir de h4 et du mot 5. On lui donne un GPU capable de 10 000 calculs en même temps. Pourquoi une phrase de 1 000 mots lui prend-elle quand même 1 000 tours l'un après l'autre ?</p>
+<button type="button" data-right>Chaque état attend le précédent</button>
+<button type="button">Le GPU manque de mémoire</button>
+<button type="button">Les mots sont trop longs</button>
+<p class="why">h5 a besoin de h4, qui a besoin de h3, et ainsi de suite : la file fait 1 000 calculs de long, et des cœurs en plus ne raccourcissent pas une file. La mémoire n'est pas en cause : un RNN ne garde qu'un état par mot.</p>
+</div>
+<div class="quiz">
+<p>Dans un transformer, l'attention garde un poids par paire de tokens : N × N poids pour N tokens. On passe d'un contexte de 2 000 tokens à un contexte de 8 000. Par combien est multiplié le nombre de poids ?</p>
+<button type="button">4 fois</button>
+<button type="button">8 fois</button>
+<button type="button" data-right>16 fois</button>
+<p class="why">2 000 × 2 000 = 4 millions ; 8 000 × 8 000 = 64 millions : 16 fois plus. La longueur est multipliée par 4, le nombre de paires par 4 × 4. « 4 fois » serait vrai pour un RNN, qui garde un état par token.</p>
+</div>
+<div class="quiz">
+<p>Un RNN réduit à un nombre suit la règle h = 0,5 × h + x. Quelle part du premier mot reste dans h une fois que 4 autres mots ont été lus après lui ?</p>
+<button type="button" data-right>6,25 %</button>
+<button type="button">12,5 %</button>
+<button type="button">50 %</button>
+<p class="why">Chaque nouveau mot multiplie l'ancien h par 0,5 : 0,5 × 0,5 × 0,5 × 0,5 = 0,0625, soit 6,25 %. 12,5 % ne compte que 3 mots ; 50 % n'en compte qu'un.</p>
+</div>
+<div class="quiz">
+<p>On additionne 16 nombres. En chaîne, on ajoute un nombre à la fois au total : chaque addition attend la précédente. Par paires, toutes les additions d'un tour se font en même temps, et chaque tour divise par deux le nombre de termes. Combien de tours à la suite dans chaque cas ?</p>
+<button type="button">16 puis 8</button>
+<button type="button">15 puis 8</button>
+<button type="button" data-right>15 puis 4</button>
+<p class="why">En chaîne : 15 additions l'une après l'autre. Par paires : 16 → 8 → 4 → 2 → 1, soit 4 tours. 8 est le nombre d'additions du premier tour, pas le nombre de tours.</p>
+</div>
+<div class="quiz">
+<p>Un traducteur à RNN (un encodeur, un décodeur, pas d'attention) traduit bien les phrases de 8 mots mais oublie le début de celles de 80 mots. Quelle est la cause la plus directe ?</p>
+<button type="button">Le décodeur lit trop vite</button>
+<button type="button" data-right>Un seul état résume tout</button>
+<button type="button">Le vocabulaire est trop petit</button>
+<p class="why">Le décodeur ne reçoit que le dernier état de l'encodeur, de taille fixe, et dans cet état les premiers mots ont été écrasés à chaque pas. 8 mots y tiennent, 80 non. L'attention règle les deux : le décodeur regarde directement chaque mot.</p>
+</div>
+<div class="quiz">
+<p>Une sortie d'attention est la somme des valeurs d'entrée, chacune multipliée par son poids. Valeurs : 4, 0, 2 et 6. Poids : 0,5 ; 0,25 ; 0,25 et 0. Que vaut cette sortie ?</p>
+<button type="button">12</button>
+<button type="button">3</button>
+<button type="button" data-right>2,5</button>
+<p class="why">0,5 × 4 + 0,25 × 0 + 0,25 × 2 + 0 × 6 = 2 + 0 + 0,5 + 0 = 2,5. 3 est la moyenne simple, celle qu'on aurait avec quatre poids égaux à 0,25 ; 12 est la somme sans poids.</p>
+</div>
+<div class="quiz">
+<p>Tu dois transcrire de la parole en direct sur un petit boîtier : les mots arrivent un par un, sans fin, et la mémoire doit rester fixe. Règle de choix : le transformer par défaut, un modèle récurrent pour le mot à mot en direct à mémoire fixe. Que prends-tu ?</p>
+<button type="button">Un transformer bien profond</button>
+<button type="button" data-right>Un RNN ou Mamba</button>
+<button type="button">Une attention sans limite</button>
+<p class="why">C'est le cas où la récurrence reste le bon choix : un état de taille fixe, mis à jour à chaque mot. L'attention garde un poids par paire de mots : sur un flux sans fin, sa mémoire grandit sans arrêt.</p>
+</div>
+<div class="quiz">
+<p>Pour une phrase de N mots, l'attention fait N × N produits, alors qu'un RNN ne fait que N mises à jour. Pourquoi l'attention s'entraîne-t-elle quand même plus vite sur un GPU ?</p>
+<button type="button" data-right>Ses calculs se font ensemble</button>
+<button type="button">Elle fait moins de calculs</button>
+<button type="button">Elle lit moins de mots</button>
+<p class="why">Elle fait plus de calculs, mais aucun n'attend le résultat d'un autre : le GPU les lance tous en même temps. Dans le RNN, les N mises à jour forment une file. C'est la longueur de la file qui fixe le temps, pas le nombre de calculs.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0146-pourquoi-les-transformers.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

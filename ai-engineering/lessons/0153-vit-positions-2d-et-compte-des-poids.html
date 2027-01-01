@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ViT : la position en 2D et le compte des poids · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>ViT : la position en 2D et le compte des poids</h1>
+<p class="lede">Ce que tu gagnes : donner à chaque patch un code qui dit sa ligne et sa colonne, le calculer à la main, puis compter les poids d'un ViT pièce par pièce et voir que presque tous sont dans des blocs identiques à ceux d'un transformer de texte.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Les patches sont rangés en file comme on lit : ligne l, colonne c → numéro (patches par ligne) × l + c + 1. La file casse la grille : deux patches l'un au-dessus de l'autre s'y retrouvent loin.</li>
+<li>La <b>position en 2D</b> rend la grille : une moitié du vecteur code la ligne, l'autre la colonne, chacune par des couples sinus et cosinus. Même ligne, même première moitié ; même colonne, même seconde moitié. Calculée, elle ne coûte aucun poids ; apprise (le ViT d'origine), elle coûte un vecteur par token.</li>
+<li><b>Un bloc</b>, sans les biais : 4 × d² pour l'attention, 2 × d × 4d pour le MLP (le double), 4 × d pour les deux normalisations. Pour d = 768 : 7 080 960 poids.</li>
+<li>Dans ViT-Base/16, les 12 blocs font <b>98 %</b> des 86,5 millions de poids, et la projection des patches 0,7 %. Un ViT est le transformer du texte avec une autre porte d'entrée : la même recette sert au son (Whisper).</li>
+<li>Le reste du dépôt, en une ligne : la projection est une convolution de kernel et de stride égaux au patch ; la tête lit [CLS], ou bien on jette [CLS] et on garde les tokens des patches (DINOv2, SAM) ; sans beaucoup de données un ViT perd contre un CNN (ResNet-50, environ 25 millions de poids), ce que DeiT puis DINOv2 ont corrigé ; Swin remet des fenêtres locales.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/09-vision-transformers">AI Engineering from Scratch, « Vision Transformers (ViT) »</a> (phase 07, leçon 09). L'image 24 × 24 × 3, les patches de 6, les tokens de 48 nombres, la position en deux moitiés sinus et cosinus et la formule du compte des poids (sans biais) viennent de son code ; « ~86M » pour ViT-Base et « ~25M » pour ResNet-50 sont ses chiffres. Inventés ici : les 2 blocs et les 10 classes du petit ViT, et le vecteur de position réduit à 4 nombres (ce que donne son code pour des tokens de 4 nombres). Tous les produits, totaux et pourcentages sont recalculés ici.</p>
+<p class="cite">Cette leçon complète <a href="0085-vision-transformers-vit.html">Vision Transformers (ViT)</a>, qui suit un patch de la découpe jusqu'à la tête de classification. Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2010.11929">An Image is Worth 16x16 Words (Dosovitskiy et al., 2020)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un ViT reçoit une image couleur de 32 × 32 pixels (3 nombres par pixel : rouge, vert, bleu) et la découpe en patches de 8 × 8. Combien de nombres contient un patch mis à plat ?</p>
+<button type="button">64</button>
+<button type="button" data-right>192</button>
+<button type="button">16</button>
+<p class="why">8 × 8 × 3 = 192 : chaque pixel apporte trois nombres. 64 oublie les trois couleurs ; 16 est le nombre de patches, (32 / 8)².</p>
+</div>
+<div class="quiz">
+<p>Un code de position vaut [sin l, cos l, sin c, cos c], où l est la ligne du patch et c sa colonne, comptées depuis 0. On donne sin 1 = 0,84, cos 1 = 0,54, sin 2 = 0,91, cos 2 = −0,42. Quel vecteur pour le patch de la ligne 2, colonne 1 ?</p>
+<button type="button" data-right>[0,91 ; −0,42 ; 0,84 ; 0,54]</button>
+<button type="button">[0,84 ; 0,54 ; 0,91 ; −0,42]</button>
+<button type="button">[0,91 ; 0,84 ; −0,42 ; 0,54]</button>
+<p class="why">La ligne d'abord : sin 2 et cos 2, soit 0,91 et −0,42 ; puis la colonne : sin 1 et cos 1, soit 0,84 et 0,54. La deuxième réponse échange ligne et colonne (c'est le patch ligne 1, colonne 2) ; la troisième range les deux sinus puis les deux cosinus.</p>
+</div>
+<div class="quiz">
+<p>Un bloc de transformer travaille sur des tokens de d = 64 nombres. On compte sans les biais : l'attention a 4 matrices de d × d, le MLP pèse 2 × d × 4d, les deux normalisations 4 × d. Combien de poids dans le bloc ?</p>
+<button type="button">16 640</button>
+<button type="button">49 152</button>
+<button type="button" data-right>49 408</button>
+<p class="why">Attention : 4 × 64² = 16 384. MLP : 2 × 64 × 256 = 32 768. Normes : 256. Total : 49 408. 16 640 oublie le MLP, qui est pourtant la plus grosse part ; 49 152 oublie les normes.</p>
+</div>
+<div class="quiz">
+<p>Une image donne une grille de 6 × 6 patches. Ils sont rangés en file comme on lit : de gauche à droite, puis la ligne suivante, et numérotés à partir de p1. Quel numéro porte le patch de la ligne 2, colonne 3 (lignes et colonnes comptées depuis 0) ?</p>
+<button type="button">p15</button>
+<button type="button">p21</button>
+<button type="button" data-right>p16</button>
+<p class="why">Deux lignes entières passent avant lui (2 × 6 = 12 patches), puis 3 patches sur sa ligne : il est le 16e. Règle : 6 × l + c + 1. p15 oublie le + 1 ; p21 échange ligne et colonne.</p>
+</div>
+<div class="quiz">
+<p>Un code de position est fait de deux moitiés : la première code la ligne du patch, la seconde sa colonne. Deux patches ont la même première moitié et une seconde moitié différente. Où sont-ils dans l'image ?</p>
+<button type="button" data-right>Sur la même ligne</button>
+<button type="button">Dans la même colonne</button>
+<button type="button">Au même endroit exactement</button>
+<p class="why">La première moitié ne dépend que de la ligne : si elle est identique, les deux patches sont sur la même ligne. Leur seconde moitié diffère, donc pas dans la même colonne : ce sont deux patches différents d'une même rangée.</p>
+</div>
+<div class="quiz">
+<p>Un ViT : image de 48 × 48, patches de 8, tokens de 64 nombres, plus un token [CLS]. Combien de poids coûtent les positions si elles sont apprises (un vecteur par token), puis si elles sont calculées par des sinus et cosinus ?</p>
+<button type="button">2304 puis 0</button>
+<button type="button" data-right>2368 puis 0</button>
+<button type="button">2368 puis 2368</button>
+<p class="why">(48 / 8)² = 36 patches, plus [CLS] : 37 tokens, et 37 × 64 = 2 368 poids appris. Des positions calculées ne s'apprennent pas : 0 poids. 2 304 oublie la place de [CLS].</p>
+</div>
+<div class="quiz">
+<p>Un ViT-Base a 86,5 millions de poids, dont des positions apprises : un vecteur de 768 nombres par token. Tu passes d'images de 224 × 224 (197 tokens) à 448 × 448 (785 tokens), patches de 16 toujours. Que devient le nombre de poids ?</p>
+<button type="button" data-right>Il augmente de 0,5 %</button>
+<button type="button">Il est multiplié par 4</button>
+<button type="button">Il est multiplié par 16</button>
+<p class="why">Seules les positions grandissent : (785 − 197) × 768 = 451 584 poids, soit 0,5 % de 86,5 millions. Les matrices des blocs ne dépendent pas du nombre de tokens. Ce qui est multiplié par 4, ce sont les tokens ; par 16 environ, les paires que l'attention compare : le calcul explose, pas les poids.</p>
+</div>
+<div class="quiz">
+<p>Dans un bloc de transformer, l'attention a 4 matrices de d × d poids. Le MLP élargit le token à 4 × d nombres puis revient à d : 2 × d × 4d poids. Pour d = 100, combien le MLP pèse-t-il par rapport à l'attention ?</p>
+<button type="button">4 fois plus</button>
+<button type="button" data-right>2 fois plus</button>
+<button type="button">8 fois plus</button>
+<p class="why">Attention : 4 × 100² = 40 000. MLP : 2 × 100 × 400 = 80 000. Le double, quel que soit d. 4 et 8 viennent de l'élargissement par 4 ou du produit 2 × 4, en oubliant que l'attention a déjà 4 matrices.</p>
+</div>
+<div class="quiz">
+<p>Dans un ViT-Base, la projection des patches fait 0,7 % des poids et les 12 blocs 98 %. Tu veux le même réseau pour du son : une autre entrée fabriquera des tokens de 768 nombres à partir du son. Que peux-tu garder tel quel ?</p>
+<button type="button">La projection des patches</button>
+<button type="button">Rien, tout est visuel</button>
+<button type="button" data-right>Les douze blocs entiers</button>
+<p class="why">Les blocs ne voient que des tokens de 768 nombres : aucun de leurs poids ne sait ce qu'est un pixel. Seule l'entrée (découpe et projection) est propre à l'image, et c'est elle qu'on remplace. C'est ce que fait Whisper avec le son.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0153-vit-positions-2d-et-compte-des-poids.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

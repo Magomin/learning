@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VAD et tour de parole · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>VAD et tour de parole : savoir quand l'utilisateur a fini</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main quand un agent vocal ouvre et ferme un tour de parole, et régler les quatre boutons (seuil, durée minimale, hangover, pre-roll) d'après le symptôme que tu observes.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le <i>VAD</i> répond, chunk par chunk, à « est-ce de la parole ? ». Le volume seul (<i>energy gate</i>, seuil à −40 dBFS) prend tout bruit fort pour de la parole ; un VAD appris comme Silero rend une probabilité, qu'on coupe à 0,5 (0,3 pour ne rater aucun début de mot, au prix de plus de fausses alertes).</li>
+<li><b>START</b> après 250 ms de parole, pour ignorer les bruits courts ; un <i>pre-roll buffer</i> de 300 à 500 ms rend le début du premier mot.</li>
+<li><b>END</b> quand le silence compté atteint le <i>silence hangover</i> (500 à 800 ms) ; toute parole détectée remet le compteur à zéro. Trop court : l'agent coupe la parole. Trop long : il semble lent.</li>
+<li>Une pause au milieu d'une pensée ne se règle pas avec une durée : il faut un détecteur de fin de tour <b>sémantique</b>, qui regarde les mots et l'intonation, posé par-dessus le VAD.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : le <i>flush trick</i> (500 ms de look-ahead vidés en 125 ms, si le STT accepte un ordre de flush), et le choix du VAD : Silero par défaut (libre), Cobra (commercial, plus précis), pyannote pour séparer les locuteurs, WebRTC VAD en dernier recours.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/14-voice-activity-detection-turn-taking">AI Engineering from Scratch, « Voice Activity Detection &amp; Turn-Taking »</a> (phase 06, leçon 14). La formule du volume, le seuil de −40 dBFS, le seuil de probabilité, les 250 ms, le hangover, le pre-roll, la machine à deux états START / END, les volumes de la parole, du silence et de la toux, les chiffres de Silero et de WebRTC et le flush trick en viennent. La phrase de 2,8 s avec sa pause et sa toux, ses instants (460, 2400, 2620, 1200 ms) et la probabilité 0,2 de la toux sont des exemples inventés ici, recalculés avec cette machine.</p>
+<p class="cite">Source à lire : <a href="https://github.com/snakers4/silero-vad">Silero VAD</a>, cité par la leçon du dépôt comme le VAD libre de référence.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un agent reçoit des chunks de 20 ms et décide à la fin de chaque chunk. Il ouvre le tour (START) après 250 ms de parole et le ferme (END) après 500 ms de silence. La parole commence à 100 ms et s'arrête à 900 ms, puis plus rien. Quand tombent START et END ?</p>
+<button type="button">350 ms et 1400 ms</button>
+<button type="button" data-right>360 ms et 1400 ms</button>
+<button type="button">360 ms et 900 ms</button>
+<p class="why">250 ms ne tombe pas sur un bord de chunk : il faut 13 chunks, 13 × 20 = 260 ms, donc START à 100 + 260 = 360 ms. END : 900 + 500 = 1400 ms. À 900 ms la parole s'arrête, mais l'agent ne le sait qu'après le hangover.</p>
+</div>
+<div class="quiz">
+<p>Un <i>energy gate</i> dit « parole » quand le volume dépasse −40 dBFS, avec dBFS = 20 × log10(RMS) : un RMS de 0,01 donne −40, un RMS de 0,1 donne −20. Trois chunks ont pour RMS 0,001, 0,05 et 0,5. Lesquels passent ?</p>
+<button type="button" data-right>Les deux derniers seulement</button>
+<button type="button">Le dernier chunk seulement</button>
+<button type="button">Tous les trois passent</button>
+<p class="why">Passer −40 dBFS, c'est avoir un RMS au-dessus de 0,01. 0,001 est dessous (−60 dBFS) ; 0,05 (−26 dBFS) et 0,5 (−6 dBFS) sont dessus.</p>
+</div>
+<div class="quiz">
+<p>Silence hangover de 600 ms : chaque chunk de parole remet le compteur de silence à zéro. L'utilisateur parle jusqu'à 1100 ms, se tait 400 ms, reparle de 1500 à 2000 ms, puis se tait pour de bon. Quand tombe END ?</p>
+<button type="button">À 1700 ms</button>
+<button type="button">À 2000 ms</button>
+<button type="button" data-right>À 2600 ms</button>
+<p class="why">La pause de 400 ms n'atteint pas 600 : le compteur repart de zéro à 1500 ms. Le dernier silence commence à 2000 ms : END à 2000 + 600 = 2600 ms. 1700 oublie la remise à zéro.</p>
+</div>
+<div class="quiz">
+<p>Un modèle de transcription en flux a un look-ahead de 2500 ms et traite le son 4 fois plus vite que le temps réel. À END, tu lui envoies un ordre de flush. Combien de temps attends-tu la fin de la transcription ?</p>
+<button type="button" data-right>625 ms</button>
+<button type="button">2500 ms</button>
+<button type="button">10000 ms</button>
+<p class="why">Le flush lui fait traiter tout de suite les 2500 ms en attente, à 4 fois le temps réel : 2500 / 4 = 625 ms. Sans flush, on attendrait les 2500 ms entiers.</p>
+</div>
+<div class="quiz">
+<p>Ton agent répond dès que l'utilisateur hésite une demi-seconde au milieu d'une phrase. Quel réglage regardes-tu d'abord ?</p>
+<button type="button">Allonger le pre-roll buffer</button>
+<button type="button">Raccourcir le silence hangover</button>
+<button type="button" data-right>Allonger le silence hangover</button>
+<p class="why">Le hangover est le silence qu'on tolère avant de déclarer END : s'il est plus court que les pauses de l'utilisateur, l'agent le coupe. Le pre-roll ne joue que sur le début du tour.</p>
+</div>
+<div class="quiz">
+<p>Dans les transcriptions de ton agent, il manque souvent le début du premier mot : « llume la lumière ». Le VAD attend 250 ms de parole avant START. Quelle est la cause la plus probable ?</p>
+<button type="button">Un hangover trop long</button>
+<button type="button" data-right>Pas de pre-roll buffer</button>
+<button type="button">Un flush trop tôt</button>
+<p class="why">START tombe 250 ms après le vrai début : sans les 300 à 500 ms gardées en mémoire avant lui, ce début est perdu. Le hangover et le flush jouent sur la fin du tour.</p>
+</div>
+<div class="quiz">
+<p>Energy gate, chunks de 20 ms, hangover de 500 ms ; tout chunk pris pour de la parole remet le compteur de silence à zéro. L'utilisateur se tait à 3000 ms. À 3300 ms, une toux d'un seul chunk passe le seuil. Quand tombe END ?</p>
+<button type="button" data-right>À 3820 ms</button>
+<button type="button">À 3500 ms</button>
+<button type="button">À 3800 ms</button>
+<p class="why">À 3300 ms le compteur était à 300 ms : la toux le remet à zéro. Elle dure jusqu'à 3320 ms, le silence repart de là : 3320 + 500 = 3820 ms. Sans la toux, END tombait à 3500 ms.</p>
+</div>
+<div class="quiz">
+<p>Un energy gate laisse passer deux bruits, chacun seul au milieu d'un long silence : un clavier pendant 300 ms, une porte qui claque pendant 40 ms. Il faut 250 ms de parole pour ouvrir un tour. Lequel déclenche START ?</p>
+<button type="button">La porte, pas le clavier</button>
+<button type="button">Le clavier et la porte</button>
+<button type="button" data-right>Le clavier, pas la porte</button>
+<p class="why">La durée minimale filtre les bruits courts : 40 ms ne suffisent pas, 300 ms oui. Contre un bruit long, il faut un VAD qui reconnaît la voix, pas un volume.</p>
+</div>
+<div class="quiz">
+<p>L'utilisateur dit « hmm, attends… », se tait 900 ms, puis finit sa phrase. Ton hangover est de 700 ms : l'agent l'a coupé. Qu'est-ce qui évite cela sans ralentir toutes les autres réponses ?</p>
+<button type="button">Un hangover fixe plus long</button>
+<button type="button" data-right>Un détecteur de fin sémantique</button>
+<button type="button">Un seuil VAD plus bas</button>
+<p class="why">Un hangover de plus de 900 ms éviterait la coupure, mais ferait attendre à chaque tour. Un modèle qui lit les mots voit que « hmm, attends… » n'est pas une fin. Le seuil du VAD ne change rien à un vrai silence.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0142-vad-et-tour-de-parole.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
