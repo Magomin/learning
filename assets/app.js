@@ -105,9 +105,10 @@
   }
   quizzes.forEach((quiz) => quiz.querySelectorAll('button').forEach((button) => button.addEventListener('click', () => {
     if (quiz.classList.contains('done')) return
+    // a wrong answer is struck out and the question stays open: a lesson is finished on three right answers, not three clicks
+    if (!button.hasAttribute('data-right')) { button.classList.add('wrong'); button.disabled = true; return }
     quiz.classList.add('done')
-    button.classList.add(button.hasAttribute('data-right') ? 'right' : 'wrong')
-    quiz.querySelector('button[data-right]').classList.add('right')
+    button.classList.add('right')
     if (here && quizzes.every((each) => each.classList.contains('done'))) {
       done.add(here.id)
       localStorage.setItem(KEY, JSON.stringify([...done]))

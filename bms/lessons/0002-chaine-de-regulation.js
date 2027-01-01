@@ -42,7 +42,7 @@ window.SCENE = {
       flow: [{ path: ['air', 'bat', 'sonde'], kind: 'air' }, { path: ['eau', 'vanne', 'bat'], kind: 'eau chaude' }, { path: ['sonde', 'auto', 'servo'], kind: 'signal électrique' }],
       metrics: { 'Air soufflé': ['22 °C', 'good'], Vanne: '50 %' } },
     { name: 'Dehors, il gèle', text: "L'air neuf tombe à 2 °C. Personne n'a rien à faire : la sonde voit l'air soufflé baisser, l'automate rouvre la vanne. La boucle corrige ce qu'elle n'avait pas prévu.",
-      state: { bat: 'hot', air: 'hot', sonde: 'hot' }, badge: { air: '2 °C', sonde: '19 °C', servo: '7 V → 70 %' },
+      state: { bat: 'hot', air: 'on', sonde: 'hot' }, badge: { air: '2 °C', sonde: '19 °C', servo: '7 V → 70 %' },
       flow: [{ path: ['air', 'bat', 'sonde'], kind: 'air' }, { path: ['eau', 'vanne', 'bat'], kind: 'eau chaude' }, { path: ['sonde', 'auto', 'servo'], kind: 'signal électrique' }],
       metrics: { 'Air neuf': '2 °C', 'Air soufflé': ['19 °C', 'bad'], Vanne: '70 %' } },
   ],
