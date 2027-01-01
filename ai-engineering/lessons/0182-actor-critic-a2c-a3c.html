@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actor-critic : A2C et A3C · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Reinforcement Learning</p>
+<h1>Actor-critic : A2C et A3C</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main l'avantage δ d'un pas, la mise à jour de l'actor et celle du critic, et dire ce que δ gagne et ce qu'il risque face au return entier.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>L'<b>actor</b> est la politique. Le <b>critic</b> rend V, le return moyen attendu depuis un état.</li>
+<li><b>δ = reward + γ × V(arrivée) − V(départ)</b> : mieux ou pire que prévu. Il multiplie la mise à jour de l'actor, et il corrige le critic : V(départ) ← V(départ) + learning rate × δ.</li>
+<li>δ ne juge qu'un pas : bien moins dispersé que le return, mais il vaut ce que vaut le critic. Un critic faux donne un δ faux.</li>
+<li>Entre les deux, on peut compter n rewards réelles avant de s'en remettre au critic. Le dépôt présente GAE, qui mélange tous ces choix avec un curseur λ : 0 donne δ, 1 donne G − V, et il cite 0,95 comme réglage courant.</li>
+<li><b>A2C</b> : plusieurs copies, un lot, une mise à jour. <b>A3C</b> : chaque copie envoie sa correction sans attendre. Le dépôt ajoute un bonus d'entropie contre une politique figée trop tôt, et conseille de laisser le critic prendre de l'avance sur l'actor.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/09-reinforcement-learning/07-actor-critic-a2c-a3c">AI Engineering from Scratch, « Actor-Critic — A2C and A3C »</a> (phase 09, leçon 07). L'actor, le critic, les deux avantages (δ et G − V), les deux mises à jour, GAE, A2C et A3C en viennent ; la grille 2 × 2, γ = 1, les learning rates 0,1 et 0,2, les valeurs du critic, l'épisode et tous les chiffres, courbes comprises, sont un exemple inventé et calculé ici (le dépôt travaille sur une grille 4 × 4 avec γ = 0,99 et GAE).</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://arxiv.org/abs/1602.01783">Mnih et al. (2016), « Asynchronous Methods for Deep Reinforcement Learning »</a>, l'article d'A3C.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Le critic dit V(départ) = −10 et V(arrivée) = −7. L'agent fait ce pas et reçoit une reward de −1, sans discount. Que vaut δ = reward + V(arrivée) − V(départ) ?</p>
+<button type="button" data-right>+2</button>
+<button type="button">−18</button>
+<button type="button">−4</button>
+<p class="why">−1 + (−7) − (−10) = −1 − 7 + 10 = +2 : on a gagné 3 de valeur pour un coût de 1, mieux que prévu. −4 inverse départ et arrivée ; −18 retire tout.</p>
+</div>
+<div class="quiz">
+<p>Actor-critic : score ← score + learning rate × δ × (1 − probabilité) pour l'action prise. Elle avait une probabilité de 0,2, δ vaut −3, le learning rate 0,1. De combien bouge son score ?</p>
+<button type="button">−0,06</button>
+<button type="button">+0,24</button>
+<button type="button" data-right>−0,24</button>
+<p class="why">0,1 × (−3) × (1 − 0,2) = 0,1 × (−3) × 0,8 = −0,24. Pire que prévu : l'action devient moins probable. −0,06 multiplie par la probabilité au lieu de 1 − probabilité.</p>
+</div>
+<div class="quiz">
+<p>Un agent fonce dans un mur, puis par chance atteint le but au tirage suivant. Le juge « return moins V » félicite le pas dans le mur ; δ le blâme. Pourquoi δ voit-il juste ?</p>
+<button type="button">Il additionne toutes les rewards</button>
+<button type="button" data-right>Il ne regarde qu'un pas</button>
+<button type="button">Il ignore complètement le critic</button>
+<p class="why">δ compare la reward du pas et la valeur de l'arrivée à la valeur du départ. La chance des tirages suivants n'y entre pas, alors que le return entier l'attribue à toutes les actions d'avant.</p>
+</div>
+<div class="quiz">
+<p>Le critic dit V(s) = −4. Pour un pas parti de s, δ vaut +3. Le learning rate du critic est 0,5. Que devient V(s) avec la règle V(s) ← V(s) + learning rate × δ ?</p>
+<button type="button">−5,5</button>
+<button type="button" data-right>−2,5</button>
+<button type="button">−1</button>
+<p class="why">−4 + 0,5 × 3 = −2,5. Le pas a été meilleur que prévu, le critic remonte son estimation, de la moitié de l'écart. −1 prend l'écart entier ; −5,5 part dans le mauvais sens.</p>
+</div>
+<div class="quiz">
+<p>Avec un discount γ = 0,9 : un pas donne une reward de +2, le critic dit V(arrivée) = 10 et V(départ) = 8. Que vaut δ = reward + γ × V(arrivée) − V(départ) ?</p>
+<button type="button">4</button>
+<button type="button">1</button>
+<button type="button" data-right>3</button>
+<p class="why">2 + 0,9 × 10 − 8 = 2 + 9 − 8 = 3. Le 4 oublie le discount sur la valeur de l'arrivée.</p>
+</div>
+<div class="quiz">
+<p>Au tout début, le critic rend 0 pour tous les états, et chaque pas coûte −1 (sans discount). Avec δ = reward + V(arrivée) − V(départ), quel multiplicateur reçoivent les actions ?</p>
+<button type="button" data-right>−1 pour toutes</button>
+<button type="button">0 pour toutes</button>
+<button type="button">+1 aux bonnes</button>
+<p class="why">−1 + 0 − 0 = −1, quel que soit le pas. Bonnes et mauvaises actions sont punies pareil : un critic qui ne sait rien n'apprend rien à l'actor. D'où le conseil de laisser le critic prendre de l'avance.</p>
+</div>
+<div class="quiz">
+<p>Dans une grille sans hasard, avec un critic exact, le return G qui suit une même action change d'un épisode à l'autre, alors que δ ne change pas. D'où vient la dispersion de G ?</p>
+<button type="button" data-right>Des tirages des pas suivants</button>
+<button type="button">Du learning rate de l'actor</button>
+<button type="button">De la reward du pas</button>
+<p class="why">La politique tire ses actions au sort : après la même action, la suite peut durer 1 pas ou 50. G additionne toute cette suite ; δ s'arrête à la valeur de l'arrivée, qui en est déjà la moyenne.</p>
+</div>
+<div class="quiz">
+<p>Huit copies de l'agent jouent en parallèle, chacune dans son environnement. Dans A2C, quand l'actor et le critic sont-ils mis à jour ?</p>
+<button type="button">Dès qu'une seule copie a fini</button>
+<button type="button" data-right>Une fois, sur le lot réuni</button>
+<button type="button">Seulement quand tous les épisodes finissent</button>
+<p class="why">A2C fait avancer toutes les copies de quelques pas, réunit leurs δ en un lot et fait une seule mise à jour. Mettre à jour dès qu'une copie est prête, sans attendre, c'est A3C.</p>
+</div>
+<div class="quiz">
+<p>Un pas part d'un état où le critic dit V = −6. Le return réellement obtenu à partir de ce pas est G = −9. Que vaut l'avantage G − V, et que fait-il à l'action prise ?</p>
+<button type="button">+3 : elle est encouragée</button>
+<button type="button">−15 : elle est freinée</button>
+<button type="button" data-right>−3 : elle est freinée</button>
+<p class="why">−9 − (−6) = −3 : la suite a coûté 3 de plus que prévu, l'action devient moins probable. −15 additionne au lieu de retirer.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0182-actor-critic-a2c-a3c.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

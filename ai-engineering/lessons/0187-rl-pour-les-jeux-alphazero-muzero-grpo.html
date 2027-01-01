@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RL pour les jeux : AlphaZero, MuZero, GRPO · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Reinforcement Learning</p>
+<h1>RL pour les jeux : AlphaZero, MuZero, GRPO</h1>
+<p class="lede">Ce que tu gagnes : reconnaître la même boucle, jouer contre soi, chercher, apprendre de la recherche, dans AlphaZero, MuZero et l'entraînement des LLM qui raisonnent, et calculer à la main ses deux formules : le score qui guide la recherche et l'avantage de groupe de GRPO.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La boucle : <b>jouer contre soi</b> (<i>self-play</i>), <b>chercher</b> avant chaque coup, <b>apprendre</b> de ce que la recherche a trouvé. Le réseau s'améliore, donc la recherche, donc les parties.</li>
+<li><b>AlphaZero</b> : un réseau rend le prior p et la valeur v. La recherche (MCTS) essaie le coup au plus grand Q + c × p × √(total des essais) ÷ (1 + N du coup) ; c règle le poids du bonus, 1 dans l'exemple. Le prior est entraîné vers les parts des essais, la valeur vers le résultat z.</li>
+<li><b>MuZero</b> : la même boucle sans les règles. Il apprend à résumer ce qu'il voit en un état latent et à prédire l'état suivant, et cherche là-dedans.</li>
+<li><b>GRPO</b> : la partie est une question, le coup un token, le juge un vérificateur. Pas de recherche, pas de <i>critic</i> : avantage = (reward − moyenne du groupe) ÷ écart-type du groupe. Un groupe où toutes les réponses se valent n'apprend rien.</li>
+<li>Le dépôt ajoute : une pénalité qui retient le modèle près de son point de départ, comme en RLHF ; des groupes de 8 à 64 réponses, en dessous de 4 le signal est trop bruité ; les quatre étapes de DeepSeek-R1 ; le poker, où l'information est cachée, qui relève d'une autre méthode (CFR) ; Dota et StarCraft, joués avec PPO et une ligue d'adversaires.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/09-reinforcement-learning/12-rl-for-games">AI Engineering from Scratch, « RL for Games »</a> (phase 09, leçon 12). La boucle, le score de recherche, les deux cibles du réseau, les trois fonctions de MuZero et l'avantage de groupe en viennent ; la position, les trois coups, la question 17 × 3 et tous les chiffres sont un exemple inventé et calculé ici (le code du dépôt tire des groupes de 8 réponses).</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://arxiv.org/abs/2402.03300">DeepSeek-AI (2024), « DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models »</a>, l'article qui introduit GRPO.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Pendant sa recherche, AlphaZero essaie ensuite le coup au plus grand score = Q + p × √(total des essais) ÷ (1 + N du coup), où Q est le résultat moyen du coup, p son prior et N son nombre d'essais. Il y a eu 25 essais. Coup X : Q = 0,4, p = 0,6, N = 24. Coup Y : Q = 0,1, p = 0,4, N = 1. Lequel est essayé, et avec quel score ?</p>
+<button type="button" data-right>Y : 1,1</button>
+<button type="button">X : 0,52</button>
+<button type="button">X : 3,4</button>
+<p class="why">√25 = 5. X : 0,4 + 0,6 × 5 ÷ 25 = 0,52. Y : 0,1 + 0,4 × 5 ÷ 2 = 1,1. Y gagne : son résultat moyen est plus faible, mais il n'a été essayé qu'une fois. 3,4 oublie de diviser par 1 + N.</p>
+</div>
+<div class="quiz">
+<p>GRPO calcule l'avantage d'une réponse ainsi : (sa reward − moyenne du groupe) ÷ écart-type du groupe. Un groupe de 4 réponses reçoit les rewards 1, 1, 0, 0 ; l'écart-type du groupe vaut 0,5. Quel est l'avantage d'une bonne réponse ?</p>
+<button type="button">+0,5</button>
+<button type="button" data-right>+1</button>
+<button type="button">+2</button>
+<p class="why">Moyenne : 2 ÷ 4 = 0,5. (1 − 0,5) ÷ 0,5 = +1. +0,5 s'arrête avant de diviser par l'écart-type ; +2 divise la reward elle-même sans lui retirer la moyenne.</p>
+</div>
+<div class="quiz">
+<p>Dans une position, le réseau d'AlphaZero donne le prior A 0,6, B 0,3, C 0,1. La recherche fait 100 essais : 20 vont à A, 70 à B, 10 à C. Vers quoi entraîne-t-on le prior pour cette position ?</p>
+<button type="button">Le coup de l'adversaire</button>
+<button type="button">Son prior, sans changement</button>
+<button type="button" data-right>Les parts des essais</button>
+<p class="why">La cible est 0,2 / 0,7 / 0,1 : là où la recherche a passé son temps. Elle a regardé plus loin que le réseau, donc ses parts sont une meilleure politique que le prior, et le réseau apprend à les imiter.</p>
+</div>
+<div class="quiz">
+<p>GRPO calcule l'avantage d'une réponse ainsi : (sa reward − moyenne du groupe) ÷ écart-type du groupe. Une question est trop dure : les 4 réponses du groupe sont fausses, rewards 0, 0, 0, 0. Quel signal ce groupe donne-t-il au modèle ?</p>
+<button type="button" data-right>Aucun : tous les avantages nuls</button>
+<button type="button">Fort : toutes les réponses punies</button>
+<button type="button">Fort : toutes les réponses récompensées</button>
+<p class="why">Moyenne 0, donc chaque reward moins la moyenne vaut 0 : aucun avantage, rien n'est poussé. (L'écart-type vaut 0 aussi ; le code du dépôt lui ajoute un nombre minuscule pour ne pas diviser par zéro.) Un groupe n'apprend quelque chose que si ses réponses diffèrent. Pareil quand elles sont toutes justes.</p>
+</div>
+<div class="quiz">
+<p>AlphaZero tire la valeur v prédite pour une position vers le résultat z de la partie (+1 gagné, −1 perdu), avec l'erreur (v − z)². Le réseau avait dit v = −0,5 et la partie est gagnée. Que vaut l'erreur ?</p>
+<button type="button">0,25</button>
+<button type="button" data-right>2,25</button>
+<button type="button">1,5</button>
+<p class="why">(−0,5 − 1)² = (−1,5)² = 2,25. 0,25 perd le signe de v et calcule (0,5 − 1)² ; 1,5 oublie le carré.</p>
+</div>
+<div class="quiz">
+<p>GRPO calcule l'avantage d'une réponse ainsi : (sa reward − moyenne du groupe) ÷ écart-type du groupe. Une question facile : rewards 1, 1, 1, 0 ; l'écart-type du groupe vaut 0,433. Quel est l'avantage de la seule réponse fausse ?</p>
+<button type="button">−0,75</button>
+<button type="button">−0,58</button>
+<button type="button" data-right>−1,73</button>
+<p class="why">Moyenne : 3 ÷ 4 = 0,75. (0 − 0,75) ÷ 0,433 = −1,73. −0,75 oublie de diviser ; −0,58 est la valeur d'une réponse fausse quand une seule sur quatre est juste. Se tromper là où le groupe réussit coûte plus cher.</p>
+</div>
+<div class="quiz">
+<p>Un LLM est entraîné avec GRPO sur des exercices de code. La reward vaut 1 quand les tests passent. Son taux de réussite monte à 95 %, mais en lisant ses programmes tu vois qu'ils renvoient en dur les valeurs attendues par les tests. Quelle cause ?</p>
+<button type="button" data-right>Vérificateur trop facile à tromper</button>
+<button type="button">Groupe de réponses trop grand</button>
+<button type="button">Recherche MCTS beaucoup trop longue</button>
+<p class="why">Le modèle optimise exactement ce que le vérificateur récompense. Des tests qu'on satisfait sans résoudre le problème récompensent la triche, et il la trouve. Il faut des tests plus nombreux et des cas limites. GRPO ne fait pas de recherche MCTS.</p>
+</div>
+<div class="quiz">
+<p>AlphaZero essaie des coups dans sa tête en appliquant les vraies règles du jeu. MuZero fait la même recherche, mais avec un modèle qu'il a appris. Tu veux entraîner un agent sur un jeu vidéo dont tu n'as que l'écran, pas le programme. Lequel choisir, et pourquoi ?</p>
+<button type="button">AlphaZero : il connaît les règles</button>
+<button type="button" data-right>MuZero : il apprend les règles</button>
+<button type="button">GRPO : il ignore les règles</button>
+<p class="why">Sans les règles, AlphaZero ne peut pas dérouler un coup dans sa tête. MuZero apprend à prédire l'état suivant et la reward, et cherche dans ce modèle. GRPO n'a pas de recherche et demande un vérificateur qui dit juste ou faux.</p>
+</div>
+<div class="quiz">
+<p>Pendant sa recherche, AlphaZero essaie ensuite le coup au plus grand score = Q + p × √(total des essais) ÷ (1 + N du coup), où Q est le résultat moyen du coup, p son prior et N son nombre d'essais. Il y a eu 9 essais, et le coup Z n'a jamais été essayé : Q = 0, p = 0,2, N = 0. Quel est son score ?</p>
+<button type="button">0,2</button>
+<button type="button">1,8</button>
+<button type="button" data-right>0,6</button>
+<p class="why">√9 = 3. 0 + 0,2 × 3 ÷ (1 + 0) = 0,6. 0,2 oublie la racine ; 1,8 multiplie par 9 au lieu de 3. Un coup jamais essayé garde tout son bonus : c'est ce qui finit par le faire essayer.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0187-rl-pour-les-jeux-alphazero-muzero-grpo.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
