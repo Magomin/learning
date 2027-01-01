@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NLI : une phrase en entraîne-t-elle une autre ? · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>NLI : une phrase en entraîne-t-elle une autre ?</h1>
+<p class="lede">Ce que tu gagnes : étiqueter une paire prémisse / hypothèse (entailment, contradiction, neutral), refaire à la main le classifieur jouet du dépôt et voir où il casse, puis te servir d'un modèle NLI pour classer sans exemples et pour vérifier qu'une réponse est soutenue par sa source.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>NLI : une prémisse t, une hypothèse h, trois étiquettes. <i>Entailment</i> : un lecteur de t conclut que h est vraie. <i>Contradiction</i> : il conclut qu'elle est fausse. <i>Neutral</i> : t ne permet de conclure ni l'un ni l'autre.</li>
+<li>Compter les mots communs et repérer une négation suffit pour des paires faciles, et casse dès que le même sens est dit avec d'autres mots. Un vrai modèle est un encoder (BERT, RoBERTa, DeBERTa) qui lit [CLS] t [SEP] h [SEP] et sort trois probabilités par softmax. On l'entraîne sur de grands corpus de paires annotées (SNLI, MultiNLI) et on le met à l'épreuve sur des paires écrites pour le piéger (ANLI).</li>
+<li><i>Zero-shot classification</i> : chaque étiquette devient une hypothèse (« This example is about finance. »), on garde celle qui a la plus haute probabilité d'entailment. Le gabarit de la phrase pèse lourd : teste-le sur des exemples étiquetés.</li>
+<li>Fidélité d'une réponse (<i>faithfulness</i>) : t = le passage source, h = chaque affirmation de la réponse ; la part des affirmations qui passent le seuil est le score. Ce qui n'est pas entraîné par la source est une hallucination probable. NLI en attrape beaucoup, pas toutes.</li>
+<li>Pièges : des mots de l'hypothèse seule trahissent l'étiquette (« not », « never ») ; un modèle appris sur des phrases perd beaucoup sur un document entier ou sur un domaine spécialisé (droit, médecine).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/21-nli-textual-entailment">AI Engineering from Scratch, « Natural Language Inference — Textual Entailment »</a> (phase 05, leçon 21). Les paires d'exemple, la règle du classifieur jouet (son <code>code/main.py</code>), l'entrée [CLS] t [SEP] h [SEP], le texte et le gabarit du zero-shot et le seuil de 0,5 en viennent. Les recouvrements et le 10 sur 12 sont recalculés ici en réécrivant la règle. Les scores du modèle (3,1 ; 0,9 ; −1,2), les probabilités du zero-shot et tout l'exemple de fidélité sont inventés pour l'exemple.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1909.00161">Yin, Hay et Roth (2019), « Benchmarking Zero-shot Text Classification »</a>, que le dépôt donne en lecture pour l'usage de NLI comme classifieur.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Classifieur jouet : il compte la part des mots pleins de l'hypothèse présents dans la prémisse ; à 0,5 ou plus il dit entailment, sauf si un mot de négation (no, not, never) se trouve d'un seul côté : alors contradiction ; sinon neutral. Prémisse : « John walked his dog in the park ». Hypothèse : « John has no dog » (mots pleins : john, dog). Que répond-il ?</p>
+<button type="button">Entailment</button>
+<button type="button" data-right>Contradiction</button>
+<button type="button">Neutral</button>
+<p class="why">« john » et « dog » sont tous deux dans la prémisse : 2 sur 2 = 1, au-dessus de 0,5. Mais « no » n'est que dans l'hypothèse : contradiction. Sans regarder la négation il aurait dit entailment.</p>
+</div>
+<div class="quiz">
+<p>Zero-shot avec l'hypothèse « This text is about {label} ». Le modèle NLI rend, pour sport : entailment 0,10 et contradiction 0,85 ; pour économie : entailment 0,55 et contradiction 0,05 ; pour santé : entailment 0,40 et contradiction 0,02. Quelle étiquette gardes-tu ?</p>
+<button type="button">Sport</button>
+<button type="button">Santé</button>
+<button type="button" data-right>Économie</button>
+<p class="why">On garde l'étiquette dont l'hypothèse a la plus haute probabilité d'entailment : économie, 0,55. Le 0,85 de sport est un score de contradiction : le texte n'en parle justement pas. La plus faible contradiction (santé) n'est pas le critère.</p>
+</div>
+<div class="quiz">
+<p>Une réponse est découpée en 5 affirmations. Contre le passage retrouvé, leurs probabilités d'entailment sont 0,91 ; 0,48 ; 0,77 ; 0,12 ; 0,55. Seuil : 0,5. Quelle fidélité ?</p>
+<button type="button" data-right>0,6</button>
+<button type="button">0,8</button>
+<button type="button">0,57</button>
+<p class="why">Trois affirmations dépassent 0,5 (0,91, 0,77 et 0,55) : 3 sur 5 = 0,6. Le 0,8 compte à tort le 0,48, qui est sous le seuil ; le 0,57 est la moyenne des cinq probabilités, pas une part d'affirmations soutenues.</p>
+</div>
+<div class="quiz">
+<p>Prémisse : « John walked his dog in the park ». Hypothèse : « John lives in New York ». Quelle étiquette donnerait un lecteur ?</p>
+<button type="button">Entailment</button>
+<button type="button">Contradiction</button>
+<button type="button" data-right>Neutral</button>
+<p class="why">La prémisse ne dit rien de la ville où vit John, ni pour ni contre : neutral. Une contradiction demanderait que la prémisse exclue l'hypothèse.</p>
+</div>
+<div class="quiz">
+<p>Un modèle NLI devine souvent la bonne étiquette en ne lisant que l'hypothèse, sans la prémisse. Qu'est-ce que cela révèle ?</p>
+<button type="button" data-right>Certains mots trahissent l'étiquette</button>
+<button type="button">Les prémisses sont inutiles</button>
+<button type="button">Le modèle raisonne mieux</button>
+<p class="why">Dans les données, « not », « nobody », « never » vont souvent avec contradiction : le modèle apprend ce raccourci au lieu de comparer les deux textes. Ce test (hypothèse seule) sert justement à repérer la fuite.</p>
+</div>
+<div class="quiz">
+<p>Un modèle NLI sort les scores 3 pour entailment, 1 pour neutral, 0 pour contradiction. Softmax : chaque score devient e<sup>score</sup> (e ≈ 2,718), divisé par le total. Probabilité d'entailment ?</p>
+<button type="button">75 %</button>
+<button type="button" data-right>84 %</button>
+<button type="button">95 %</button>
+<p class="why">e³ ≈ 20,09, e¹ ≈ 2,72, e⁰ = 1 ; total 23,80. 20,09 / 23,80 ≈ 84 %. Le 75 % divise les scores bruts (3 sur 4) en oubliant l'exponentielle.</p>
+</div>
+<div class="quiz">
+<p>Jouet : part des mots pleins de l'hypothèse présents dans la prémisse ; sous 0,5, il répond neutral. Prémisse : « The chef served a tasty meal » (chef, served, tasty, meal). Hypothèse : « The chef prepared food » (chef, prepared, food). Quelle part ?</p>
+<button type="button" data-right>1 sur 3</button>
+<button type="button">2 sur 3</button>
+<button type="button">1 sur 4</button>
+<p class="why">Seul « chef » est commun : 1 des 3 mots pleins de l'hypothèse, soit 0,33. Le jouet répond neutral alors qu'un lecteur conclut entailment : « served a meal » et « prepared food » disent la même chose avec d'autres mots. On divise par les mots de l'hypothèse, pas par ceux de la prémisse.</p>
+</div>
+<div class="quiz">
+<p>Un modèle NLI entraîné sur des paires de phrases courtes reçoit un contrat de 40 pages comme prémisse. À quoi t'attendre ?</p>
+<button type="button">Il devient plus sûr</button>
+<button type="button" data-right>Sa précision chute nettement</button>
+<button type="button">Rien ne change vraiment</button>
+<p class="why">Un modèle appris sur des phrases perd beaucoup sur des prémisses longues comme un document : il faut un modèle entraîné pour ça, ou découper le document. Même prudence pour un domaine qu'il n'a pas vu (droit, médecine).</p>
+</div>
+<div class="quiz">
+<p>En zero-shot, tu remplaces « This example is about sports » par le seul mot « sports ». Le texte à classer et le modèle sont les mêmes. Pourquoi le résultat peut-il changer ?</p>
+<button type="button">La prémisse a changé</button>
+<button type="button">Les poids ont changé</button>
+<button type="button" data-right>L'hypothèse lue a changé</button>
+<p class="why">Le modèle juge si le texte entraîne l'hypothèse : une phrase entière et un mot seul ne sont pas la même hypothèse, et sa réponse bouge. Le gabarit se règle et se teste sur une centaine d'exemples étiquetés.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0120-nli-une-phrase-en-entraine-t-elle-une-autre.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

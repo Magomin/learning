@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorties structurées : le constrained decoding · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Sorties structurées : le constrained decoding</h1>
+<p class="lede">Ce que tu gagnes : refaire à la main le masque qui force un LLM à sortir un format valide (−∞ sur les tokens interdits, softmax sur le reste), et dire ce qu'il garantit et ce qu'il ne garantit pas.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Trois façons d'obtenir un format : le demander dans le prompt (rien n'est garanti), relancer quand la sortie est invalide (ce que fait la bibliothèque Instructor : ça marche chez tous les fournisseurs, mais chaque relance coûte du temps et de l'argent), ou le <i>constrained decoding</i>, qui rend la sortie invalide impossible.</li>
+<li>Le mécanisme : à chaque token, le logit de tout token interdit par la grammaire passe à −∞, puis softmax et tirage sur ce qui reste. Les tokens permis gardent leurs rapports entre eux.</li>
+<li>Un automate (<i>FSM</i>) dit quels tokens sont permis à chaque pas. Quand il n'en reste qu'un, il est écrit sans appeler le modèle : d'où la vitesse. Outlines compile un schéma en FSM ; un schéma récursif (un arbre de commentaires) demande une grammaire plus riche (<i>CFG</i>, dans XGrammar ou llguidance).</li>
+<li>Le masque garantit la forme, pas le fond : mets le champ du raisonnement avant celui de la réponse.</li>
+<li>Une grammaire trop stricte fait inventer : si seule une date est permise et que le texte n'en contient pas, le modèle en fabrique une. Prévois <code>null</code> ou une valeur « inconnu ». Et un « JSON mode » sans schéma ne garantit que du JSON, pas tes champs.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/20-structured-outputs-constrained-decoding">AI Engineering from Scratch, « Structured Outputs &amp; Constrained Decoding »</a> (phase 05, leçon 20). Le classifieur qui répond « The sentiment is positive… », le masque à −∞, l'automate, les tokens forcés et le piège de l'ordre des champs en viennent. Le vocabulaire de 4 tokens, ses logits et le découpage de la sortie en 3 tokens sont un exemple inventé ici ; toutes les probabilités sont recalculées.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2307.09702">Willard et Louf (2023), « Efficient Guided Generation for LLMs »</a>, l'article d'Outlines, que le dépôt donne en lecture.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Trois tokens, logits : « Sure » 3, « yes » 1, « no » 1. La grammaire ne permet que « yes » et « no ». Après le masque, quelle part pour « yes » ?</p>
+<button type="button">11 %</button>
+<button type="button" data-right>50 %</button>
+<button type="button">33 %</button>
+<p class="why">« Sure » passe à −∞, donc à 0 %. Restent deux logits égaux : e¹ / (e¹ + e¹) = 50 %. Le 11 % est la part de « yes » sans masque : 2,72 / (20,09 + 2,72 + 2,72).</p>
+</div>
+<div class="quiz">
+<p>Sortie contrainte à une date de forme 2027-01-31 : 4 chiffres, un tiret, 2 chiffres, un tiret, 2 chiffres, un caractère par token. Combien de ces 10 tokens sont forcés, donc écrits sans appeler le modèle ?</p>
+<button type="button" data-right>2 tokens</button>
+<button type="button">8 tokens</button>
+<button type="button">10 tokens</button>
+<p class="why">Seuls les deux tirets n'ont qu'un token permis. Chacun des 8 chiffres laisse 10 choix : là, le modèle doit donner ses logits.</p>
+</div>
+<div class="quiz">
+<p>Ton schéma impose {"answer": …, "reasoning": …} dans cet ordre. Le JSON est toujours valide, mais les réponses sont souvent fausses. Quelle cause ?</p>
+<button type="button">Le masque efface le raisonnement</button>
+<button type="button">Le masque abîme les logits</button>
+<button type="button" data-right>La réponse précède le raisonnement</button>
+<p class="why">Le modèle écrit de gauche à droite : il s'engage sur « answer » avant d'avoir écrit une ligne de raisonnement. Inverse les deux champs. Le masque, lui, ne touche pas aux rapports entre tokens permis.</p>
+</div>
+<div class="quiz">
+<p>Sans masque, un modèle donne 30 % au token A, 10 % au token B et 60 % à des tokens que la grammaire interdit. Avec le masque, quelle part pour A ?</p>
+<button type="button">30 %</button>
+<button type="button">50 %</button>
+<button type="button" data-right>75 %</button>
+<p class="why">Les 60 % interdits tombent à 0. A et B se partagent 100 % en gardant leur rapport de 3 pour 1 : 30 / (30 + 10) = 75 %, et 25 % pour B.</p>
+</div>
+<div class="quiz">
+<p>La grammaire n'autorise que des chiffres pour un champ « date ». Le document n'a aucune date, et le token préféré du modèle est « unknown ». Que sort-il ?</p>
+<button type="button" data-right>Une date inventée</button>
+<button type="button">Le mot unknown</button>
+<button type="button">Une erreur claire</button>
+<p class="why">« unknown » est masqué à −∞ : il ne peut pas sortir. Le tirage se fait parmi les chiffres, et le modèle fabrique une date d'apparence correcte. Permets <code>null</code> dans le schéma.</p>
+</div>
+<div class="quiz">
+<p>Numéro de forme 415-555-0199 : 3 chiffres, tiret, 3 chiffres, tiret, 4 chiffres. Le vocabulaire a 11 tokens : les 10 chiffres et le tiret. Trois chiffres sont écrits. Combien de logits passent à −∞ ?</p>
+<button type="button">1 sur 11</button>
+<button type="button" data-right>10 sur 11</button>
+<button type="button">11 sur 11</button>
+<p class="why">Après trois chiffres, seul le tiret est permis : les 10 chiffres sont masqués. Un sur 11, c'est le masque des positions où l'on attend un chiffre (seul le tiret y est interdit).</p>
+</div>
+<div class="quiz">
+<p>Pas de masque : ta bibliothèque relance le modèle quand le JSON est invalide, 3 essais au plus. Chaque essai échoue 1 fois sur 5, sans lien avec les autres. Chance que les 3 échouent ?</p>
+<button type="button" data-right>0,8 %</button>
+<button type="button">0 %</button>
+<button type="button">6,7 %</button>
+<p class="why">0,2 × 0,2 × 0,2 = 0,008, soit 0,8 % : rare, mais pas zéro, et chaque relance se paie. Seul le masque donne 0 %, parce qu'un token interdit ne peut pas être tiré.</p>
+</div>
+<div class="quiz">
+<p>Une génération contrainte par un schéma JSON va souvent plus vite qu'une génération libre. Pourquoi ?</p>
+<button type="button">Elle raccourcit le prompt envoyé</button>
+<button type="button" data-right>Elle saute les tokens forcés</button>
+<button type="button">Elle réduit le vocabulaire appris</button>
+<p class="why">Les accolades, les guillemets et les noms de champs n'ont qu'un token permis : le moteur les écrit sans appeler le modèle. Le prompt et le vocabulaire du modèle ne changent pas.</p>
+</div>
+<div class="quiz">
+<p>Un fournisseur te garantit « du JSON valide », sans que tu donnes de schéma. Tu attends {"sentiment": …}. Que peut-il encore arriver ?</p>
+<button type="button">Du texte autour du JSON</button>
+<button type="button">Une accolade qui reste ouverte</button>
+<button type="button" data-right>Du JSON aux mauvais champs</button>
+<p class="why">La syntaxe est garantie, pas tes champs : {"label": "good"} est un JSON valide et inutilisable pour toi. Donne toujours le schéma complet.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0119-sorties-structurees-et-constrained-decoding.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
