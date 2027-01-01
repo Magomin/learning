@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diffusion Transformers et rectified flow · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Diffusion Transformers et rectified flow</h1>
+<p class="lede">Ce que tu gagnes : refaire à la main le mélange, la cible et un pas de génération du rectified flow, et expliquer pourquoi FLUX ou SD3 sortent une image en 20 à 30 pas au lieu de 1 000.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Rectified flow : <b>x<sub>t</sub> = (1 − t) × image + t × bruit</b>, une ligne droite de t = 0 (image) à t = 1 (bruit). Le réseau apprend la <b>vitesse v = bruit − image</b>, avec une loss MSE.</li>
+<li>Générer : partir du bruit et répéter <b>x ← x − dt × v</b> (méthode d'Euler) jusqu'à t = 0.</li>
+<li>Avec beaucoup d'images, un seul grand pas vise leur moyenne : un flou. Le chemin appris est presque droit, d'où 20 à 30 pas d'Euler selon le dépôt, contre 1 000 en DDPM. Les versions distillées (schnell, turbo, LCM) sont réentraînées pour 1 à 4 pas.</li>
+<li>Le réseau est un <b>DiT</b> : un transformer sur des patches à la place du U-Net. Le temps t y entre par l'AdaLN : normalisé × (1 + scale) + shift, et un gate ; tous à 0 au départ.</li>
+<li>Le reste en une ligne : SD3 (MMDiT) garde des poids séparés pour les tokens de texte et d'image qui partagent une même attention ; FLUX commence ainsi puis met tout dans un seul flux ; le <i>classifier-free guidance</i> (mélanger la réponse avec et sans texte) s'utilise toujours, avec une force de 3,5 à 5.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/23-diffusion-transformers-rectified-flow">AI Engineering from Scratch, « Diffusion Transformers &amp; Rectified Flow »</a> (phase 04, leçon 23). Les formules du mélange, de la vitesse, du pas d'Euler et de l'AdaLN, le DiT et les nombres de pas en viennent. Les images de deux pixels, le bruit, les réponses du réseau et la grille 4 × 4 sont un exemple inventé ici ; le cas à deux images (la moyenne, le chemin courbé) est calculé ici pour un réseau idéal et ne figure pas dans le dépôt.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2403.03206">Esser et al., « Scaling Rectified Flow Transformers » (l'article de SD3)</a>, cité par le dépôt pour le MMDiT et le rectified flow à grande échelle.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Rectified flow : x<sub>t</sub> = (1 − t) × image + t × bruit. Image = (4 ; 2), bruit = (0 ; −2). Que vaut x<sub>t</sub> à t = 0,5 ?</p>
+<button type="button">(4 ; 0)</button>
+<button type="button">(−4 ; −4)</button>
+<button type="button" data-right>(2 ; 0)</button>
+<p class="why">0,5 × (4 ; 2) + 0,5 × (0 ; −2) = (2 ; 1) + (0 ; −1) = (2 ; 0). (4 ; 0) additionne sans les poids ; (−4 ; −4) est la vitesse bruit − image, pas une position.</p>
+</div>
+<div class="quiz">
+<p>En rectified flow, la cible du réseau est la vitesse v = bruit − image. Image = (4 ; 2), bruit = (0 ; −2). Le réseau répond (−3 ; −4). Que vaut la loss MSE, la moyenne des écarts au carré ?</p>
+<button type="button" data-right>0,5</button>
+<button type="button">1</button>
+<button type="button">0</button>
+<p class="why">La cible vaut (0 − 4 ; −2 − 2) = (−4 ; −4). Écarts : 1 et 0. MSE = (1² + 0²) / 2 = 0,5. On trouve 1 en oubliant de diviser par le nombre de pixels.</p>
+</div>
+<div class="quiz">
+<p>Tu génères par la méthode d'Euler, x ← x − dt × v. Tu es en x = (−2 ; 1), le réseau répond v = (−6 ; 2) et dt = 0,25. Où es-tu après ce pas ?</p>
+<button type="button">(−3,5 ; 1,5)</button>
+<button type="button" data-right>(−0,5 ; 0,5)</button>
+<button type="button">(4 ; −1)</button>
+<p class="why">(−2 ; 1) − 0,25 × (−6 ; 2) = (−2 + 1,5 ; 1 − 0,5) = (−0,5 ; 0,5). (−3,5 ; 1,5) ajoute au lieu de retrancher : on repartirait vers le bruit. (4 ; −1) fait un pas de dt = 1.</p>
+</div>
+<div class="quiz">
+<p>Un modèle de rectified flow a appris deux images de deux pixels, (2 ; 0) et (0 ; 4). Au bruit pur, sa meilleure réponse est la vitesse bruit − moyenne des images. Tu génères en un seul pas de dt = 1 avec x ← x − dt × v. Où atterris-tu ?</p>
+<button type="button">(2 ; 0)</button>
+<button type="button" data-right>(1 ; 2)</button>
+<button type="button">(0 ; 4)</button>
+<p class="why">x − (x − moyenne) = moyenne = ((2 + 0) / 2 ; (0 + 4) / 2) = (1 ; 2), quel que soit le bruit de départ. Ce n'est aucune des deux images : un seul grand pas donne un flou, il en faut plusieurs pour que le chemin choisisse.</p>
+</div>
+<div class="quiz">
+<p>AdaLN : token réglé = token normalisé × (1 + scale) + shift. Le token normalisé vaut (−1 ; 1), scale = 1 et shift = −0,5. Que vaut le token réglé ?</p>
+<button type="button">(−1,5 ; 0,5)</button>
+<button type="button">(−0,5 ; −0,5)</button>
+<button type="button" data-right>(−2,5 ; 1,5)</button>
+<p class="why">(1 + scale) = 2 : −1 × 2 − 0,5 = −2,5 et 1 × 2 − 0,5 = 1,5. (−1,5 ; 0,5) oublie le « 1 + » et multiplie par scale seul.</p>
+</div>
+<div class="quiz">
+<p>Un DiT découpe une image de 32 × 32 pixels en patches de 4 × 4 pixels. Combien de tokens son transformer reçoit-il ?</p>
+<button type="button" data-right>64</button>
+<button type="button">8</button>
+<button type="button">256</button>
+<p class="why">32 / 4 = 8 patches par côté, donc 8 × 8 = 64 tokens. 8 ne compte qu'une rangée ; 256 divise 1 024 pixels par 4 au lieu de 16.</p>
+</div>
+<div class="quiz">
+<p>Sur un modèle de rectified flow non distillé, tu passes de 28 pas d'Euler à 2. Les images sortent floues, comme un mélange de plusieurs. Pourquoi ?</p>
+<button type="button" data-right>Chaque grand pas vise une moyenne</button>
+<button type="button">Le réseau a oublié ses images</button>
+<button type="button">Le bruit initial est trop faible</button>
+<p class="why">Loin de l'image, le réseau répond la vitesse moyenne de toutes les images possibles. Un grand pas suit cette moyenne jusqu'au bout ; de petits pas laissent la réponse se préciser en route. Les modèles distillés (schnell, turbo) sont réentraînés exprès pour 1 à 4 pas.</p>
+</div>
+<div class="quiz">
+<p>Au début de l'entraînement d'un DiT, les réglages scale, shift et gate de l'AdaLN valent 0, et gate multiplie ce que le bloc ajoute à ses tokens. Que fait alors chaque bloc ?</p>
+<button type="button">Il remet chaque token à zéro</button>
+<button type="button" data-right>Il ne change rien aux tokens</button>
+<button type="button">Il double la valeur des tokens</button>
+<p class="why">Sortie = tokens + gate × (ce que le bloc calcule) = tokens + 0. Le réseau démarre comme s'il n'avait aucun bloc, et l'entraînement les fait entrer peu à peu : c'est ce qui stabilise les DiT profonds.</p>
+</div>
+<div class="quiz">
+<p>En rectified flow, pour une image et un bruit donnés, la vitesse cible est la même à t = 0,2 et à t = 0,8. Pourquoi ?</p>
+<button type="button">Le bruit diminue avec t</button>
+<button type="button">Le réseau ignore le temps</button>
+<button type="button" data-right>Le chemin est une droite</button>
+<p class="why">x<sub>t</sub> = (1 − t) × image + t × bruit avance d'un même vecteur, bruit − image, par unité de temps : sur une droite la direction ne change pas. Le réseau, lui, reçoit bien t.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0094-diffusion-transformers-rectified-flow.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
