@@ -25,7 +25,8 @@
   // How tall each kind stands, in grid units: its badge sits above that.
   const HEIGHT = { box: 0.7, cell: 0.6, cylinder: 0.8, slab: 0.15, crowd: 0.6,
     server: 1.6, database: 1.3, controller: 0.7, panel: 1.9, screen: 1.3, switch: 0.3, person: 0.9, room: 1.1, neuron: 0.95,
-    valve: 1.4, valve3: 1.4, pump: 0.95, fan: 1.3, sensor: 0.95, boiler: 1.95, radiator: 1.1, coil: 1.2, damper: 1.2, motor: 1.0, drive: 1.3 }
+    valve: 1.4, valve3: 1.4, pump: 0.95, fan: 1.3, sensor: 0.95, boiler: 1.95, radiator: 1.1, coil: 1.2, damper: 1.2, motor: 1.0, drive: 1.3,
+    building: 1.8, relay: 0.85, filter: 1.2, exchanger: 1.1, meter: 0.9, thermostat: 0.75, laptop: 0.8, tank: 1.7, cloud: 0.9, phone: 0.85 }
   const PEOPLE = [[-0.5, -0.5], [0.1, -0.5], [-0.5, 0.1], [0.5, -0.1], [0, 0.1], [-0.2, 0.55], [0.5, 0.5]]
 
   const prism = (g, w, d, h) => {
@@ -158,12 +159,43 @@
       p.box([0, 0, 0], 0.8, 0.5, 1.3); p.face('top dark', [[-0.25, 0.25, 0.85], [0.25, 0.25, 0.85], [0.25, 0.25, 1.15], [-0.25, 0.25, 1.15]])
       ;[-0.15, 0, 0.15].forEach((x) => p.disc([x, 0.25, 0.6], 'y', 0.05, 'top dark')); [0.2, 0.3].forEach((z) => p.line([[-0.28, 0.25, z], [0.28, 0.25, z]]))
     },
+    building: (p) => {
+      p.box([0, 0, 0], 1.4, 1.4, 1.8)
+      for (const z of [0.3, 0.8, 1.3]) for (const t of [-0.45, 0, 0.45]) {
+        p.face('top lite', [[t - 0.13, 0.7, z], [t + 0.13, 0.7, z], [t + 0.13, 0.7, z + 0.28], [t - 0.13, 0.7, z + 0.28]])
+        p.face('top lite', [[0.7, t - 0.13, z], [0.7, t + 0.13, z], [0.7, t + 0.13, z + 0.28], [0.7, t - 0.13, z + 0.28]])
+      }
+    },
+    relay: (p) => {
+      p.box([0, 0, 0], 0.6, 0.8, 0.6); p.box([0, 0, 0.6], 0.4, 0.5, 0.22, 'dark')
+      ;[-0.18, 0, 0.18].forEach((x) => p.disc([x, 0.4, 0.42], 'y', 0.055, 'top metal'))
+    },
+    filter: (p) => {
+      p.box([0, 0, 0], 0.35, 1.3, 1.2); p.face('top lite', [[0.175, -0.55, 0.1], [0.175, 0.55, 0.1], [0.175, 0.55, 1.1], [0.175, -0.55, 1.1]])
+      p.line(Array.from({ length: 12 }, (_, i) => [0.175, -0.55 + i * 0.1, i % 2 ? 1.1 : 0.1]))
+    },
+    exchanger: (p) => {
+      p.box([0, 0, 0], 1.1, 1.1, 1.1)
+      p.line([[-0.55, 0.55, 0], [0.55, 0.55, 1.1]]); p.line([[-0.55, 0.55, 1.1], [0.55, 0.55, 0]]); p.line([[0.55, -0.55, 0], [0.55, 0.55, 1.1]]); p.line([[0.55, -0.55, 1.1], [0.55, 0.55, 0]])
+    },
+    meter: (p) => {
+      p.box([0, 0, 0], 0.7, 0.4, 0.9); p.face('top lite', [[-0.22, 0.2, 0.5], [0.22, 0.2, 0.5], [0.22, 0.2, 0.75], [-0.22, 0.2, 0.75]]); p.disc([0, 0.2, 0.25], 'y', 0.12, 'top metal')
+    },
+    thermostat: (p) => {
+      p.box([0, 0, 0.15], 0.7, 0.14, 0.6); p.face('top lite', [[-0.22, 0.07, 0.45], [0.22, 0.07, 0.45], [0.22, 0.07, 0.65], [-0.22, 0.07, 0.65]]); p.disc([0, 0.07, 0.3], 'y', 0.08, 'top dark')
+    },
+    laptop: (p) => {
+      p.box([0, -0.42, 0.06], 1.1, 0.06, 0.7, 'dark'); p.face('top', [[-0.47, -0.39, 0.14], [0.47, -0.39, 0.14], [0.47, -0.39, 0.7], [-0.47, -0.39, 0.7]]); p.box([0, 0, 0], 1.1, 0.8, 0.06, 'metal')
+    },
+    tank: (p) => { p.rod([0, 0, 0], 'z', 1.45, 0.5); p.rod([0, 0, 1.45], 'z', 0.2, 0.1, 'metal') },
+    phone: (p) => { p.box([0, 0, 0], 0.45, 0.1, 0.85, 'dark'); p.face('top', [[-0.17, 0.05, 0.1], [0.17, 0.05, 0.1], [0.17, 0.05, 0.75], [-0.17, 0.05, 0.75]]) },
   }
   Object.entries(MODELS).forEach(([kind, draw]) => { SHAPES[kind] = (g, s) => draw(parts(g, s)) })
   SHAPES.person = (g, s) => {
     const body = svg('g', { class: 'person' }, g)
     svg('rect', { x: -7 * s, y: -26 * s, width: 14 * s, height: 26 * s, rx: 7 * s }, body); svg('circle', { cx: 0, cy: -33 * s, r: 7.5 * s }, body)
   }
+  SHAPES.cloud = (g, s) => [[-17, -14, 13], [0, -22, 17], [17, -14, 13], [0, -10, 14]].forEach(([cx, cy, r]) => svg('circle', { class: 'puff', cx: cx * s, cy: cy * s, r: r * s }, g))
   SHAPES.neuron = (g, s) => { svg('ellipse', { class: 'shade', cx: 0, cy: 0, rx: 18 * s, ry: 7 * s }, g); svg('circle', { class: 'top', cx: 0, cy: -21 * s, r: 21 * s }, g) }
 
   const pill = (parent, y, cls) => {

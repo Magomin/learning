@@ -43,6 +43,7 @@
 .scene .side.r { fill: color-mix(in srgb, var(--fill) 76%, #000); }
 .scene .node polyline { stroke: var(--s-ink); stroke-width: 1.25; stroke-linejoin: round; stroke-linecap: round; fill: none; }
 .scene .node .metal { --fill: #dcdcdc; } .scene .node .dark { --fill: #5c5c5c; } .scene .node .lite { --fill: #ffffff; }
+.scene .node .puff { fill: var(--fill); stroke: none; }
 .scene .node .led { fill: #3fae5a; } .scene .node .flame { fill: #f59e42; } .scene .node .shade { fill: #00000014; stroke: none; }
 .scene .face { font-size: 15px; font-weight: 500; fill: var(--s-ink); }
 .scene .node.is-on { --fill: #cfe0f7 !important; }
