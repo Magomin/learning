@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instruction tuning : la loss masquée · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Instruction tuning : la loss masquée</h1>
+<p class="lede">Ce que tu gagnes : écrire une paire (instruction, réponse) dans un template, poser le masque qui ne compte que la réponse, calculer la loss du SFT à la main, et dire quels réglages évitent que le modèle oublie ce qu'il savait.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un modèle de base continue le texte, il ne répond pas. Le <i>SFT</i> (<i>supervised fine-tuning</i>) reprend la même boucle d'entraînement sur des paires (instruction, réponse) : il n'ajoute pas de faits, il apprend un comportement.</li>
+<li>Le <i>chat template</i> entoure chaque rôle de tokens spéciaux. Le <b>loss mask</b> vaut 0 sur tout ce qui précède la réponse et 1 sur la réponse, fin de séquence comprise.</li>
+<li><b>Loss du SFT = somme des (−ln p × masque) ÷ nombre de 1 du masque.</b> Diviser par la longueur entière dilue le signal dès que l'instruction s'allonge.</li>
+<li>On retouche, on ne refait pas : learning rate autour de 0,00002 (15 fois moins qu'en pre-training), 1 à 3 epochs, quelques dizaines de milliers d'exemples soignés plutôt qu'un million de bruités.</li>
+<li>Le dépôt ajoute : trois formats de données qui disent la même chose (Alpaca, ShareGPT pour plusieurs tours, ChatML) ; contre l'oubli, mêler 2 à 5 % de texte brut aux paires ; et suivre la loss sur texte brut, une hausse de 10 à 15 % étant l'alarme.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/06-instruction-tuning-sft">AI Engineering from Scratch, « Instruction Tuning (SFT) »</a> (phase 10, leçon 06). Le template à marqueurs, le masque, la division par le nombre de tokens de réponse, les réglages de Llama 2 (0,0003 contre 0,00002, 2 epochs, environ 27 000 exemples) et le seuil de 10 à 15 % en viennent ; la paire « Capitale France ? », ses sept probabilités, les loss sur texte brut 2,40, 2,52 et 2,88 et leurs courbes sont un exemple inventé et calculé ici. Elle s'appuie sur <a href="0151-gpt-masque-causal-et-token-suivant.html">« GPT : ne regarder que le passé »</a>, où la loss d'une phrase est calculée, et sur <a href="0076-transfer-learning-et-fine-tuning.html">« Transfer learning et fine-tuning »</a>.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2307.09288">Touvron et al. (2023), « Llama 2: Open Foundation and Fine-Tuned Chat Models »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un exemple de SFT a 6 cibles. Leurs −ln p : 2,0, 1,5 et 2,0 sur l'instruction (masque 0), puis 0,4, 0,8 et 0,3 sur la réponse (masque 1). Que vaut la loss du SFT ?</p>
+<button type="button">0,25</button>
+<button type="button" data-right>0,5</button>
+<button type="button">1,17</button>
+<p class="why">Seule la réponse compte : (0,4 + 0,8 + 0,3) ÷ 3 = 0,5. Le 0,25 divise cette somme par les 6 cibles ; le 1,17 est la moyenne des six, sans masque.</p>
+</div>
+<div class="quiz">
+<p>En SFT, le modèle lit l'instruction mais la loss ne la compte pas (masque 0). Pourquoi ce masque ?</p>
+<button type="button" data-right>Pour ne pas apprendre à écrire des questions</button>
+<button type="button">Pour que le modèle ne lise pas l'instruction</button>
+<button type="button">Pour que l'entraînement aille plus vite en calcul</button>
+<p class="why">Compter l'instruction, c'est entraîner le modèle à la produire, comme si c'était lui qui posait la question. Il la lit toujours en entier : sans elle il ne pourrait pas répondre. Et la passe coûte le même calcul, masque ou pas.</p>
+</div>
+<div class="quiz">
+<p>Après un SFT, ton modèle répond bien aux instructions, mais il n'écrit plus de code correct et sa loss sur du texte brut est passée de 2,0 à 2,6. Quelle cause est la plus probable ?</p>
+<button type="button">Le loss mask était à l'envers</button>
+<button type="button">Le template n'avait pas de [EOS]</button>
+<button type="button" data-right>Le learning rate était trop grand</button>
+<p class="why">2,6 ÷ 2,0 = +30 %, bien au-delà des 10 à 15 % d'alarme : c'est le <i>catastrophic forgetting</i>, des pas trop grands (ou trop d'epochs) ont écrasé le savoir du pre-training. Un masque à l'envers donnerait un modèle qui ne répond pas ; sans [EOS] il répondrait sans savoir s'arrêter.</p>
+</div>
+<div class="quiz">
+<p>La règle : masque 1 sur les tokens de la réponse, [EOS] compris, et 0 sur tout ce qui précède, [RESP] compris. Séquence : [INST] a b c d [/INST] [RESP] x y z [EOS]. Combien de cibles ont un masque à 1 ?</p>
+<button type="button">5</button>
+<button type="button">10</button>
+<button type="button" data-right>4</button>
+<p class="why">x, y, z et [EOS] : 4. Le 5 compte aussi [RESP], qui n'est qu'un marqueur ; le 10 est le nombre total de cibles (11 tokens, donc 10 prédictions), ce que compterait le pre-training.</p>
+</div>
+<div class="quiz">
+<p>Un exemple a 30 cibles, dont 4 tokens de réponse. La somme des −ln p sur ces 4 tokens vaut 3,0. Quelle loss le SFT doit-il afficher ?</p>
+<button type="button" data-right>0,75</button>
+<button type="button">0,1</button>
+<button type="button">3,0</button>
+<p class="why">3,0 ÷ 4 = 0,75 : on divise par le nombre de tokens de réponse. Le 0,1 divise par les 30 cibles, et il changerait avec la longueur de l'instruction pour une réponse identique ; le 3,0 est la somme, pas la moyenne.</p>
+</div>
+<div class="quiz">
+<p>Tu fais un SFT sur 20 000 exemples de 256 tokens en moyenne, pendant 3 epochs, sur une carte qui traite 4 000 tokens par seconde. Combien de temps ?</p>
+<button type="button">21 minutes</button>
+<button type="button" data-right>64 minutes</button>
+<button type="button">192 minutes</button>
+<p class="why">20 000 × 256 = 5,12 millions de tokens, × 3 epochs = 15,36 millions, ÷ 4 000 = 3 840 s, soit 64 minutes. Les 21 minutes oublient les 3 epochs ; les 192 les comptent deux fois.</p>
+</div>
+<div class="quiz">
+<p>Le repère : une hausse de 10 à 15 % de la loss sur texte brut signale un SFT trop agressif. Avant le SFT elle vaut 3,00, après 3,60. Ton verdict ?</p>
+<button type="button" data-right>+20 % : SFT trop agressif</button>
+<button type="button">+6 % : rien à signaler</button>
+<button type="button">+60 % : tout est perdu</button>
+<p class="why">(3,60 − 3,00) ÷ 3,00 = 0,20, soit +20 % : au-dessus de l'alarme, il faut baisser le learning rate ou le nombre d'epochs. L'écart de 0,60 est en points de loss, pas en pourcentage.</p>
+</div>
+<div class="quiz">
+<p>Tu lances un SFT en oubliant le masque : la loss compte toutes les cibles, instruction comprise. Qu'apprend le modèle en plus de répondre ?</p>
+<button type="button">À oublier tous ses faits</button>
+<button type="button" data-right>À écrire lui-même des instructions</button>
+<button type="button">À ne plus jamais s'arrêter</button>
+<p class="why">Chaque token de l'instruction devient une cible : le modèle est corrigé pour deviner la question, donc pour la produire. Une part du gradient part là au lieu d'aller à la réponse. L'oubli vient du learning rate et des epochs, l'arrêt vient du token de fin.</p>
+</div>
+<div class="quiz">
+<p>Le pre-training demande des milliards de tokens ; le SFT de Llama 2 Chat, environ 27 000 exemples. Pourquoi si peu suffisent-ils ?</p>
+<button type="button">Les exemples de SFT sont plus longs</button>
+<button type="button">Le learning rate du SFT est énorme</button>
+<button type="button" data-right>Le savoir est déjà dans les poids</button>
+<p class="why">Le modèle connaît déjà la langue et les faits. Le SFT n'enseigne qu'un comportement : après le marqueur de réponse, répondre. Son learning rate est au contraire 15 fois plus petit que celui du pre-training.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0193-instruction-tuning-la-loss-masquee.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

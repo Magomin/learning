@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sim-to-real : franchir le reality gap · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Reinforcement Learning</p>
+<h1>Sim-to-real : franchir le reality gap</h1>
+<p class="lede">Ce que tu gagnes : calculer ce qu'une politique apprise en simulation vaut vraiment sur le robot, et choisir entre randomiser le simulateur, mesurer le réel ou les deux, en sachant ce que chaque remède coûte.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le <i>reality gap</i> : l'écart entre ce que le simulateur promet et ce que le robot obtient. Une politique qui échoue sur le robot a appris par cœur son simulateur.</li>
+<li><i>Domain randomization</i> : retirer au hasard, à chaque épisode, les réglages du simulateur qui peuvent différer du réel. Aucune donnée réelle, mais une bande trop large donne une politique trop prudente, et une bande trop étroite laisse le robot dehors.</li>
+<li><i>System identification</i> : mesurer le robot, régler le simulateur dessus. Précis, mais aveugle à tout ce qu'on n'a pas mesuré.</li>
+<li>La recette : mesurer ce qu'on peut, randomiser le reste, ajuster avec un peu de données réelles (<i>domain adaptation</i>), et garder un garde-fou non appris devant les moteurs.</li>
+<li>Le dépôt nomme aussi le <i>teacher-student</i> (un teacher qui lit en simulation ce qu'aucun capteur ne donne, un student qui le devine depuis l'historique de ses capteurs) et la simulation massivement parallèle, des milliers de robots sur un seul GPU.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/09-reinforcement-learning/11-sim-to-real-transfer">AI Engineering from Scratch, « Sim-to-Real Transfer »</a> (phase 09, leçon 11). Le reality gap, les trois remèdes, leurs pièges et la glisse comme réglage du simulateur en viennent ; le terrain, ses rewards (−1 par déplacement, −20 la chute) et toutes les valeurs de glisse sont un exemple inventé ici.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://arxiv.org/abs/1703.06907">Tobin et al. (2017). Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une route rapporte −3 au total si le robot passe, et −25 s'il dérape. Sur le vrai sol, il dérape une fois sur deux. Quel est son return moyen ?</p>
+<button type="button">−3</button>
+<button type="button">−28</button>
+<button type="button" data-right>−14</button>
+<p class="why">0,5 × (−3) + 0,5 × (−25) = −14. −3 est ce que promet un simulateur où rien ne glisse ; −28 additionne les deux cas au lieu d'en faire la moyenne.</p>
+</div>
+<div class="quiz">
+<p>Une politique entraînée en simulation y obtient −2 par épisode. Copiée sans changement sur le robot, elle obtient −9. Quelle est la cause la plus probable ?</p>
+<button type="button" data-right>Le simulateur diffère du réel</button>
+<button type="button">Le robot apprend trop lentement</button>
+<button type="button">La reward a été inversée</button>
+<p class="why">C'est le reality gap : frottements, retards des moteurs, bruit des capteurs que le simulateur n'a pas. Le robot n'apprend rien ici : il exécute la politique apprise ailleurs.</p>
+</div>
+<div class="quiz">
+<p>Route courte : return moyen −2 − 18 × glisse. Détour : −6 toujours. On entraîne en tirant la glisse entre 0 et 0,3 (moyenne 0,15), et la politique garde la route la meilleure en moyenne. Laquelle, et que touche-t-elle sur un sol réel de glisse 0,5 ?</p>
+<button type="button">Détour, puis −6</button>
+<button type="button" data-right>Courte, puis −11</button>
+<button type="button">Courte, puis −4,7</button>
+<p class="why">En moyenne : −2 − 18 × 0,15 = −4,7, mieux que −6, donc la courte. Sur le réel : −2 − 18 × 0,5 = −11. Le robot est hors de la bande tirée à l'entraînement : la randomisation ne le couvre pas.</p>
+</div>
+<div class="quiz">
+<p>Pour régler ton simulateur, tu fais 40 traversées avec le vrai robot : il dérape 6 fois. Une route y vaut en moyenne −1 − 20 × glisse. Quel return le simulateur réglé sur cette mesure annonce-t-il ?</p>
+<button type="button" data-right>−4</button>
+<button type="button">−13</button>
+<button type="button">−121</button>
+<p class="why">Glisse mesurée : 6 / 40 = 0,15. Return : −1 − 20 × 0,15 = −4. −13 prend 0,6 pour la glisse ; −121 oublie de diviser par les 40 traversées.</p>
+</div>
+<div class="quiz">
+<p>Route courte : return moyen −1 − 10 × glisse. Détour : −5 quelle que soit la glisse. À partir de quelle glisse le détour devient-il le meilleur choix ?</p>
+<button type="button">0,5</button>
+<button type="button">0,6</button>
+<button type="button" data-right>0,4</button>
+<p class="why">−1 − 10 × glisse = −5 donne glisse = 4 / 10 = 0,4. Au-dessus, la route courte descend sous −5. 0,5 oublie le −1 de départ.</p>
+</div>
+<div class="quiz">
+<p>Une politique entraînée avec une glisse tirée entre 0 et 0,9 ne prend jamais la route rapide, même sur un sol sec où elle serait sans risque. Ton diagnostic ?</p>
+<button type="button">Randomisation beaucoup trop étroite</button>
+<button type="button" data-right>Randomisation beaucoup trop large</button>
+<button type="button">Simulateur beaucoup trop lent</button>
+<p class="why">Elle s'est préparée à des mondes qui n'existent pas et joue la prudence partout. Le dépôt signale comme suspecte une bande plus large que trois fois la variabilité mesurée sur le réel.</p>
+</div>
+<div class="quiz">
+<p>Tu as randomisé les couleurs de la caméra sur une plage énorme, et le robot échoue encore : ses moteurs répondent avec un retard que le simulateur n'a pas. Pourquoi la randomisation n'a-t-elle rien changé ?</p>
+<button type="button">La plage était trop étroite</button>
+<button type="button">La caméra était trop précise</button>
+<button type="button" data-right>Le mauvais réglage est randomisé</button>
+<p class="why">Randomiser ne couvre que les réglages qu'on fait varier. Si l'écart réel vient du retard des moteurs, c'est lui qu'il faut mesurer ou randomiser : d'où l'intérêt d'examiner le robot d'abord.</p>
+</div>
+<div class="quiz">
+<p>En teacher-student, le teacher lit dans le simulateur le frottement exact du sol, qu'aucun capteur du vrai robot ne donne. Sur quoi le student déployé s'appuie-t-il à la place ?</p>
+<button type="button" data-right>L'historique de ses capteurs</button>
+<button type="button">Le frottement exact mesuré</button>
+<button type="button">Les sorties du teacher</button>
+<p class="why">Le student apprend à imiter le teacher en ne voyant que ce que le robot voit vraiment : il devine le frottement d'après ce que ses capteurs ont montré aux instants précédents. Le teacher reste dans le simulateur.</p>
+</div>
+<div class="quiz">
+<p>Le simulateur promet −2 pour une route. Sur le robot, elle donne −2 quand il passe et −20 quand il dérape, ce qui arrive une fois sur quatre. Combien vaut le reality gap, l'écart entre le promis et l'obtenu ?</p>
+<button type="button">6,5</button>
+<button type="button" data-right>4,5</button>
+<button type="button">18</button>
+<p class="why">Obtenu : 0,75 × (−2) + 0,25 × (−20) = −6,5. Écart : −2 − (−6,5) = 4,5. 6,5 est le return obtenu sans son signe, pas l'écart ; 18 est l'écart d'une seule chute.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0186-sim-to-real-franchir-le-reality-gap.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
