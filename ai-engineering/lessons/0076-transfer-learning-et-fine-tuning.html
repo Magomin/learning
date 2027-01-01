@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transfer learning et fine-tuning · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Transfer learning et fine-tuning</h1>
+<p class="lede">Ce que tu gagnes : réutiliser un réseau déjà entraîné au lieu de repartir de zéro, choisir quoi geler selon tes images, et calculer le learning rate de chaque étage pour ne pas casser ce que le réseau sait déjà.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>Feature extraction</b> : backbone gelé, tête neuve, seule la tête s'entraîne (features × classes + classes poids). <b>Fine-tuning</b> : on dégèle, avec des learning rates bien plus petits.</li>
+<li>Un learning rate par étage : celui de la tête, multiplié par le même facteur à chaque cran vers l'entrée (0,3 dans le dépôt). Les premiers filtres bougent à peine.</li>
+<li>Peu d'images et domaine proche : la tête seule. Plus d'images, ou un domaine lointain : on dégèle plus d'étages.</li>
+<li>Imprime deux chiffres : tête seule (le plancher) et fine-tuné. Fine-tuné sous le plancher = learning rate trop fort ou BatchNorm déréglé.</li>
+<li>Le dépôt ajoute : figer les statistiques de BatchNorm sur un petit jeu d'images, le <i>layer-wise LR decay</i> des transformers (le même principe, couche par couche, avec 0,75), et les bibliothèques <code>torchvision</code> et <code>timm</code> qui fournissent les backbones.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/05-transfer-learning">AI Engineering from Scratch, « Transfer Learning &amp; Fine-Tuning »</a> (phase 04, leçon 05). Les étages du ResNet-18, le facteur 0,3 et le learning rate de base 0,001, le dégel progressif, le tableau des recettes et les chiffres 2 000 heures de GPU, 86 % et 93 % en viennent ; la tâche à 3 classes, le filtre, les 4 features, le gradient de 5 et les 74 % sont un exemple inventé ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1411.1792">Yosinski et al., 2014, « How transferable are features in deep neural networks? »</a>, que le dépôt donne comme l'article qui a mesuré, étage par étage, à quel point les features se transfèrent.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un backbone gelé sort 64 features et ta tâche a 5 classes. La nouvelle tête a un poids par feature et par classe, plus un biais par classe. Combien de poids s'entraînent ?</p>
+<button type="button">320</button>
+<button type="button" data-right>325</button>
+<button type="button">69</button>
+<p class="why">64 × 5 = 320 poids, plus 5 biais : 325. 320 oublie les biais ; 69 additionne au lieu de multiplier. Tout le backbone, lui, reste gelé.</p>
+</div>
+<div class="quiz">
+<p>Fine-tuning avec un learning rate par étage : 0,01 pour la tête, et chaque étage prend 0,5 × le learning rate de l'étage juste au-dessus. Quel learning rate pour l'étage situé 3 crans sous la tête ?</p>
+<button type="button">0,005</button>
+<button type="button">0,0033</button>
+<button type="button" data-right>0,00125</button>
+<p class="why">Trois crans, donc trois fois × 0,5 : 0,01 × 0,5 × 0,5 × 0,5 = 0,00125. 0,005 ne descend que d'un cran ; 0,0033 divise par 3 au lieu de multiplier trois fois.</p>
+</div>
+<div class="quiz">
+<p>Avec le backbone gelé, la tête seule atteint 86 % d'accuracy. Après fine-tuning de tout le réseau, tu tombes à 79 %. Quelle est la cause la plus probable ?</p>
+<button type="button" data-right>Un learning rate trop fort</button>
+<button type="button">Une tête bien trop petite</button>
+<button type="button">Un backbone resté trop gelé</button>
+<p class="why">La tête seule est le plancher : finir dessous veut dire que le fine-tuning a abîmé les filtres pré-entraînés. Cause habituelle : un learning rate trop fort sur le backbone (ou des statistiques BatchNorm déréglées).</p>
+</div>
+<div class="quiz">
+<p>Un poids d'un filtre pré-entraîné vaut 4 et son gradient vaut 10. Son étage est dégelé avec un learning rate de 0,05. Règle : poids ← poids − learning rate × gradient. Que vaut le poids après un pas ?</p>
+<button type="button" data-right>3,5</button>
+<button type="button">4,5</button>
+<button type="button">3,95</button>
+<p class="why">4 − 0,05 × 10 = 4 − 0,5 = 3,5. Le poids a perdu un huitième de sa valeur en un seul pas : c'est beaucoup pour un filtre qu'on voulait garder.</p>
+</div>
+<div class="quiz">
+<p>Dégel progressif. Les étages, de l'entrée vers la sortie : layer1, layer2, layer3, layer4, tête. À l'epoch 0 s'entraînent la tête et layer4 ; chaque epoch suivante dégèle un étage de plus, en remontant vers l'entrée. Qu'est-ce qui s'entraîne pendant l'epoch 2 ?</p>
+<button type="button">Tête, layer4, layer3 seulement</button>
+<button type="button" data-right>Tête, layer4, layer3, layer2</button>
+<button type="button">Tête, layer1, layer2, layer3</button>
+<p class="why">Epoch 0 : tête et layer4. Epoch 1 : on ajoute layer3. Epoch 2 : on ajoute layer2. On part de la fin parce que les derniers étages sont les plus liés à l'ancienne tâche ; layer1, les bords, attend encore.</p>
+</div>
+<div class="quiz">
+<p>Tu as 600 photos de fleurs prises au téléphone, des photos ordinaires comme celles d'ImageNet. Quelle recette choisir en premier ?</p>
+<button type="button">Tout dégeler, même LR</button>
+<button type="button">Tout entraîner depuis zéro</button>
+<button type="button" data-right>Geler, entraîner la tête</button>
+<p class="why">Moins de 1 000 images et un domaine proche : on gèle le backbone et on n'entraîne que la tête. Avec si peu d'images, tout dégeler abîme les filtres, et partir de zéro n'a aucune chance.</p>
+</div>
+<div class="quiz">
+<p>En fine-tuning, pourquoi donne-t-on aux premiers étages un learning rate bien plus petit qu'aux derniers ?</p>
+<button type="button" data-right>Leurs bords servent partout</button>
+<button type="button">Leurs gradients sont nuls</button>
+<button type="button">Leurs poids sont gelés</button>
+<p class="why">Les premiers étages détectent des bords et des textures, utiles à presque toutes les images : on veut les garder. Les derniers sont liés aux 1 000 classes d'ImageNet : ce sont eux qui doivent bouger.</p>
+</div>
+<div class="quiz">
+<p>Tu fine-tunes sur 300 images. Les couches BatchNorm gardent une moyenne et une variance des activations, apprises sur ImageNet ; en mode entraînement, elles les recalculent sur tes images. Que conseille-t-on avec si peu d'images ?</p>
+<button type="button">Les remettre à zéro</button>
+<button type="button" data-right>Figer ces statistiques BatchNorm</button>
+<button type="button">Doubler le learning rate</button>
+<p class="why">Sur 300 images, la moyenne recalculée est bruitée et dérègle tout le réseau. On laisse BatchNorm en mode évaluation : il garde ses statistiques d'ImageNet pendant que les poids s'entraînent.</p>
+</div>
+<div class="quiz">
+<p>Même poids 3 et même gradient 20 dans deux étages. La tête a un learning rate de 0,01, le premier étage de 0,0001. De combien le poids bouge-t-il en un pas dans la tête, puis dans le premier étage ?</p>
+<button type="button">2 et 0,002</button>
+<button type="button">0,2 et 0,02</button>
+<button type="button" data-right>0,2 et 0,002</button>
+<p class="why">Le pas vaut learning rate × gradient : 0,01 × 20 = 0,2 pour la tête, 0,0001 × 20 = 0,002 pour le premier étage, cent fois moins. C'est tout l'effet d'un learning rate par étage.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0076-transfer-learning-et-fine-tuning.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

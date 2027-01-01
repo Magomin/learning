@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le terminal et le shell · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Setup &amp; Tooling</p>
+<h1>Le terminal et le shell</h1>
+<p class="lede">Ce que tu gagnes : enchaîner des commandes pour faire parler un log d'entraînement, envoyer leurs sorties où tu veux, et lancer sur une machine distante un entraînement qui survit à la fermeture de ton portable.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le pipe <code>|</code> branche la sortie normale (stdout) d'une commande sur l'entrée de la suivante. Chaque commande fait une chose : <code>cat</code> lit, <code>grep</code> filtre, <code>wc -l</code> compte, <code>awk '{print $NF}'</code> garde le dernier mot, <code>tail -f</code> suit un fichier qui grandit.</li>
+<li><code>&gt;</code> écrit stdout dans un fichier et l'écrase, <code>&gt;&gt;</code> ajoute à la fin, <code>2&gt;</code> redirige stderr (alertes et erreurs), <code>2&gt;&amp;1</code> envoie stderr au même endroit que stdout.</li>
+<li>Terminal fermé : <code>commande &amp;</code> meurt ; <code>nohup commande &amp;</code> survit mais tu n'y reviens pas, tu lis son log ; tmux survit et tu t'y rattaches. Dès qu'un travail dépasse quelques minutes : tmux, sur le serveur.</li>
+<li>Sous Windows : Git Bash a <code>cat</code>, <code>grep</code>, <code>wc</code>, <code>awk</code> et <code>tail</code>. PowerShell écrit <code>|</code>, <code>&gt;</code>, <code>&gt;&gt;</code>, <code>2&gt;</code> et <code>2&gt;&amp;1</code> de la même façon, avec <code>Get-Content</code> pour lire (<code>-Wait</code> pour suivre), <code>Select-String</code> pour filtrer (lui ne distingue pas majuscules et minuscules, grep si) et <code>Measure-Object</code> pour compter.</li>
+<li>Le reste de la leçon du dépôt, à retrouver quand il servira : Ctrl+R pour rechercher dans l'historique, Ctrl+C pour arrêter une commande, <code>nvidia-smi</code> pour l'occupation du GPU, <code>htop</code> pour les processus, <code>rsync</code> pour synchroniser un dossier, <code>ssh -L</code> pour ouvrir chez toi un port du serveur, le fichier <code>~/.ssh/config</code> et les alias pour raccourcir ce que tu tapes souvent.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/00-setup-and-tooling/10-terminal-and-shell">AI Engineering from Scratch, « Terminal &amp; Shell »</a> (phase 0, leçon 10). Les commandes, les redirections, le tableau « survit à la fermeture / on peut s'y rattacher » et la connexion SSH en viennent. Le log de 6 lignes et les chiffres des questions sont des exemples inventés ; les équivalents Windows sont ajoutés ici, le dépôt ne donnant que macOS et Linux.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un log a 10 lignes : 7 contiennent « loss », 2 « WARNING », 1 « ERROR ». Qu'affiche <code>cat train.log | grep "loss" | wc -l</code> ?</p>
+<button type="button">10</button>
+<button type="button" data-right>7</button>
+<button type="button">3</button>
+<p class="why">cat envoie les 10 lignes, grep ne laisse passer que les 7 qui contiennent « loss », wc -l les compte : 7. Le 3, ce sont les lignes que grep a arrêtées.</p>
+</div>
+<div class="quiz">
+<p>Un programme écrit 5 lignes de résultat sur stdout et 2 alertes sur stderr. Tu le lances avec <code>python train.py &gt; out.log</code>. Où vont les 7 lignes ?</p>
+<button type="button" data-right>5 fichier, 2 écran</button>
+<button type="button">7 fichier, 0 écran</button>
+<button type="button">0 fichier, 7 écran</button>
+<p class="why"><code>&gt;</code> ne redirige que stdout : les 5 résultats vont dans out.log. stderr n'a pas bougé, les 2 alertes s'affichent à l'écran. Pour tout mettre dans le fichier : <code>&gt; out.log 2&gt;&amp;1</code>.</p>
+</div>
+<div class="quiz">
+<p>Tu es connecté en SSH à un serveur et tu y lances <code>python train.py &amp;</code>. Ton Wi-Fi coupe, la connexion tombe. Que devient l'entraînement ?</p>
+<button type="button">Il continue sans toi</button>
+<button type="button">Il attend ton retour</button>
+<button type="button" data-right>Il est tué aussitôt</button>
+<p class="why"><code>&amp;</code> met la commande en arrière-plan, mais elle reste attachée au terminal : quand il se ferme, elle meurt avec lui. Pour qu'elle survive, il faut nohup ou tmux.</p>
+</div>
+<div class="quiz">
+<p>results.txt contient 3 lignes. Tu lances deux fois <code>echo ok &gt;&gt; results.txt</code>, puis une fois <code>echo fin &gt; results.txt</code>. Combien de lignes dans le fichier ?</p>
+<button type="button">6</button>
+<button type="button">5</button>
+<button type="button" data-right>1</button>
+<p class="why">Les deux <code>&gt;&gt;</code> ajoutent : 3 + 2 = 5 lignes. Puis <code>&gt;</code> écrase tout et n'écrit que « fin » : 1 ligne. C'est ainsi qu'on perd un fichier de résultats.</p>
+</div>
+<div class="quiz">
+<p>Un log a 12 lignes, de « epoch 1 loss: … » à « epoch 12 loss: … », une par époque. Qu'affiche <code>grep "epoch 1" train.log | wc -l</code> ?</p>
+<button type="button">1</button>
+<button type="button" data-right>4</button>
+<button type="button">12</button>
+<p class="why">grep cherche le texte n'importe où dans la ligne : « epoch 1 » se trouve aussi dans « epoch 10 », « epoch 11 » et « epoch 12 ». Quatre lignes. Pour la seule époque 1, ajoute l'espace qui suit : <code>grep "epoch 1 "</code>.</p>
+</div>
+<div class="quiz">
+<p>Une ligne de log : « epoch 7 loss: 0.1429 acc: 0.81 ». Elle passe dans <code>awk '{print $NF}'</code>, qui affiche le dernier mot de chaque ligne. Qu'est-ce qui sort ?</p>
+<button type="button" data-right>0.81</button>
+<button type="button">0.1429</button>
+<button type="button">acc:</button>
+<p class="why">Les mots sont séparés par des espaces ; le dernier est 0.81. Si le log gagne une colonne, <code>$NF</code> ne désigne plus la loss : ici il faudrait <code>$4</code>, le quatrième mot.</p>
+</div>
+<div class="quiz">
+<p>Hier, sur le serveur, tu as lancé <code>nohup python train.py &gt; train.log 2&gt;&amp;1 &amp;</code> puis fermé ton portable. Aujourd'hui tu te reconnectes. Comment vois-tu où en est l'entraînement ?</p>
+<button type="button" data-right>Lire le fichier train.log</button>
+<button type="button">Rattacher la session tmux</button>
+<button type="button">Taper fg %1 ici</button>
+<p class="why">Avec nohup, l'entraînement a survécu mais n'appartient plus à aucun terminal : ni fg ni tmux ne le ramènent. Tout ce qu'il écrit va dans train.log, que <code>tail -f train.log</code> te montre à mesure.</p>
+</div>
+<div class="quiz">
+<p><code>python train.py &gt; output.log</code> plante. Le message d'erreur s'affiche à l'écran, mais output.log ne le contient pas. Pourquoi ?</p>
+<button type="button">Le fichier était plein</button>
+<button type="button" data-right>L'erreur sort sur stderr</button>
+<button type="button">La redirection a échoué</button>
+<p class="why">Un programme a deux sorties. <code>&gt;</code> ne prend que stdout ; les erreurs passent par stderr, resté branché sur l'écran. <code>2&gt; errors.log</code> les range à part, <code>2&gt;&amp;1</code> les joint au reste.</p>
+</div>
+<div class="quiz">
+<p>Ton PC est sous Windows, l'entraînement tourne sur un serveur Linux loué. Où lances-tu tmux pour que l'entraînement survive à la fermeture du portable ?</p>
+<button type="button">Dans PowerShell, sur ton PC</button>
+<button type="button">Dans Git Bash, avant ssh</button>
+<button type="button" data-right>Sur le serveur, après ssh</button>
+<p class="why">La session doit vivre sur la machine qui reste allumée : le serveur. Tu te connectes d'abord (<code>ssh</code>), puis <code>tmux new -s train</code>. Une session ouverte sur ton PC s'arrêterait avec lui.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0030-terminal-et-shell.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

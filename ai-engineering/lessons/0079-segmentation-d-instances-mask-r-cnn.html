@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segmentation d'instances : Mask R-CNN · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Segmentation d'instances : Mask R-CNN</h1>
+<p class="lede">Ce que tu gagnes : dire ce qu'un masque par objet apporte de plus qu'un masque par classe, calculer à la main ce que RoIAlign lit entre quatre cases, et chiffrer de combien de pixels un arrondi décale un masque.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Sémantique : un masque par classe. Instances : <b>un masque par objet</b>, même quand deux objets ont la même classe.</li>
+<li>Mask R-CNN = un détecteur (une boîte, une classe et un score par objet) + une petite branche qui dessine un masque dans chaque boîte.</li>
+<li>Une boîte tombe entre les cases de la feature map. <b>RoIPool</b> arrondit et décale tout de (fraction de case × stride) pixels ; <b>RoIAlign</b> lit à l'endroit exact par interpolation bilinéaire.</li>
+<li>Le masque sort en probabilités (28 × 28 par classe) : on lit la grille de la classe annoncée, on garde ce qui dépasse 0,5.</li>
+<li>Le reste, en une ligne : un <i>backbone</i> (le CNN qui lit l'image), une pyramide de feature maps à plusieurs échelles (FPN), un réseau qui propose environ 1 000 boîtes (RPN), cinq loss additionnées. Le label 0 est le fond : 4 classes à toi = 5 classes annoncées. Sur peu d'images, on gèle le backbone et on n'entraîne que le reste.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/08-instance-segmentation-mask-rcnn">AI Engineering from Scratch, « Instance Segmentation — Mask R-CNN »</a> (phase 04, leçon 08). L'architecture, RoIPool contre RoIAlign, le seuil à 0,5 et le label 0 en viennent ; les deux chats, la feature map 6 × 6, la boîte de 20 à 84 pixels et tous les chiffres de la scène sont un exemple inventé ici. Le code du dépôt retire en plus 0,5 à chaque coordonnée pour viser le centre des cases : laissé de côté ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1703.06870">He et al., « Mask R-CNN » (2017)</a> : l'article d'origine ; le dépôt conseille sa section 3, sur RoIAlign.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Sur une ligne de feature map, la case x = 2 vaut 10 et la case x = 3 vaut 30. RoIAlign lit en x = 2,25. Quelle valeur obtient-il ?</p>
+<button type="button">10</button>
+<button type="button" data-right>15</button>
+<button type="button">20</button>
+<p class="why">Un quart du chemin de 10 vers 30 : 10 + 0,25 × (30 − 10) = 15. 10 serait la case la plus proche (un arrondi), 20 la moyenne des deux.</p>
+</div>
+<div class="quiz">
+<p>RoIPool arrondit le bord d'une boîte de 3,25 à 3, sur une feature map de stride 32 (une case pour 32 pixels). De combien la zone lue est-elle décalée dans l'image ?</p>
+<button type="button">0,25 pixel</button>
+<button type="button">32 pixels</button>
+<button type="button" data-right>8 pixels</button>
+<p class="why">Le glissement est de 0,25 case, et une case vaut 32 pixels : 0,25 × 32 = 8 pixels. Plus le stride est grand, plus un arrondi coûte cher.</p>
+</div>
+<div class="quiz">
+<p>Deux chats collés sur une photo. Un masque sémantique ne permet pas de les compter. Pourquoi ?</p>
+<button type="button" data-right>Ils portent la même classe</button>
+<button type="button">Le masque est trop petit</button>
+<button type="button">Leurs boîtes se chevauchent trop</button>
+<p class="why">La segmentation sémantique donne une classe par pixel : deux chats qui se touchent font une seule tache « chat ». Elle ne dessine aucune boîte ; il faut un masque par objet pour les séparer.</p>
+</div>
+<div class="quiz">
+<p>Une boîte commence au pixel 52 de l'image. La feature map a un stride de 16 (une case pour 16 pixels). Où RoIAlign place-t-il ce bord sur la feature map ?</p>
+<button type="button">3</button>
+<button type="button">832</button>
+<button type="button" data-right>3,25</button>
+<p class="why">52 / 16 = 3,25, gardé tel quel. 3 est ce que RoIPool ferait en arrondissant ; 832 multiplie au lieu de diviser.</p>
+</div>
+<div class="quiz">
+<p>Quatre cases voisines : 2 et 6 en haut, 4 et 8 en bas. RoIAlign lit un point à un quart du chemin vers la droite et à mi-chemin vers le bas. Quelle valeur ?</p>
+<button type="button" data-right>4</button>
+<button type="button">5</button>
+<button type="button">2</button>
+<p class="why">En haut : 2 + 0,25 × 4 = 3. En bas : 4 + 0,25 × 4 = 5. À mi-chemin entre les deux : 4. La moyenne simple des quatre cases donnerait 5, la case la plus proche 2.</p>
+</div>
+<div class="quiz">
+<p>La tête masque rend ces probabilités pour six pixels : 0,9 · 0,55 · 0,5 · 0,45 · 0,7 · 0,2. On garde les pixels strictement au-dessus de 0,5. Combien y en a-t-il dans le masque ?</p>
+<button type="button">4</button>
+<button type="button" data-right>3</button>
+<button type="button">6</button>
+<p class="why">0,9, 0,55 et 0,7 dépassent 0,5 : 3 pixels. 0,5 tout rond ne dépasse pas le seuil.</p>
+</div>
+<div class="quiz">
+<p>Tu ré-entraînes Mask R-CNN sur tes images : chats, chiens et oiseaux. Le label 0 est réservé au fond. Combien de classes annonces-tu au modèle ?</p>
+<button type="button">3</button>
+<button type="button">2</button>
+<button type="button" data-right>4</button>
+<p class="why">Tes 3 classes, plus le fond qui occupe le label 0 : 3 + 1 = 4. En annoncer 3 laisserait une de tes classes sans sortie.</p>
+</div>
+<div class="quiz">
+<p>Pour chaque boîte, la tête masque rend une grille 28 × 28 par classe. Le détecteur annonce « chien » pour cette boîte. Quelle grille devient le masque ?</p>
+<button type="button" data-right>Celle de la classe chien</button>
+<button type="button">La moyenne de toutes ensemble</button>
+<button type="button">Celle qui contient le plus</button>
+<p class="why">Le choix de la classe appartient au détecteur ; la tête masque dessine une forme par classe et on ne lit que celle de la classe annoncée. Les autres grilles sont ignorées.</p>
+</div>
+<div class="quiz">
+<p>Tu ré-entraînes Mask R-CNN sur 500 images. La loss d'entraînement baisse, le score sur les images de validation ne bouge plus. Quel premier geste ?</p>
+<button type="button">Monter fort le learning rate</button>
+<button type="button" data-right>Geler le backbone déjà entraîné</button>
+<button type="button">Entraîner encore plus longtemps ainsi</button>
+<p class="why">500 images ne suffisent pas pour régler tous les poids : le modèle apprend tes images par cœur. On gèle le backbone (le CNN déjà entraîné qui lit l'image) et on n'entraîne que les têtes.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0079-segmentation-d-instances-mask-r-cnn.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

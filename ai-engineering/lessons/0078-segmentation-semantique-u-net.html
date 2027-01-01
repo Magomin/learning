@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Segmentation sémantique : U-Net · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Segmentation sémantique : U-Net</h1>
+<p class="lede">Ce que tu gagnes : expliquer pourquoi un U-Net descend, remonte et relie ses deux moitiés par des skips, refaire à la main un max pool et un Dice, et repérer une accuracy qui ment quand l'objet est petit.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Segmenter = classer <b>chaque pixel</b>. La sortie est un <i>mask</i> de la taille de l'image, une classe par pixel.</li>
+<li>L'<i>encoder</i> rétrécit la carte (max pool) pour voir large : il sait quoi, plus où exactement. Le <i>decoder</i> la ré-agrandit, et chaque <i>skip connection</i> lui rend la carte de même taille d'avant le rétrécissement : le détail des bords.</li>
+<li>Un U-Net classique descend quatre fois : le côté est divisé par 16, donc l'image doit avoir un côté multiple de 16 pour que les skips s'alignent.</li>
+<li>L'accuracy ment quand l'objet est petit : « tout fond » y fait un beau score. <b>Dice = 2 × communs / (prédits + vrais)</b> et <b>IoU = communs / tout ce qui est couvert</b> ne regardent que l'objet. On entraîne avec cross-entropy + (1 − Dice).</li>
+<li>Le reste du dépôt, en une ligne : le mIoU (moyenne des IoU des classes) se lit classe par classe ; la segmentation sémantique fusionne deux objets collés de la même classe, les séparer est la segmentation d'instances ; en pratique on prend un U-Net tout fait avec un encoder pré-entraîné.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/07-semantic-segmentation-unet">AI Engineering from Scratch, « Semantic Segmentation — U-Net »</a> (phase 04, leçon 07). La forme en U, les skips, les tailles 256 à 16, les canaux 64 à 1 024, le Dice et l'IoU en viennent ; l'image 6 × 6 et ses notes sont un exemple inventé, calculé ici. Ici l'agrandissement recopie chaque case dans 4 pixels (le dépôt le lisse), et la règle « les deux valent au moins 5 » tient la place de la convolution apprise.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/1505.04597">U-Net: Convolutional Networks for Biomedical Image Segmentation (Ronneberger et al., 2015)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un mask prédit marque 10 pixels, le vrai objet en compte 6, et 4 pixels sont communs aux deux. Dice = 2 × communs / (prédits + vrais). Combien vaut le Dice ?</p>
+<button type="button">0,33</button>
+<button type="button" data-right>0,50</button>
+<button type="button">0,67</button>
+<p class="why">2 × 4 / (10 + 6) = 8 / 16 = 0,50. 0,33 est l'IoU : 4 / (10 + 6 − 4). 0,67 divise les 4 communs par les 6 vrais, sans tenir compte des 6 pixels marqués à tort.</p>
+</div>
+<div class="quiz">
+<p>Image de 100 × 100 pixels, dont 200 pixels de tumeur. Le modèle répond « fond » partout. Accuracy = part des pixels justes ; Dice = 2 × communs / (prédits + vrais). Quelles notes obtient-il ?</p>
+<button type="button" data-right>98 % et 0</button>
+<button type="button">2 % et 0</button>
+<button type="button">98 % et 0,98</button>
+<p class="why">10 000 pixels, 9 800 de fond tous justes : accuracy 98 %. Aucun pixel de tumeur trouvé : 0 commun, Dice = 0. L'accuracy récompense le fond ; le Dice ne regarde que l'objet.</p>
+</div>
+<div class="quiz">
+<p>Un réseau rétrécit l'image quatre fois puis la ré-agrandit, sans skip connection. Il trouve la bonne zone, mais les bords du mask sont en gros blocs flous. Quelle cause ?</p>
+<button type="button">Le learning rate trop grand</button>
+<button type="button">Trop de classes à prédire</button>
+<button type="button" data-right>Le détail perdu en descendant</button>
+<p class="why">Chaque rétrécissement résume plusieurs pixels en un seul nombre : la position exacte des bords est perdue, et agrandir ne la recrée pas. Les skips la rendent au decoder en lui passant les cartes d'avant chaque rétrécissement.</p>
+</div>
+<div class="quiz">
+<p>Max pool 2 × 2 (garder le plus grand de chaque bloc de 2 × 2) sur la carte [[1, 3, 0, 2], [4, 2, 1, 1], [0, 0, 5, 6], [1, 2, 7, 3]]. Quelle carte sort ?</p>
+<button type="button">[[1, 0], [0, 5]]</button>
+<button type="button">[[10, 4], [3, 21]]</button>
+<button type="button" data-right>[[4, 2], [2, 7]]</button>
+<p class="why">Bloc en haut à gauche : 1, 3, 4, 2 → 4. En haut à droite : 0, 2, 1, 1 → 2. En bas à gauche : 0, 0, 1, 2 → 2. En bas à droite : 5, 6, 7, 3 → 7. Les autres réponses prennent le coin de chaque bloc, ou sa somme.</p>
+</div>
+<div class="quiz">
+<p>Un U-Net divise le côté de la carte par 2 à chacun de ses quatre étages de descente. L'image d'entrée fait 512 × 512. Quel est le côté de la carte tout en bas ?</p>
+<button type="button">128</button>
+<button type="button" data-right>32</button>
+<button type="button">64</button>
+<p class="why">512 → 256 → 128 → 64 → 32. Quatre divisions par 2, c'est diviser par 16 : 512 / 16 = 32. 128 divise par 4 au lieu de 16 ; 64 oublie un étage.</p>
+</div>
+<div class="quiz">
+<p>Un modèle cherche des tumeurs qui couvrent 1 % des pixels. Entraîné avec la cross-entropy seule, qui note chaque pixel avec le même poids, il finit par répondre « fond » partout. Quelle cause ?</p>
+<button type="button" data-right>Le fond domine la loss</button>
+<button type="button">Les skips sont mal branchés</button>
+<button type="button">Son image est trop petite</button>
+<p class="why">99 % des pixels sont du fond : bien les classer suffit à faire baisser presque toute la loss, et les rares pixels de tumeur ne pèsent rien. Ajouter une Dice loss (1 − Dice), qui ne regarde que le recouvrement de l'objet, corrige cela.</p>
+</div>
+<div class="quiz">
+<p>Un U-Net divise le côté de l'image par 2 quatre fois (arrondi vers le bas), puis le multiplie par 2 quatre fois. Chaque skip relie deux cartes qui doivent avoir la même taille. Quel côté d'image s'aligne sans retouche ?</p>
+<button type="button" data-right>256</button>
+<button type="button">250</button>
+<button type="button">260</button>
+<p class="why">256 = 16 × 16 : 256, 128, 64, 32, 16, et la remontée retombe sur les mêmes tailles. 250 descend à 125, 62, 31, 15, et 15 × 2 = 30 ne vaut pas 31. 260 descend à 130, 65, 32, et 32 × 2 = 64 ne vaut pas 65. Il faut un multiple de 16.</p>
+</div>
+<div class="quiz">
+<p>Un modèle de segmentation a dix classes. L'IoU vaut 0,85 pour neuf d'entre elles et 0,15 pour la dixième. Le mIoU est la moyenne des IoU des classes. Combien vaut-il ?</p>
+<button type="button">0,50</button>
+<button type="button">0,85</button>
+<button type="button" data-right>0,78</button>
+<p class="why">(9 × 0,85 + 0,15) / 10 = 7,8 / 10 = 0,78. Une note correcte qui cache une classe presque jamais trouvée : c'est pourquoi on lit l'IoU classe par classe. 0,50 fait la moyenne de 0,85 et 0,15 comme s'il y avait deux classes.</p>
+</div>
+<div class="quiz">
+<p>Deux voitures se touchent sur une photo. Un modèle de segmentation sémantique donne à chaque pixel une classe, rien d'autre : « voiture » ou « route ». Que sort-il pour ces deux voitures ?</p>
+<button type="button">Deux masks bien séparés</button>
+<button type="button" data-right>Une seule tache fusionnée</button>
+<button type="button">Aucun pixel de voiture</button>
+<p class="why">Chaque pixel reçoit seulement « voiture » : rien ne dit à quelle voiture il appartient, et deux voitures collées font une seule tache. Les séparer est une autre tâche, la segmentation d'instances.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0078-segmentation-semantique-u-net.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

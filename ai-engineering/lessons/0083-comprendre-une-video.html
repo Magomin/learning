@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comprendre une vidéo · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Comprendre une vidéo</h1>
+<p class="lede">Ce que tu gagnes : montrer par le calcul pourquoi moyenner les frames efface le sens d'un mouvement, et lire ce sens avec un kernel posé aussi sur le temps.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>2D + pool</b> : un réseau d'images sur chaque frame, puis la moyenne dans le temps. Simple, il réutilise des poids appris sur des images, mais la moyenne ignore l'ordre : il ne voit pas le sens d'un mouvement.</li>
+<li><b>3D convolution</b> : le kernel couvre l'espace et le temps, donc il lit le mouvement. Un kernel 3 × 3 devient 3 × 3 × 3 : 27 poids au lieu de 9, environ 3 fois plus de calcul.</li>
+<li><b>Inflation</b> : on recopie un kernel 2D entraîné sur chaque instant et on divise par le nombre de copies. Sur une image fixe, la sortie est la même qu'en 2D. Tant que les copies sont identiques, le kernel ne voit pas encore le sens : c'est l'entraînement sur des vidéos qui les différencie.</li>
+<li>On choisit T frames (8, 16, 32 ou 64 en général) : réparties sur tout le clip (<i>uniform</i>) pour le 2D + pool, voisines (<i>dense</i>) pour un kernel dans le temps.</li>
+<li>Le reste du dépôt, en une ligne : la convolution (2+1)D sépare le kernel en une passe sur l'espace puis une sur le temps ; les <i>transformers</i> vidéo découpent le clip en morceaux d'espace-temps et sont les plus précis et les plus chers ; on mesure la précision sur un clip seul, puis en moyennant plusieurs clips d'une même vidéo.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/12-video-understanding">AI Engineering from Scratch, « Video Understanding — Temporal Modeling »</a> (phase 04, leçon 12). Les trois familles de modèles, l'inflation, le coût « environ 3 fois » et les deux façons de choisir les frames en viennent ; le clip de 3 frames, la balle, le kernel +1 / −1 et tous leurs chiffres sont un exemple inventé et calculé ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1705.07750">Carreira et Zisserman, 2017, l'article I3D</a>, que le dépôt cite pour l'inflation.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un clip fait 50 frames et tu en veux T = 8. Le <i>uniform sampling</i> prend la frame int(i × 50 / 8), où int coupe la virgule et i compte depuis 0. Quelle frame est choisie pour i = 3 ?</p>
+<button type="button">19</button>
+<button type="button" data-right>18</button>
+<button type="button">24</button>
+<p class="why">50 / 8 = 6,25 et 3 × 6,25 = 18,75. int coupe la virgule, il n'arrondit pas : 18. 24 serait 3 × 8, une confusion entre T et l'écart.</p>
+</div>
+<div class="quiz">
+<p>Un modèle passe chaque frame d'une vidéo dans un réseau d'images, puis fait la moyenne dans le temps. Il confond « ouvrir la porte » et « fermer la porte ». Pourquoi ?</p>
+<button type="button" data-right>La moyenne ignore l'ordre</button>
+<button type="button">Le réseau est petit</button>
+<button type="button">Ses frames sont floues</button>
+<p class="why">Les deux vidéos contiennent les mêmes images, dans l'ordre inverse. Une moyenne donne le même résultat dans les deux sens, quelle que soit la taille du réseau.</p>
+</div>
+<div class="quiz">
+<p>Un kernel posé sur (temps, x) a trois lignes, une par instant : (1, 0, −1), puis (0, 0, 0), puis (−1, 0, 1). Une balle (pixel à 1, le reste à 0) est en x = 0 à l'instant 0, puis en x = 1 aux instants 1 et 2 ; x compte depuis 0. Que vaut la somme des produits ?</p>
+<button type="button">+2</button>
+<button type="button">0</button>
+<button type="button" data-right>+1</button>
+<p class="why">Instant 0 : la balle tombe sur le 1, produit 1. Instant 1 : ligne de zéros. Instant 2 : la balle est en x = 1, sur le 0 du milieu. Total +1 : un mouvement vers la droite, mais arrêté à mi-chemin.</p>
+</div>
+<div class="quiz">
+<p>Un poids d'un kernel 2D entraîné vaut 6. On le gonfle (<i>inflation</i>) en le recopiant sur 3 instants et en divisant par le nombre de copies. Que vaut chaque copie ?</p>
+<button type="button" data-right>2</button>
+<button type="button">6</button>
+<button type="button">18</button>
+<p class="why">6 / 3 = 2. Sur une image fixe dont le pixel vaut 5, les trois copies donnent 3 × 2 × 5 = 30, comme le poids 2D : 6 × 5 = 30. Sans la division, la sortie serait triplée.</p>
+</div>
+<div class="quiz">
+<p>Une couche a 64 canaux en entrée et 64 filtres. Avec des kernels 3 × 3 elle compte 64 × 64 × 9 = 36 864 poids. Combien si chaque kernel devient 3 × 3 × 3 ?</p>
+<button type="button">73 728</button>
+<button type="button" data-right>110 592</button>
+<button type="button">331 776</button>
+<p class="why">Un kernel 3 × 3 × 3 a 27 poids : 64 × 64 × 27 = 110 592, soit 3 fois plus, pas 2 fois (73 728) ni 9 fois (331 776).</p>
+</div>
+<div class="quiz">
+<p>Un réseau d'images donne un score à chaque frame d'un clip de 3 frames : 0,1 puis 0,3 puis 0,8. Le modèle garde la moyenne dans le temps. Que garde-t-il pour le même clip passé à l'envers ?</p>
+<button type="button">0,8</button>
+<button type="button">0,1</button>
+<button type="button" data-right>0,4</button>
+<p class="why">(0,8 + 0,3 + 0,1) / 3 = 0,4, exactement comme à l'endroit : (0,1 + 0,3 + 0,8) / 3 = 0,4. L'ordre ne change pas une moyenne.</p>
+</div>
+<div class="quiz">
+<p>Tu entraînes un modèle « réseau d'images par frame, puis moyenne dans le temps » sur des vidéos de balles, avec deux classes en nombre égal : va vers la gauche, va vers la droite. À quelle part de bonnes réponses t'attendre ?</p>
+<button type="button">Environ 100 %</button>
+<button type="button" data-right>Environ 50 %</button>
+<button type="button">Environ 75 %</button>
+<p class="why">Les deux classes montrent les mêmes images dans un ordre différent, et la moyenne efface l'ordre : le modèle répond au hasard, une fois sur deux.</p>
+</div>
+<div class="quiz">
+<p>Un modèle à <i>3D convolutions</i> lit le mouvement entre des frames qui se suivent. Sur un clip de 300 frames avec T = 8, pourquoi lui donner 8 frames voisines plutôt que 8 frames réparties sur tout le clip ?</p>
+<button type="button">Réparties, elles coûtent plus cher</button>
+<button type="button">Réparties, elles se ressemblent trop</button>
+<button type="button" data-right>Réparties, 37 frames les séparent</button>
+<p class="why">300 / 8 = 37,5 : entre deux frames choisies il se passe plus d'une seconde à 30 images par seconde. Le mouvement fin a disparu. Le coût, lui, est le même : 8 frames dans les deux cas.</p>
+</div>
+<div class="quiz">
+<p>Un kernel tout juste gonflé a les mêmes poids à chacun de ses 3 instants. Posé une fois sur un clip de 3 frames, il sort 0,4. Que sort-il sur le même clip passé à l'envers ?</p>
+<button type="button" data-right>0,4</button>
+<button type="button">−0,4</button>
+<button type="button">0</button>
+<p class="why">Passer le clip à l'envers échange les frames 0 et 2, qui sont multipliées par les mêmes poids : la somme ne change pas. Le kernel ne lira le sens qu'une fois ses trois copies devenues différentes, par l'entraînement.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0083-comprendre-une-video.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
