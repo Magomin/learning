@@ -6,7 +6,7 @@ const P = (sx, sy) => [(sy + sx) / 2, (sy - sx) / 2]
 const T = ['di', 'co', 'ir', 'hr'], ALL = ['m', ...T]
 window.SCENE = {
   nodes: {
-    m: { at: P(0, 0), color: 'blue' }, // named by a badge: a label would sit on the wires to the tables
+    m: { at: P(0, 0), kind: 'controller', color: 'blue' }, // named by a badge: a label would sit on the wires to the tables
     di: { at: P(-5.7, 6.2), kind: 'cell', size: 1.3, color: 'grey', text: '1 bit', label: 'Discrete Inputs' },
     co: { at: P(-1.9, 6.2), kind: 'cell', size: 1.3, color: 'yellow', text: '1 bit', label: 'Coils' },
     ir: { at: P(1.9, 6.2), kind: 'cell', size: 1.3, color: 'grey', text: '16 bits', label: 'Input Registers' },

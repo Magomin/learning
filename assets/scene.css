@@ -41,6 +41,7 @@
 .scene .top, .scene .person * { fill: var(--fill); }
 .scene .side.l { fill: color-mix(in srgb, var(--fill) 88%, #000); }
 .scene .side.r { fill: color-mix(in srgb, var(--fill) 76%, #000); }
+.scene .face.on-model { paint-order: stroke; stroke: var(--s-surface); stroke-width: 4px; stroke-linejoin: round; }
 .scene .node polyline { stroke: var(--s-ink); stroke-width: 1.25; stroke-linejoin: round; stroke-linecap: round; fill: none; }
 .scene .node .metal { --fill: #dcdcdc; } .scene .node .dark { --fill: #5c5c5c; } .scene .node .lite { --fill: #ffffff; }
 .scene .node .puff { fill: var(--fill); stroke: none; }

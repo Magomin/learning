@@ -7,13 +7,13 @@ const P = (sx, sy) => [(sy + sx) / 2, (sy - sx) / 2]
 const CMD = ['do', 'rel', 'km', 'mot'], ALL = ['do', 'rel', 'km', 'ol', 'mot', 'aux', 'di']
 window.SCENE = {
   nodes: {
-    do: { at: P(-8, 0), color: 'blue', size: 0.9, label: 'Automate · sortie DO' },
-    rel: { at: P(-4, 0), color: 'yellow', size: 0.8, label: 'Relais' },
-    km: { at: P(0, 0), color: 'yellow', label: 'Contacteur' },
-    ol: { at: P(4, 0), kind: 'cell', color: 'grey', label: 'Relais thermique' },
-    mot: { at: P(8, 0), kind: 'cylinder', color: 'green', label: 'Moteur du ventilateur' },
-    aux: { at: P(0, 8), kind: 'cell', color: 'grey', label: 'Contact auxiliaire' },
-    di: { at: P(-8, 8), color: 'blue', size: 0.9, label: 'Automate · entrée DI' },
+    do: { at: P(-8, 0), kind: 'controller', color: 'blue', size: 0.9, label: 'Automate · sortie DO' },
+    rel: { at: P(-4, 0), kind: 'relay', color: 'yellow', size: 0.9, label: 'Relais' },
+    km: { at: P(0, 0), kind: 'contactor', color: 'yellow', size: 1.1, label: 'Contacteur' },
+    ol: { at: P(4, 0), kind: 'relay', size: 0.8, color: 'grey', label: 'Relais thermique' },
+    mot: { at: P(8, 0), kind: 'motor', size: 1.1, color: 'green', label: 'Moteur du ventilateur' },
+    aux: { at: P(0, 8), kind: 'relay', size: 0.6, color: 'grey', label: 'Contact auxiliaire' },
+    di: { at: P(-8, 8), kind: 'controller', color: 'blue', size: 0.9, label: 'Automate · entrée DI' },
   },
   links: [['do', 'rel'], ['rel', 'km'], ['km', 'mot'], ['km', 'aux'], ['aux', 'di']],
   metrics: ['Sortie DO', 'Contacteur', 'Moteur', 'Retour DI'],

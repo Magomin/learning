@@ -5,9 +5,9 @@
 const FIRST = 18, LAST = 27
 const spot = (k) => [5 + (k - 4.5) * 0.75, 5 - (k - 4.5) * 0.75]
 const nodes = {
-  vc: { at: [-0.8, 4.8], color: 'red', size: 0.9, label: 'Vanne chaude' },
-  piece: { at: [2, 2], kind: 'crowd', label: 'Pièce' },
-  vf: { at: [4.8, -0.8], color: 'blue', size: 0.9, label: 'Vanne froide' },
+  vc: { at: [-0.8, 4.8], kind: 'valve', color: 'red', label: 'Vanne chaude' },
+  piece: { at: [2, 2], kind: 'room', label: 'Pièce' },
+  vf: { at: [4.8, -0.8], kind: 'valve', color: 'blue', label: 'Vanne froide' },
 }
 const scale = []
 for (let t = FIRST; t <= LAST; t++) {

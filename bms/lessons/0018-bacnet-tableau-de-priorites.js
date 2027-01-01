@@ -10,7 +10,7 @@ for (let n = 1; n <= 16; n++) {
   SLOTS.push('s' + n)
 }
 nodes.rd = { at: P(-3.5, 14), kind: 'cell', size: 1.2, color: 'grey', text: '0 %', label: 'Relinquish_Default' }
-nodes.pv = { at: P(3.5, 14), color: 'green', label: 'AO 1 · Present_Value' }
+nodes.pv = { at: P(3.5, 14), kind: 'damper', size: 0.8, color: 'green', label: 'AO 1 · Present_Value' }
 const ARRAY = [...SLOTS, 'pv'], ALL = [...SLOTS, 'rd', 'pv']
 window.SCENE = {
   nodes,

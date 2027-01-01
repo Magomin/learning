@@ -11,8 +11,8 @@ const LAWS = {
 }
 const spot = (k) => [3 + (k - 2), 3 - (k - 2)]
 const nodes = {
-  sonde: { at: spot(-1.2), kind: 'cell', size: 0.6, color: 'yellow', label: 'Sonde extérieure' },
-  vanne: { at: spot(5.3), color: 'grey', size: 0.8, label: 'Vanne 3 voies' },
+  sonde: { at: spot(-1.2), kind: 'sensor', color: 'yellow', label: 'Sonde extérieure' },
+  vanne: { at: spot(5.3), kind: 'valve3', color: 'grey', size: 0.8, label: 'Vanne 3 voies' },
 }
 const water = {}
 for (const law in LAWS) OUT.forEach((t, k) => {

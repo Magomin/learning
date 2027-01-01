@@ -1,5 +1,5 @@
 // A stepped isometric scene: scene(target, { nodes, links, metrics, legend, steps }).
-// A node's kind is a plain solid (box, cell, cylinder, slab, crowd) or a model of the thing itself (server, valve, pump…): tools/models.html shows them all.
+// turn: true shows a model a quarter turn round. A node's kind is a plain solid (box, cell, cylinder, slab, crowd) or a model of the thing itself (server, valve, pump…): tools/models.html shows them all.
 // demo.html is the worked example; DIAGRAMS.md (teach skill) says when a lesson uses one.
 (() => {
   const C = Math.cos(Math.PI / 6), S = 0.5, U = 44
@@ -26,7 +26,7 @@
   const HEIGHT = { box: 0.7, cell: 0.6, cylinder: 0.8, slab: 0.15, crowd: 0.6,
     server: 1.6, database: 1.3, controller: 0.7, panel: 1.9, screen: 1.3, switch: 0.3, person: 0.9, room: 1.1, neuron: 0.95,
     valve: 1.4, valve3: 1.4, pump: 0.95, fan: 1.3, sensor: 0.95, boiler: 1.95, radiator: 1.1, coil: 1.2, damper: 1.2, motor: 1.0, drive: 1.3,
-    building: 1.8, relay: 0.85, filter: 1.2, exchanger: 1.1, meter: 0.9, thermostat: 0.75, laptop: 0.8, tank: 1.7, cloud: 0.9, phone: 0.85 }
+    building: 1.8, relay: 0.85, contactor: 1.15, filter: 1.2, exchanger: 1.1, meter: 0.9, thermostat: 0.75, laptop: 0.8, tank: 1.7, cloud: 0.9, phone: 0.85 }
   const PEOPLE = [[-0.5, -0.5], [0.1, -0.5], [-0.5, 0.1], [0.5, -0.1], [0, 0.1], [-0.2, 0.55], [0.5, 0.5]]
 
   const prism = (g, w, d, h) => {
@@ -67,12 +67,14 @@
     const u = r * Math.cos(i / 12 * Math.PI), v = r * Math.sin(i / 12 * Math.PI)
     return axis === 'x' ? [c[0], c[1] + u, c[2] + v] : axis === 'y' ? [c[0] + u, c[1], c[2] + v] : [c[0] + u, c[1] + v, c[2]]
   })
-  const parts = (g, s) => {
-    const k = (p) => p.map((v) => v * s), flat = (pts) => pts.map((p) => iso(...p))
+  // turn: the model seen a quarter turn round, its x and y swapped (both stay faces the viewer sees).
+  const parts = (g, s, turn) => {
+    const k = (p) => (turn ? [p[1], p[0], p[2]] : p).map((v) => v * s), swap = (axis) => (turn ? { x: 'y', y: 'x', z: 'z' }[axis] : axis), flat = (pts) => pts.map((p) => iso(...p))
     const shape = (cls, pts) => svg('polygon', { class: cls, points: pts.map((p) => p.join(',')).join(' ') }, g)
     return {
       // a box standing on c, the centre of its base
       box: (c, w, d, h, tone = '') => {
+        if (turn) [w, d] = [d, w]
         const [x, y, z] = k(c), a = x - w * s / 2, b = x + w * s / 2, n = y - d * s / 2, e = y + d * s / 2, t = z + h * s
         shape(`side l ${tone}`, flat([[a, e, t], [b, e, t], [b, e, z], [a, e, z]]))
         shape(`side r ${tone}`, flat([[b, n, t], [b, e, t], [b, e, z], [b, n, z]]))
@@ -80,12 +82,13 @@
       },
       // a cylinder from c along an axis; len > 0, so its visible end is the far one
       rod: (c, axis, len, r, tone = '', cap = tone) => {
+        axis = swap(axis)
         const from = k(c), to = [...from]
         to['xyz'.indexOf(axis)] += len * s
         shape(`side l ${tone}`, hull(flat([...ring(from, axis, r * s), ...ring(to, axis, r * s)])))
         shape(`top ${cap}`, flat(ring(to, axis, r * s)))
       },
-      disc: (c, axis, r, cls) => shape(cls, flat(ring(k(c), axis, r * s))),
+      disc: (c, axis, r, cls) => shape(cls, flat(ring(k(c), swap(axis), r * s))),
       face: (cls, pts) => shape(cls, flat(pts.map(k))),
       line: (pts) => svg('polyline', { class: 'ln', points: flat(pts.map(k)).map((p) => p.join(',')).join(' ') }, g),
     }
@@ -170,6 +173,11 @@
       p.box([0, 0, 0], 0.6, 0.8, 0.6); p.box([0, 0, 0.6], 0.4, 0.5, 0.22, 'dark')
       ;[-0.18, 0, 0.18].forEach((x) => p.disc([x, 0.4, 0.42], 'y', 0.055, 'top metal'))
     },
+    contactor: (p) => {
+      p.box([0, 0, 0], 0.8, 0.9, 1); p.box([0, -0.05, 1], 0.8, 0.5, 0.14, 'dark')
+      ;[-0.25, 0, 0.25].forEach((x) => { p.disc([x, -0.05, 1.14], 'z', 0.07, 'top metal'); p.disc([x, 0.45, 0.15], 'y', 0.07, 'top metal') })
+      p.face('top lite', [[-0.22, 0.45, 0.45], [0.22, 0.45, 0.45], [0.22, 0.45, 0.8], [-0.22, 0.45, 0.8]])
+    },
     filter: (p) => {
       p.box([0, 0, 0], 0.35, 1.3, 1.2); p.face('top lite', [[0.175, -0.55, 0.1], [0.175, 0.55, 0.1], [0.175, 0.55, 1.1], [0.175, -0.55, 1.1]])
       p.line(Array.from({ length: 12 }, (_, i) => [0.175, -0.55 + i * 0.1, i % 2 ? 1.1 : 0.1]))
@@ -190,7 +198,7 @@
     tank: (p) => { p.rod([0, 0, 0], 'z', 1.45, 0.5); p.rod([0, 0, 1.45], 'z', 0.2, 0.1, 'metal') },
     phone: (p) => { p.box([0, 0, 0], 0.45, 0.1, 0.85, 'dark'); p.face('top', [[-0.17, 0.05, 0.1], [0.17, 0.05, 0.1], [0.17, 0.05, 0.75], [-0.17, 0.05, 0.75]]) },
   }
-  Object.entries(MODELS).forEach(([kind, draw]) => { SHAPES[kind] = (g, s) => draw(parts(g, s)) })
+  Object.entries(MODELS).forEach(([kind, draw]) => { SHAPES[kind] = (g, s, turn) => draw(parts(g, s, turn)) })
   SHAPES.person = (g, s) => {
     const body = svg('g', { class: 'person' }, g)
     svg('rect', { x: -7 * s, y: -26 * s, width: 14 * s, height: 26 * s, rx: 7 * s }, body); svg('circle', { cx: 0, cy: -33 * s, r: 7.5 * s }, body)
@@ -284,8 +292,8 @@
       nodeEl[id] = svg('g', {}, nodeLayer)
       if (node.color) nodeEl[id].style.setProperty('--fill', COLORS[node.color] || node.color)
       if (node.dims) prism(nodeEl[id], ...node.dims)
-      else SHAPES[kind(id)](nodeEl[id], size(id))
-      if (node.text) svg('text', { class: 'face', 'text-anchor': 'middle', dy: '.35em', y: -tall }, nodeEl[id]).textContent = node.text
+      else SHAPES[kind(id)](nodeEl[id], size(id), node.turn)
+      if (node.text) svg('text', { class: MODELS[kind(id)] ? 'face on-model' : 'face', 'text-anchor': 'middle', dy: '.35em', y: -tall }, nodeEl[id]).textContent = node.text
       labelEl[id] = svg('g', {}, labelLayer)
       labelEl[id].dataset.label = node.label || ''
       const reach = node.dims ? (node.dims[0] + node.dims[1]) / 2 * 0.62 : size(id) * 0.8

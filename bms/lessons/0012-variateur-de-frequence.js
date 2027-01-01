@@ -6,13 +6,13 @@
   const cut = ['reseau>moteur']
   window.SCENE = {
     nodes: {
-      reseau: { at: [-3.75, 3.75], size: 0.8, color: 'red', label: 'Réseau' },
-      red: { at: [-2.25, 2.25], size: 0.8, color: 'grey', label: 'Redresseur' },
-      bus: { at: [-0.75, 0.75], size: 0.8, color: 'grey', label: 'Bus continu' },
-      ond: { at: [0.75, -0.75], size: 0.8, color: 'grey', label: 'Onduleur' },
-      moteur: { at: [2.25, -2.25], size: 0.8, color: 'green', label: 'Moteur' },
-      ventilo: { at: [3.75, -3.75], kind: 'cylinder', size: 0.8, color: 'blue', label: 'Ventilateur' },
-      auto: { at: [-1.85, -3.35], kind: 'cell', size: 1.1, color: 'yellow', text: 'AO' },
+      reseau: { at: [-3.75, 3.75], kind: 'panel', size: 0.8, color: 'red', label: 'Réseau' },
+      red: { at: [-2.25, 2.25], kind: 'relay', size: 1.1, color: 'grey', label: 'Redresseur' },
+      bus: { at: [-0.75, 0.75], kind: 'tank', size: 0.6, color: 'grey', label: 'Bus continu' },
+      ond: { at: [0.75, -0.75], kind: 'relay', size: 1.1, color: 'grey', label: 'Onduleur' },
+      moteur: { at: [2.25, -2.25], kind: 'motor', turn: true, size: 0.9, color: 'green', label: 'Moteur' },
+      ventilo: { at: [3.75, -3.75], kind: 'fan', size: 0.8, color: 'blue', label: 'Ventilateur' },
+      auto: { at: [-1.85, -3.35], kind: 'controller', size: 0.8, color: 'yellow' } // no text: it would be drawn on the model's dark display; the badge names it,
     },
     links: [['reseau', 'red'], ['red', 'bus'], ['bus', 'ond'], ['ond', 'moteur'], ['moteur', 'ventilo'], ['auto', 'ond'], ['reseau', 'moteur']],
     metrics: ['Ordre', 'Fréquence au moteur', 'Vitesse'],

@@ -6,11 +6,11 @@
 const P = (sx, sy) => [(sy + sx) / 2, (sy - sx) / 2]
 window.SCENE = {
   nodes: {
-    n0: { at: P(-7.6, 0), color: 'blue', size: 0.9, label: 'Automate · MAC 0' },
-    n1: { at: P(-3.8, 0), color: 'green', size: 0.9, label: 'Régulateur · MAC 1' },
-    n2: { at: P(0, 0), color: 'green', size: 0.9, label: 'Régulateur · MAC 2' },
-    n3: { at: P(3.8, 0), color: 'green', size: 0.9, label: 'Régulateur · MAC 3' },
-    sl: { at: P(7.6, 0), color: 'grey', size: 0.9, label: 'Sonde · esclave' },
+    n0: { at: P(-7.6, 0), kind: 'controller', color: 'blue', size: 0.9, label: 'Automate · MAC 0' },
+    n1: { at: P(-3.8, 0), kind: 'controller', color: 'green', size: 0.9, label: 'Régulateur · MAC 1' },
+    n2: { at: P(0, 0), kind: 'controller', color: 'green', size: 0.9, label: 'Régulateur · MAC 2' },
+    n3: { at: P(3.8, 0), kind: 'controller', color: 'green', size: 0.9, label: 'Régulateur · MAC 3' },
+    sl: { at: P(7.6, 0), kind: 'sensor', color: 'grey', label: 'Sonde · esclave' },
   },
   links: [['n0', 'n1', 'both'], ['n1', 'n2', 'both'], ['n2', 'n3', 'both'], ['n3', 'sl', 'both']],
   metrics: ['Jeton chez', 'Dans l\'anneau', 'Sur le bus'],

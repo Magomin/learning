@@ -7,13 +7,17 @@
 <body style="padding:16px;max-width:1300px">
 <style>.scene svg { max-height: none }</style>
 <div id="scene"></div>
+<div id="turned"></div>
 <script src="../assets/scene.js"></script>
 <script>
 const KINDS = ['box', 'cell', 'cylinder', 'slab', 'crowd', 'person', 'server', 'database', 'screen', 'switch', 'controller', 'panel', 'drive', 'motor', 'neuron',
   'sensor', 'valve', 'valve3', 'pump', 'fan', 'boiler', 'radiator', 'coil', 'damper', 'room',
-  'building', 'relay', 'filter', 'exchanger', 'meter', 'thermostat', 'laptop', 'tank', 'cloud', 'phone']
+  'building', 'relay', 'contactor', 'filter', 'exchanger', 'meter', 'thermostat', 'laptop', 'tank', 'cloud', 'phone']
 const COLORS = ['blue', 'yellow', 'green', 'red', 'grey', 'white']
 const nodes = {}
 KINDS.forEach((kind, i) => { const u = (i % 7) * 4.4, v = Math.floor(i / 7) * 8.4; nodes[kind] = { at: [(u + v) / 2, (v - u) / 2], kind, color: COLORS[i % 6], label: kind } })
+// second step: the same, turned
+const TURNED = Object.fromEntries(KINDS.map((k) => [k + '2', { ...nodes[k], turn: true, label: k + ' turn' }]))
+scene('#turned', { nodes: TURNED, steps: [{ name: 'Turned', text: '' }] })
 scene('#scene', { nodes, steps: [{ name: 'Models', text: '' }, { name: 'States', text: '', state: Object.fromEntries(KINDS.map((k, i) => [k, ['on', 'hot', 'ok', 'off'][i % 4]])) }] })
 </script>
