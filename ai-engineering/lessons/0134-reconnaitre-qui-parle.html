@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reconnaître qui parle · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>Reconnaître qui parle</h1>
+<p class="lede">Ce que tu gagnes : comparer deux voix à la main avec un cosinus, décider avec un seuil, compter les deux erreurs possibles sur une liste d'essais, et lire l'EER, le chiffre qui classe tous les systèmes de reconnaissance du locuteur.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le circuit : <b>enrôler</b> (la moyenne des embeddings de plusieurs clips propres, ramenée à la longueur 1), puis <b>vérifier</b> (le cosinus entre la référence et le clip de test, comparé à un seuil).</li>
+<li>Le seuil échange une erreur contre l'autre : plus haut, moins d'imposteurs acceptés (<i>false accept</i>) et plus de vrais refusés (<i>false reject</i>). On le règle sur des essais pris dans les conditions réelles, jamais une fois pour toutes.</li>
+<li>L'<b>EER</b> est le taux au seuil où les deux erreurs sont égales. Il sert à comparer des modèles ; le seuil de production, lui, se choisit selon l'erreur qui coûte le plus cher.</li>
+<li>Ce qui dégrade les scores, d'après le dépôt : un canal différent de celui de l'entraînement (téléphone contre vidéo), un clip de test de moins de 3 secondes, un enrôlement bruité, des vecteurs non ramenés à la longueur 1.</li>
+<li>Le reste du dépôt en une ligne : vérifier (« est-ce Alice ? ») n'est pas identifier (« qui est-ce, parmi N inscrits ? ») ; les modèles x-vector, ECAPA-TDNN et WavLM, entraînés avec une loss qui écarte les voix les unes des autres (AAM-softmax) ; et la <i>diarization</i>, qui dit qui parle quand dans une réunion.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/06-speaker-recognition-verification">AI Engineering from Scratch, « Speaker Recognition &amp; Verification »</a> (phase 06, leçon 06). Le circuit enrôler puis vérifier, le cosinus, le seuil de 0,75 de son code, la définition des deux erreurs et de l'EER, les 192 dimensions d'ECAPA-TDNN en viennent. Tous les vecteurs (réduits à deux coordonnées pour le dessin) et les vingt scores sont des exemples inventés ici, et leurs taux sont calculés ici.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2005.07143">Desplanques et al. (2020), ECAPA-TDNN</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Référence d'Alice : (0,6 ; 0,8). Clip de test : (0,8 ; 0,6). Les deux vecteurs ont une longueur de 1 et le seuil est 0,75. Cosinus et décision ?</p>
+<button type="button" data-right>0,96 : accepté</button>
+<button type="button">0,48 : refusé</button>
+<button type="button">1,4 : accepté</button>
+<p class="why">0,6 × 0,8 + 0,8 × 0,6 = 0,48 + 0,48 = 0,96, au-dessus de 0,75 : accepté. 0,48 oublie le second produit ; 1,4 additionne les coordonnées au lieu de les multiplier deux à deux.</p>
+</div>
+<div class="quiz">
+<p>Cinq paires de la même voix ont pour scores 0,9 ; 0,8 ; 0,7 ; 0,6 ; 0,4. Cinq paires de voix différentes : 0,65 ; 0,5 ; 0,3 ; 0,2 ; 0,1. On accepte à partir de 0,68. Quels sont les deux taux d'erreur ?</p>
+<button type="button">Vrais refusés 0 %, imposteurs acceptés 40 %</button>
+<button type="button">Vrais refusés 20 %, imposteurs acceptés 20 %</button>
+<button type="button" data-right>Vrais refusés 40 %, imposteurs acceptés 0 %</button>
+<p class="why">Sous 0,68 chez les vraies paires : 0,6 et 0,4, soit 2 sur 5, 40 % de vrais refusés. Chez les imposteurs, le plus haut score est 0,65 : aucun n'atteint le seuil.</p>
+</div>
+<div class="quiz">
+<p>Une banque ne veut laisser passer aucun imposteur : elle monte le seuil de son système vocal. Qu'est-ce qui augmente forcément ?</p>
+<button type="button">Les imposteurs acceptés aussi</button>
+<button type="button" data-right>Les vrais clients refusés</button>
+<button type="button">Rien, l'EER reste fixe</button>
+<p class="why">Monter le seuil fait tomber plus de vrais clients en dessous : moins d'imposteurs acceptés, plus de vrais refusés. L'EER, lui, ne décrit que le seuil où les deux taux sont égaux ; il ne dit pas que les taux restent les mêmes ailleurs.</p>
+</div>
+<div class="quiz">
+<p>Quatre paires de la même voix : 0,9 ; 0,7 ; 0,5 ; 0,3. Quatre paires de voix différentes : 0,6 ; 0,4 ; 0,2 ; 0,1. On refuse sous le seuil, on accepte à partir du seuil. Quel est l'EER, le taux où vrais refusés et imposteurs acceptés sont égaux ?</p>
+<button type="button">50 %</button>
+<button type="button" data-right>25 %</button>
+<button type="button">0 %</button>
+<p class="why">Au seuil 0,5 : une vraie paire sous le seuil (0,3), un imposteur au-dessus (0,6). 1 sur 4 de chaque côté : 25 %. Un EER de 0 % demanderait que le plus bas des vrais (0,3) dépasse le plus haut des imposteurs (0,6).</p>
+</div>
+<div class="quiz">
+<p>Pour enrôler Bob, on a deux clips dont les embeddings sont (1 ; 0) et (0,28 ; 0,96). On en fait la moyenne, puis on ramène le résultat à la longueur 1. Quelle est la référence de Bob ?</p>
+<button type="button" data-right>(0,8 ; 0,6)</button>
+<button type="button">(0,64 ; 0,48)</button>
+<button type="button">(1,28 ; 0,96)</button>
+<p class="why">Moyenne : (0,64 ; 0,48). Sa longueur : √(0,4096 + 0,2304) = √0,64 = 0,8. On divise par 0,8 : (0,8 ; 0,6). (1,28 ; 0,96) est la somme, pas la moyenne.</p>
+</div>
+<div class="quiz">
+<p>Un système de vérification de la voix a été réglé sur des vidéos du web. Installé sur une ligne téléphonique, avec le même seuil, il refuse beaucoup de vrais clients. Quelle cause est la plus probable ?</p>
+<button type="button">Le seuil est trop bas</button>
+<button type="button">La référence est trop longue</button>
+<button type="button" data-right>Le canal audio a changé</button>
+<p class="why">Le téléphone déforme la voix autrement que le micro d'une vidéo : les scores des vraies paires baissent et passent sous l'ancien seuil. Le dépôt demande de régler le seuil sur des données du canal visé. Un seuil trop bas accepterait plus, il ne refuserait pas.</p>
+</div>
+<div class="quiz">
+<p>Deux embeddings pointent dans la même direction : (3 ; 4) et (0,6 ; 0,8). En multipliant les coordonnées deux à deux et en additionnant, on trouve 5 au lieu de 1. Que faut-il faire avant de comparer au seuil ?</p>
+<button type="button">Monter le seuil au-dessus de 5</button>
+<button type="button" data-right>Ramener les vecteurs à longueur 1</button>
+<button type="button">Enrôler la personne une seconde fois</button>
+<p class="why">3 × 0,6 + 4 × 0,8 = 5 parce que (3 ; 4) a une longueur de 5 : le résultat mesure la longueur, pas seulement la direction. Divisé par 5, il devient (0,6 ; 0,8) et le calcul donne 1.</p>
+</div>
+<div class="quiz">
+<p>Tu enrôles Alice avec un seul clip, pris dans un café bruyant. Ensuite ses essais au calme sont souvent refusés. Quel remède donne le dépôt ?</p>
+<button type="button">Baisser le seuil jusqu'à zéro</button>
+<button type="button">Raccourcir le clip de test</button>
+<button type="button" data-right>Moyenner trois clips propres d'Alice</button>
+<p class="why">Un clip bruité donne une référence décalée, et tous les essais suivants sont comparés à elle. La moyenne d'au moins trois clips propres la recentre. Un seuil à zéro accepterait tout le monde ; un test plus court dégrade encore les scores.</p>
+</div>
+<div class="quiz">
+<p>Le dépôt annonce un EER de 3,10 % pour le modèle x-vector et de 0,87 % pour ECAPA-TDNN. Au seuil de l'EER, sur 10 000 essais d'imposteurs, combien sont acceptés par chacun ?</p>
+<button type="button" data-right>310 contre 87</button>
+<button type="button">31 contre 9</button>
+<button type="button">3100 contre 870</button>
+<p class="why">10 000 × 3,10 % = 310 et 10 000 × 0,87 % = 87. Au seuil de l'EER, la même part de vrais essais est refusée.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0134-reconnaitre-qui-parle.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

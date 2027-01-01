@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générer de la musique · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>Générer de la musique : des tokens audio au FAD</h1>
+<p class="lede">Ce que tu gagnes : compter les tokens qu'un modèle comme MusicGen doit écrire pour un clip, expliquer pourquoi il passe par un codec, calculer un FAD à la main, et choisir un modèle selon sa licence.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un son brut est trop long pour un <i>language model</i> : 32 000 nombres par seconde. Un <i>codec</i> neuronal (EnCodec) le coupe en trames et remplace chaque trame par quelques tokens. Pour MusicGen : 50 trames par seconde × 4 <i>codebooks</i> = <b>200 tokens par seconde</b>.</li>
+<li>Les codebooks se corrigent l'un l'autre : le premier code le gros du son, chaque suivant code ce qui reste. Plus de codebooks : un son plus fidèle, et une suite plus longue à prédire.</li>
+<li><b>MusicGen</b> : un language model lit le prompt, écrit les tokens trame après trame, puis le décodeur du codec rend la courbe. Solide jusqu'à 30 s ; au-delà il se répète ou dérive (le dépôt conseille d'enchaîner plusieurs générations en fondu, ou de passer à ACE-Step).</li>
+<li><b>Diffusion</b> (Stable Audio) : on part d'un clip de bruit et on le nettoie en entier, passe après passe. Bonne pour les boucles et les ambiances.</li>
+<li><b>FAD</b> : distance entre les résumés (<i>embeddings</i>) des vrais morceaux et ceux des clips générés ; plus bas = plus proche. Utile pour repérer une régression, mais il ne remplace pas des oreilles humaines.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : guider par une mélodie fredonnée (MusicGen-melody), le score CLAP pour vérifier que le son colle au prompt, les services fermés (Suno, Udio) qui ajoutent les voix, et le droit : instrumental sous licence libre, API payante avec licence, ou ton propre catalogue, et toujours déclarer qu'un morceau est généré.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/09-music-generation">AI Engineering from Scratch, « Music Generation »</a> (phase 06, leçon 09). Le language model sur des tokens EnCodec (32 kHz, 4 codebooks), la limite des 30 s, la diffusion de Stable Audio, le FAD, le tableau des modèles (durée, voix, licence) et les règles de licence en viennent. La forme de la courbe, les numéros de tokens, les probabilités, l'exemple 6,74 des codebooks et les deux FAD (2,5 et 0,25, calculés avec un seul nombre par clip) sont des exemples inventés ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2306.05284">Copet et al., 2023, « MusicGen »</a>, cité par la leçon du dépôt. Les 50 trames par seconde et les 4 tokens sortis dans le même pas viennent de ce papier, pas du texte du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un codec coupe le son en 50 trames par seconde et écrit 4 tokens par trame (4 codebooks). Combien de tokens pour un clip de 30 s ?</p>
+<button type="button">1 500</button>
+<button type="button" data-right>6 000</button>
+<button type="button">960 000</button>
+<p class="why">30 × 50 = 1 500 trames, et 4 tokens par trame : 1 500 × 4 = 6 000. Le 1 500 oublie les codebooks ; 960 000 est le nombre de mesures du son brut à 32 kHz (30 × 32 000).</p>
+</div>
+<div class="quiz">
+<p>FAD avec un seul nombre par clip : (écart des moyennes)² + (écart des étalements)². Vrais morceaux : moyenne 10, étalement 2. Clips générés : moyenne 13, étalement 4. Que vaut le FAD ?</p>
+<button type="button" data-right>13</button>
+<button type="button">5</button>
+<button type="button">9</button>
+<p class="why">(10 − 13)² + (2 − 4)² = 9 + 4 = 13. Le 5 oublie les carrés (3 + 2) ; le 9 ne compte que les moyennes et rate le fait que les clips générés sont deux fois plus étalés.</p>
+</div>
+<div class="quiz">
+<p>Un language model prédit mal une suite de 320 000 nombres (10 s de son à 32 kHz). Que fait MusicGen pour s'en sortir ?</p>
+<button type="button">Il échantillonne à 8 kHz seulement</button>
+<button type="button">Il génère chaque seconde à part</button>
+<button type="button" data-right>Il prédit les tokens d'un codec</button>
+<p class="why">Le codec résume chaque trame en 4 tokens : 10 s deviennent 2 000 tokens, 160 fois moins, et son décodeur refait la courbe à la fin. Baisser à 8 kHz laisse encore 80 000 nombres et abîme le son ; des secondes générées à part ne se raccordent pas.</p>
+</div>
+<div class="quiz">
+<p>Une trame vaut 9,3. Codebook 1 : entrées 0, 4, 8, 12. Codebook 2, qui code le reste : entrées 0, 1, 2, 3. Chaque codebook prend l'entrée la plus proche. Quelle erreur reste après les deux ?</p>
+<button type="button" data-right>0,3</button>
+<button type="button">1,3</button>
+<button type="button">0,7</button>
+<p class="why">Codebook 1 : 8 est le plus proche de 9,3, reste 1,3. Codebook 2 : 1 est le plus proche de 1,3, reste 0,3 (8 + 1 = 9). Le 1,3 s'arrête au premier codebook ; le 0,7 prend l'entrée 2, plus loin de 1,3 que l'entrée 1.</p>
+</div>
+<div class="quiz">
+<p>Un son est mesuré 16 000 fois par seconde. Un codec en tire 50 trames par seconde, avec 8 tokens par trame. Par combien la suite à prédire est-elle raccourcie ?</p>
+<button type="button">Par 8</button>
+<button type="button">Par 320</button>
+<button type="button" data-right>Par 40</button>
+<p class="why">50 × 8 = 400 tokens par seconde ; 16 000 / 400 = 40. Le 320 (16 000 / 50) compte les trames et oublie qu'il y a 8 tokens dans chacune.</p>
+</div>
+<div class="quiz">
+<p>Tu passes un codec de 4 à 8 codebooks, sans changer le nombre de trames par seconde. Qu'est-ce que ça change pour le language model et pour le son ?</p>
+<button type="button">Moins fidèle, deux fois plus court</button>
+<button type="button" data-right>Plus fidèle, deux fois plus long</button>
+<button type="button">Plus fidèle, sans rien changer d'autre</button>
+<p class="why">Chaque codebook ajouté corrige le reste laissé par les précédents : le son gagne en détail. Mais chaque trame coûte 8 tokens au lieu de 4 : la suite à prédire double, et le modèle est plus lent et dérive plus tôt.</p>
+</div>
+<div class="quiz">
+<p>Après une mise à jour, le FAD de ton modèle passe de 4 à 3 contre la même référence, mais tes auditeurs trouvent les morceaux moins bons. Que fais-tu ?</p>
+<button type="button">Je livre, le FAD a baissé</button>
+<button type="button">Je doute, un FAD doit monter</button>
+<button type="button" data-right>Je garde l'ancien modèle, l'écoute tranche</button>
+<p class="why">Un FAD plus bas veut dire « plus proche de la référence en moyenne », pas « plus agréable ». Le dépôt le réserve aux tests de régression par genre et rappelle qu'il ne remplace pas des auditeurs.</p>
+</div>
+<div class="quiz">
+<p>Tu vends une appli et il te faut une musique de fond sans voix, générée par un modèle que tu fais tourner toi-même. MusicGen est sous licence MIT, Stable Audio Open sous licence non commerciale, Suno est un service fermé et payant. Lequel prends-tu ?</p>
+<button type="button">Stable Audio Open</button>
+<button type="button" data-right>MusicGen, licence MIT</button>
+<button type="button">Suno, service payant</button>
+<p class="why">La licence MIT autorise l'usage commercial, et MusicGen suffit pour de l'instrumental. La licence de Stable Audio Open interdit de vendre ; Suno ne tourne pas chez toi, c'est une API avec une licence par morceau.</p>
+</div>
+<div class="quiz">
+<p>Un modèle écrit une trame par pas, et il faut 50 trames par seconde de musique. Ta machine fait 20 pas par seconde. Combien de temps pour générer un clip de 10 s ?</p>
+<button type="button" data-right>25 s</button>
+<button type="button">100 s</button>
+<button type="button">2,5 s</button>
+<p class="why">10 s de musique = 10 × 50 = 500 pas ; 500 / 20 = 25 s. Le 100 s compte un pas par token (2 000 tokens avec 4 codebooks) alors que les 4 tokens d'une trame sortent dans le même pas.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0137-generer-de-la-musique.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
