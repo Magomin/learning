@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GloVe, FastText et les sous-mots · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>GloVe, FastText et les sous-mots</h1>
+<p class="lede">Ce que tu gagnes : couper un mot en morceaux à la main, à la façon de FastText puis de BPE, et expliquer pourquoi un mot jamais vu reçoit quand même un vecteur ou une suite de tokens.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Word2Vec et <i>GloVe</i> gardent un vecteur par mot : un mot absent de l'entraînement (<i>OOV</i>) n'en a aucun.</li>
+<li>GloVe compte d'abord les voisins dans une <i>co-occurrence matrix</i> X, puis règle les vecteurs pour que dot product + bias ≈ ln(X). Les paires rares pèsent moins dans l'erreur : poids (X / 100)<sup>0,75</sup>, plafonné à 1.</li>
+<li><i>FastText</i> : un mot = la somme des vecteurs de ses morceaux de 3 à 6 caractères, pris entre &lt; et &gt;. Un mot nouveau se compose avec les morceaux déjà connus.</li>
+<li><i>BPE</i> : partir des lettres, fusionner la paire de voisins la plus fréquente, recommencer. Pour découper un mot, on rejoue les fusions dans l'ordre.</li>
+<li>Choisir : GloVe ou FastText pour des vecteurs de mots tout prêts (FastText s'il y a des fautes, des mots nouveaux, beaucoup de terminaisons) ; pour un LLM, toujours le tokenizer livré avec lui.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/04-glove-fasttext-subword">AI Engineering from Scratch, « GloVe, FastText, and Subword Embeddings »</a> (phase 05, leçon 04). Le mot « where » et ses morceaux, « whereupon », le corpus low, lower, newest, widest et le découpage de « lowest » en viennent ; tous les comptes sont recalculés ici (le dépôt affiche 13 morceaux pour « where », il y en a 15 avec sa propre fonction). La table de vecteurs, les trois phrases du chat et les vecteurs additionnés sont des exemples inventés.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://arxiv.org/abs/1607.04606">Bojanowski et al. (2017), « Enriching Word Vectors with Subword Information »</a>, l'article de FastText.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>FastText entoure « chat » de &lt; et &gt;, ce qui donne &lt;chat&gt;. Combien de morceaux de 3 caractères en tire-t-il ?</p>
+<button type="button">2</button>
+<button type="button" data-right>4</button>
+<button type="button">6</button>
+<p class="why">&lt;chat&gt; a 6 caractères, donc 6 − 3 + 1 = 4 fenêtres de 3 : &lt;ch, cha, hat, at&gt;. Répondre 2 oublie les marques de bord, qui font les morceaux de début et de fin ; 6 est le nombre de caractères.</p>
+</div>
+<div class="quiz">
+<p>BPE sur le corpus « hug » × 10, « pug » × 5, « hugs » × 5, chaque mot coupé en lettres plus la marque de fin. Quelle paire de voisins est fusionnée en premier ?</p>
+<button type="button">h puis u</button>
+<button type="button">g puis s</button>
+<button type="button" data-right>u puis g</button>
+<p class="why">« u g » est dans les trois mots : 10 + 5 + 5 = 20. « h u » n'est que dans hug et hugs : 15. « g s » n'est que dans hugs : 5. BPE fusionne la paire la plus fréquente, donc « ug ».</p>
+</div>
+<div class="quiz">
+<p>Un modèle Word2Vec ou GloVe, qui garde un vecteur par mot, rencontre « dogecoin », absent de son entraînement. Qu'a-t-il pour ce mot ?</p>
+<button type="button" data-right>Aucun vecteur pour lui</button>
+<button type="button">Le vecteur du voisin</button>
+<button type="button">La somme des lettres</button>
+<p class="why">Sa table a une ligne par mot vu, et rien d'autre : un mot hors vocabulaire n'a pas de ligne. Additionner des morceaux est l'idée de FastText, pas la sienne.</p>
+</div>
+<div class="quiz">
+<p>GloVe vise : dot product + bias du mot + bias du voisin ≈ ln(X), X étant le nombre de fois où la paire a été vue. Pour une paire, X = 50 (ln 50 = 3,91), le dot product vaut 3,2 et les deux bias 0,4 et 0,3. Que vaut prédiction − cible ?</p>
+<button type="button" data-right>−0,01</button>
+<button type="button">−46,1</button>
+<button type="button">−0,71</button>
+<p class="why">Prédiction : 3,2 + 0,4 + 0,3 = 3,9. Cible : ln(50) = 3,91. Écart : −0,01. Le −46,1 compare au compte 50 lui-même au lieu de son ln ; le −0,71 oublie les deux bias.</p>
+</div>
+<div class="quiz">
+<p>BPE a appris quatre fusions, dans cet ordre : e + s, es + t, l + o, lo + w. Le mot nouveau « slowest » part de s l o w e s t plus la marque de fin. Combien de morceaux reste-t-il après les quatre fusions ?</p>
+<button type="button">2 morceaux</button>
+<button type="button" data-right>4 morceaux</button>
+<button type="button">8 morceaux</button>
+<p class="why">s · low · est · marque de fin : 4 morceaux. Le « s » du début et la marque de fin n'entrent dans aucune fusion apprise, ils restent seuls. 8 est le compte avant toute fusion.</p>
+</div>
+<div class="quiz">
+<p>FastText coupe « vanne » en 15 morceaux et « vannes » en 19 ; 10 morceaux sont communs aux deux. Le modèle n'a vu que « vanne ». Quelle part des morceaux de « vannes » a déjà un vecteur ?</p>
+<button type="button">67 %</button>
+<button type="button">42 %</button>
+<button type="button" data-right>53 %</button>
+<p class="why">10 morceaux connus sur les 19 de « vannes » : 10 / 19 = 53 %. Le 67 % divise par les 15 de « vanne » ; le 42 % divise par les 24 morceaux différents des deux mots réunis.</p>
+</div>
+<div class="quiz">
+<p>Tu charges un LLM déjà entraîné, mais tu découpes ton texte avec un tokenizer BPE appris sur un autre corpus que le sien. Que reçoit le modèle ?</p>
+<button type="button">Une erreur dès le premier mot</button>
+<button type="button">Un texte simplement découpé plus finement</button>
+<button type="button" data-right>Des identifiants qui désignent d'autres morceaux</button>
+<p class="why">Le modèle ne lit que des numéros de morceaux, et chaque tokenizer a sa propre liste de fusions, donc ses propres numéros. Rien ne plante : le modèle lit un autre texte que le tien, en silence. On garde toujours le tokenizer livré avec le modèle.</p>
+</div>
+<div class="quiz">
+<p>GloVe vise ln(X) et non X, le nombre de fois où une paire de mots a été vue. Une paire est vue 1 000 fois, une autre 10 fois. Quel écart entre leurs deux cibles ?</p>
+<button type="button" data-right>4,6</button>
+<button type="button">990</button>
+<button type="button">100</button>
+<p class="why">ln(1 000) − ln(10) = ln(100) = 4,6. Chaque fois que le compte est multiplié par 10, la cible monte de 2,3 seulement : les paires très fréquentes n'écrasent pas les autres. 990 est l'écart des comptes, 100 leur rapport.</p>
+</div>
+<div class="quiz">
+<p>FastText range « played » tout près de « playing » sans qu'on lui ait donné la moindre règle de conjugaison. D'où vient ce rapprochement ?</p>
+<button type="button">D'une règle sur les verbes</button>
+<button type="button" data-right>Des morceaux communs comme play</button>
+<button type="button">De leur fréquence presque égale</button>
+<p class="why">Les deux mots partagent &lt;pl, pla, lay, play, &lt;pla et &lt;play : six vecteurs identiques dans les deux sommes. C'est pourquoi FastText tient bien sur les langues à nombreuses terminaisons.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0103-glove-fasttext-et-sous-mots.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

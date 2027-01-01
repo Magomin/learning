@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokenization, stemming, lemmatization · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Tokenization, stemming, lemmatization</h1>
+<p class="lede">Ce que tu gagnes : découper une phrase en tokens à la main, dérouler les règles d'un stemmer dans l'ordre, et savoir quand un lemmatizer se trompe faute de la bonne étiquette.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>Tokenizer</b> : il découpe le texte en tokens avec des motifs essayés dans l'ordre. Ce sont eux qui décident que « 3pm » fait deux tokens ; un cas particulier (une adresse web) demande un motif placé avant les autres.</li>
+<li><b>Stemmer</b> : des règles de fin de mot, la première qui convient gagne. Rapide, sans dictionnaire, et son résultat n'est pas toujours un mot (« poni »).</li>
+<li><b>Lemmatizer</b> : une table (mot, POS tag) → forme du dictionnaire. Plus lent, juste, mais seulement si l'étiquette est la bonne.</li>
+<li>Choisir : stemmer quand la vitesse compte et qu'un peu de bruit passe (index de recherche) ; lemmatizer quand le sens compte ou que quelqu'un lira le résultat.</li>
+<li>En production : la <b>même</b> fonction de préparation à l'entraînement et à l'usage ; versions des bibliothèques figées, et un test qui compare le découpage d'une vingtaine de phrases à chaque mise à jour. Avec un <i>transformer</i>, on prend le tokenizer du modèle et on saute tout le reste.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/01-text-processing">AI Engineering from Scratch, « Text Processing: Tokenization, Stemming, Lemmatization »</a> (phase 05, leçon 01). La phrase, les trois motifs, les quatre règles de Porter et la table des lemmas en viennent ; les sorties ont été recalculées ici. Les mots des quiz (bus, flies, glass, swimming…) sont des exemples choisis ici, passés dans ces mêmes règles.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://tartarus.org/martin/PorterStemmer/def.txt">Porter, M. F. (1980), « An algorithm for suffix stripping »</a>, l'article d'origine du stemmer.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un stemmer lit ces règles de haut en bas et applique la première qui convient : fin « sses » → « ss » ; fin « ies » → « i » ; fin « ss » → inchangé ; fin « s » → on enlève le s. Que devient « bus » ?</p>
+<button type="button">bus</button>
+<button type="button" data-right>bu</button>
+<button type="button">b</button>
+<p class="why">« bus » ne finit ni par sses, ni par ies, ni par ss : la règle s enlève la dernière lettre. Le stemmer ne sait pas que « bus » est déjà un singulier : il coupe.</p>
+</div>
+<div class="quiz">
+<p>Un tokenizer essaie dans l'ordre : une suite de lettres (une apostrophe au milieu est permise) ; une suite de chiffres ; sinon un signe tout seul. Les espaces sont ignorés. Combien de tokens pour « Don't pay $5! » ?</p>
+<button type="button" data-right>5 tokens</button>
+<button type="button">3 tokens</button>
+<button type="button">7 tokens</button>
+<p class="why">Don't · pay · $ · 5 · ! : cinq. 3, c'est couper aux espaces seulement ; 7, c'est oublier que l'apostrophe entre deux lettres reste dans le mot.</p>
+</div>
+<div class="quiz">
+<p>Ton classifieur a été entraîné sur du texte mis en minuscules et passé au stemmer. En production il reçoit le texte brut des utilisateurs, et ses résultats s'effondrent. La cause la plus probable ?</p>
+<button type="button">Le stemmer était trop lent</button>
+<button type="button">Les utilisateurs écrivent trop peu</button>
+<button type="button" data-right>Le prétraitement diffère en production</button>
+<p class="why">Le modèle a appris sur « cat » et reçoit « Cats » : ce ne sont plus les mêmes tokens. La préparation du texte doit être la même fonction à l'entraînement et à l'usage.</p>
+</div>
+<div class="quiz">
+<p>Règles d'un stemmer, la première qui convient gagne : fin « sses » → « ss » ; fin « ies » → « i » ; fin « ss » → inchangé ; fin « s » → on enlève le s. Que devient « flies » ?</p>
+<button type="button">fly</button>
+<button type="button">flie</button>
+<button type="button" data-right>fli</button>
+<p class="why">« flies » finit par ies : on remplace ies par i, soit fl + i. « flie » appliquerait la règle s, lue trop tard ; « fly » est ce que rendrait un lemmatizer, pas ces règles.</p>
+</div>
+<div class="quiz">
+<p>Un lemmatizer cherche (mot, étiquette) dans sa table. S'il ne trouve pas : pour un VERB il enlève « ing » à la fin, pour un NOUN il enlève le « s » final, sinon il rend le mot. La table ne contient que (is, VERB) → be. Faute d'étiqueteur, tout est marqué NOUN. Que rend-il pour « is » ?</p>
+<button type="button" data-right>i</button>
+<button type="button">be</button>
+<button type="button">is</button>
+<p class="why">(is, NOUN) n'est pas dans la table, donc la règle de secours des NOUN enlève le s : « i ». Avec la bonne étiquette, VERB, il aurait trouvé « be ».</p>
+</div>
+<div class="quiz">
+<p>Un lemmatizer cherche (mot, étiquette) dans sa table. S'il ne trouve pas : pour un VERB il enlève « ing » à la fin, pour un NOUN il enlève le « s » final. (swimming, VERB) n'est pas dans la table. Que rend-il ?</p>
+<button type="button">swim</button>
+<button type="button" data-right>swimm</button>
+<button type="button">swimming</button>
+<p class="why">La règle de secours enlève « ing » et rien d'autre : swimm, avec ses deux m. Seule une ligne de la table, ou une règle sur les consonnes doublées, donnerait « swim ».</p>
+</div>
+<div class="quiz">
+<p>Deux règles d'un stemmer, la première qui convient gagne : fin « ss » → inchangé, puis fin « s » → on enlève le s. Quelqu'un inverse leur ordre. Que devient « glass » ?</p>
+<button type="button">glass</button>
+<button type="button" data-right>glas</button>
+<button type="button">gla</button>
+<p class="why">La règle s passe maintenant en premier et enlève un s : « glas ». Elle ne s'applique qu'une fois. Dans le bon ordre, la règle ss arrêtait tout et gardait « glass ».</p>
+</div>
+<div class="quiz">
+<p>Tu affiches à l'utilisateur les mots-clés tirés de ses documents, ramenés à une forme commune. Stemmer ou lemmatizer ?</p>
+<button type="button" data-right>Lemmatizer, ses sorties sont des mots</button>
+<button type="button">Stemmer, ses sorties sont plus courtes</button>
+<button type="button">Stemmer, il connaît mieux la grammaire</button>
+<p class="why">Un stem comme « poni » n'est pas un mot : on ne le montre pas à quelqu'un. Le stemmer ne connaît aucune grammaire, il coupe des fins de mots ; il convient à un index de recherche, que personne ne lit.</p>
+</div>
+<div class="quiz">
+<p>Tu mets à jour ta bibliothèque de traitement du texte, sans toucher à ton code ni au modèle. La précision baisse doucement. Que vérifier d'abord ?</p>
+<button type="button">Le modèle a oublié ses poids</button>
+<button type="button">Les phrases sont devenues plus longues</button>
+<button type="button" data-right>Le découpage en tokens a changé</button>
+<p class="why">D'une version à l'autre, une bibliothèque peut découper autrement (« don't » en un ou en deux tokens). Le modèle reçoit alors des tokens qu'il n'a pas vus à l'entraînement. Parade : figer les versions et tester le découpage de phrases témoins.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0100-tokenization-stemming-lemmatization.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reconnaître les entités nommées (NER) · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Reconnaître les entités nommées (NER)</h1>
+<p class="lede">Ce que tu gagnes : savoir coder des noms propres en labels BIO, les relire à la main, et noter un modèle de NER par entité plutôt que par mot.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La NER sort d'un texte les noms propres avec leur type (personne, organisation, lieu…). C'est la base de toute extraction : CV, contrats, dossiers médicaux à anonymiser.</li>
+<li>Codage BIO, un label par <i>token</i> : B-TYPE ouvre une entité, I-TYPE la continue, O est hors entité. Relire : un B ouvre, un I du même type allonge, le reste ferme.</li>
+<li>On note par entité : bords et type exacts, sinon c'est une entité fausse plus une entité manquée. La note par token est toujours plus flatteuse.</li>
+<li>L'échelle des méthodes, chacune corrigeant la précédente : dictionnaire (<i>gazetteer</i>), HMM, CRF (un score par paire de labels voisins), BiLSTM-CRF, puis un <i>transformer</i> comme BERT avec un label par token. Aujourd'hui on essaie d'abord un LLM sans entraînement.</li>
+<li>BIO ne sait pas écrire deux entités emboîtées, et un modèle entraîné sur des journaux tombe sur des contrats ou des comptes rendus médicaux : il faut le réentraîner sur le domaine.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/06-named-entity-recognition">AI Engineering from Scratch, « Named Entity Recognition »</a> (phase 5, leçon 06). La phrase « The New York City mayor visited OpenAI », ses deux entités, les listes du dictionnaire, la règle de relecture et « Bank of America Tower » en viennent. La prédiction qui s'arrête à « New York », le I-ORG isolé et leurs notes (87,5 %, 50 %) sont un exemple inventé, calculé ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1603.01360">Lample et al. (2016), « Neural Architectures for Named Entity Recognition »</a>, l'article du BiLSTM-CRF que cite le dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>« Ada Lovelace visite Mountain View » porte les labels B-PER, I-PER, O, B-LOC, I-LOC. Combien d'entités ?</p>
+<button type="button">4</button>
+<button type="button" data-right>2</button>
+<button type="button">5</button>
+<p class="why">Un B ouvre une entité, le I qui suit l'allonge : « Ada Lovelace » (PER) et « Mountain View » (LOC). 4 est le nombre de mots étiquetés, pas d'entités.</p>
+</div>
+<div class="quiz">
+<p>Un texte contient 4 vraies entités. Le modèle en propose 5, dont 3 exactes. Précision = exactes / proposées, rappel = exactes / vraies, F1 = 2 × P × R / (P + R). Que vaut le F1 par entité ?</p>
+<button type="button">60 %</button>
+<button type="button">75 %</button>
+<button type="button" data-right>67 %</button>
+<p class="why">P = 3/5 = 0,6 ; R = 3/4 = 0,75 ; F1 = 2 × 0,6 × 0,75 / 1,35 = 0,667. 60 % est la précision seule, 75 % le rappel seul.</p>
+</div>
+<div class="quiz">
+<p>La vraie entité est « New York City ». Le modèle rend « New York ». Que compte la note par entité ?</p>
+<button type="button" data-right>Une fausse et une manquée</button>
+<button type="button">Deux tiers d'une entité juste</button>
+<button type="button">Une entité juste, bord ignoré</button>
+<p class="why">Par entité, les bords doivent être exacts. « New York » est une entité proposée à tort, et « New York City » n'a pas été retrouvée : l'erreur coûte en précision et en rappel.</p>
+</div>
+<div class="quiz">
+<p>Cinq tokens portent les labels O, B-ORG, I-ORG, B-ORG, O. Combien d'entités ?</p>
+<button type="button">1</button>
+<button type="button">3</button>
+<button type="button" data-right>2</button>
+<p class="why">Chaque B ouvre une nouvelle entité, même juste après une autre du même type : une de deux tokens, puis une d'un token. C'est à cela que sert le B.</p>
+</div>
+<div class="quiz">
+<p>Une phrase de 20 tokens contient 2 entités. Le modèle a 19 labels justes ; sa seule erreur oublie le dernier mot d'une entité. F1 par entité (bords exacts exigés) ?</p>
+<button type="button" data-right>50 %</button>
+<button type="button">95 %</button>
+<button type="button">90 %</button>
+<p class="why">Il propose 2 entités, 1 exacte : précision 1/2. 2 vraies, 1 retrouvée : rappel 1/2. F1 = 50 %. 95 % est la note par token (19/20), bien plus flatteuse.</p>
+</div>
+<div class="quiz">
+<p>Règle de relecture : seul un B ouvre une entité, un I sans entité ouverte est ignoré. Le modèle sort O, I-LOC, I-LOC, O. Combien d'entités lues ?</p>
+<button type="button">1</button>
+<button type="button" data-right>0</button>
+<button type="button">2</button>
+<p class="why">Aucun B, donc aucune entité n'est ouverte : les deux I sont ignorés. Le lieu est perdu alors que le modèle l'avait presque trouvé.</p>
+</div>
+<div class="quiz">
+<p>Un système à dictionnaire étiquette ORG le mot « Apple » dans « an Apple pie recipe ». Quelle cause ?</p>
+<button type="button">Le dictionnaire est trop petit</button>
+<button type="button">La phrase est trop courte</button>
+<button type="button" data-right>Il ignore les mots voisins</button>
+<p class="why">Le dictionnaire regarde le mot seul : « Apple » y est, donc ORG. Seuls les voisins (« pie », « recipe ») disent que c'est le fruit. Un dictionnaire plus gros ne change rien.</p>
+</div>
+<div class="quiz">
+<p>« Bank of America Tower » est un bâtiment, et « Bank of America », dedans, une entreprise. Pourquoi BIO ne peut-il pas écrire les deux ?</p>
+<button type="button" data-right>Un seul label par token</button>
+<button type="button">Quatre tokens, c'est trop long</button>
+<button type="button">Le type bâtiment n'existe pas</button>
+<p class="why">« Bank » devrait être à la fois le début du bâtiment et celui de l'entreprise. Avec un label par token, deux entités qui se recouvrent ne peuvent pas s'écrire.</p>
+</div>
+<div class="quiz">
+<p>Un modèle choisit chaque label sans regarder les autres et sort O puis I-ORG. Qu'ajoute un CRF pour l'éviter ?</p>
+<button type="button">Un dictionnaire de noms connus</button>
+<button type="button" data-right>Un score par paire voisine</button>
+<button type="button">Des labels encore plus fins</button>
+<p class="why">Le CRF note chaque paire de labels qui se suivent et choisit la meilleure suite entière. Il apprend que « O puis I-ORG » ne se voit jamais dans les données.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0105-reconnaitre-les-entites-nommees.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

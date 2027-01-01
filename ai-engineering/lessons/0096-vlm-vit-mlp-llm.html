@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision-Language Models : ViT, MLP, LLM · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Vision-Language Models : ViT, MLP, LLM</h1>
+<p class="lede">Ce que tu gagnes : expliquer comment un modèle répond par écrit à une question sur une image, refaire à la main le calcul de la pièce qui relie la vision au texte, et mesurer quand il invente.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un VLM, c'est trois pièces à la suite. Le <b>ViT</b> change l'image en tokens, un par patch. Le <b>projector</b> (un MLP de 2 à 4 couches) donne à chaque token la taille et l'espace des mots du LLM. Le <b>LLM</b> lit tokens image et mots dans une seule suite, et écrit la réponse.</li>
+<li>Le prompt réserve une place &lt;image&gt; par token image ; chaque place est remplacée par un token projeté. Le compte doit tomber juste.</li>
+<li>Le projector est la pièce qu'on entraîne le plus souvent : environ 20 millions de paramètres avec les tailles 768 → 4096 → 4096, face à des milliards pour le reste. Trois étapes d'entraînement : alignement (projector seul), pré-entraînement (tout), <i>instruction tuning</i> (apprendre à répondre à des consignes).</li>
+<li>CMER : la part des réponses très sûres (confiance au-dessus de 0,8) mais peu ressemblantes à l'image (cosine sous 0,25). On le suit comme un indicateur, et on envoie ces réponses en relecture.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : DeepStack donne au projector les tokens de plusieurs profondeurs du ViT, mis bout à bout ; on adapte un VLM à son domaine avec LoRA sur 5 000 à 50 000 exemples ; les VLM restent faibles en raisonnement spatial (50 à 60 %) ; les grands modèles ouverts du moment sont Qwen3-VL, InternVL3.5, LLaVA-Next et GLM-4.6V.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/25-vision-language-models">AI Engineering from Scratch, « Vision-Language Models — The ViT-MLP-LLM Pattern »</a> (phase 04, leçon 25). Les trois pièces, les places &lt;image&gt;, les tailles 768 → 4096 → 4096 du projector, les 8 milliards de paramètres de Qwen3-VL-8B, l'étape d'alignement, le CMER et ses seuils 0,8 et 0,25 en viennent ; l'image 4 × 4, les tokens à 2 et 3 nombres, W1 et W2, ReLU à la place de GELU et les 8 réponses du dernier graphique sont un exemple inventé ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2511.21631">Qwen3-VL Technical Report (arXiv 2511.21631)</a>, cité par la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un projector à deux couches, sans biais : h = ReLU(W1 · v), puis sortie = W2 · h (ReLU remplace un négatif par 0). Token du ViT : v = [1, 3]. Lignes de W1 : (2, −1) et (1, 1). Lignes de W2 : (1, 1), (0, 2) et (3, 0). Quel token sort ?</p>
+<button type="button">[3, 8, −3]</button>
+<button type="button" data-right>[4, 8, 0]</button>
+<button type="button">[7, 4, 15]</button>
+<p class="why">W1 · v = [2 − 3, 1 + 3] = [−1, 4] ; ReLU → [0, 4] ; W2 · h = [0 + 4, 2 × 4, 0] = [4, 8, 0]. [3, 8, −3] oublie ReLU et garde le −1 ; [7, 4, 15] lit W1 par colonnes au lieu de le lire par lignes.</p>
+</div>
+<div class="quiz">
+<p>Un ViT coupe une image de 224 × 224 pixels en patches de 14 pixels de côté, et rend un token par patch. Combien de places &lt;image&gt; le prompt du VLM doit-il réserver pour cette image ?</p>
+<button type="button" data-right>256 places</button>
+<button type="button">16 places</button>
+<button type="button">196 places</button>
+<p class="why">224 / 14 = 16 patches par côté, donc 16 × 16 = 256 tokens, et autant de places : chaque place reçoit un token projeté. 16 ne compte qu'un côté ; 196 est le compte pour des patches de 16 pixels (14 × 14).</p>
+</div>
+<div class="quiz">
+<p>Tu branches les tokens d'un ViT (768 nombres chacun) directement dans un LLM dont chaque mot est un vecteur de 4096 nombres, sans projector entre les deux. Que se passe-t-il d'abord ?</p>
+<button type="button">Le LLM répond au hasard</button>
+<button type="button">Le ViT oublie ses patches</button>
+<button type="button" data-right>Les tailles ne collent pas</button>
+<p class="why">Un vecteur de 768 nombres ne peut pas prendre la place d'un vecteur de 4096 dans la suite que lit le LLM : le calcul ne démarre même pas. Et même à taille égale, les nombres du ViT ne voudraient rien dire pour le LLM : c'est le projector, entraîné, qui fait la traduction.</p>
+</div>
+<div class="quiz">
+<p>Un projector est fait de deux couches denses avec biais : la première va de 1024 à 2048 nombres, la seconde de 2048 à 2048. Combien de paramètres compte-t-il, à peu près ?</p>
+<button type="button" data-right>6,3 millions</button>
+<button type="button">4,2 millions</button>
+<button type="button">2,1 millions</button>
+<p class="why">Une couche dense compte entrées × sorties poids, plus un biais par sortie. 1024 × 2048 + 2048 = 2 099 200 ; 2048 × 2048 + 2048 = 4 196 352 ; total 6 295 552. Les deux autres réponses ne comptent qu'une des deux couches.</p>
+</div>
+<div class="quiz">
+<p>Le CMER est la part des réponses d'un VLM dont la confiance dépasse 0,8 alors que la ressemblance image-texte est sous 0,25. Sur 10 réponses (confiance / ressemblance) : 6 sont à 0,9 / 0,40 ; 3 à 0,9 / 0,10 ; 1 à 0,5 / 0,10. Que vaut le CMER ?</p>
+<button type="button">40 %</button>
+<button type="button">60 %</button>
+<button type="button" data-right>30 %</button>
+<p class="why">Seules les 3 réponses à 0,9 / 0,10 sont à la fois très sûres et peu ressemblantes : 3 / 10 = 30 %. La réponse à 0,5 / 0,10 ne compte pas : le modèle y hésite lui-même. Les 6 à 0,40 de ressemblance sont fondées sur l'image.</p>
+</div>
+<div class="quiz">
+<p>DeepStack : au lieu de prendre les tokens de la dernière couche du ViT seulement, on prend ceux de 3 profondeurs et, pour chaque patch, on met ses 3 vecteurs bout à bout. L'image donne 16 patches et chaque vecteur a 32 nombres. Que reçoit le projector ?</p>
+<button type="button">48 tokens de 32</button>
+<button type="button" data-right>16 tokens de 96</button>
+<button type="button">16 tokens de 32</button>
+<p class="why">Bout à bout pour chaque patch : le nombre de patches ne change pas (16), la longueur de chaque token triple (3 × 32 = 96). 48 tokens de 32 mettrait les couches à la suite comme des patches en plus ; 16 tokens de 32 ferait une moyenne et perdrait le détail fin des couches basses.</p>
+</div>
+<div class="quiz">
+<p>Un VLM en production décrit un chat qui n'est pas dans l'image. Sa confiance est de 0,93 ; la ressemblance CLIP entre l'image et sa phrase est de 0,08. Tes seuils de CMER : 0,8 et 0,25. Que faire de cette réponse ?</p>
+<button type="button">La servir telle quelle</button>
+<button type="button" data-right>L'envoyer en relecture humaine</button>
+<button type="button">Réentraîner tout le modèle</button>
+<p class="why">0,93 dépasse 0,8 et 0,08 est sous 0,25 : la réponse est sûre d'elle mais ne colle pas à l'image, le cas que le CMER compte. On la route vers un humain. Réentraîner un modèle pour une réponse n'a pas de sens ; c'est la hausse du taux dans le temps qui alerte.</p>
+</div>
+<div class="quiz">
+<p>CLIP range images et phrases dans le même espace et note leur ressemblance. Pourquoi ne suffit-il pas pour répondre à la question « combien de voitures rouges sur cette photo ? »</p>
+<button type="button" data-right>Il n'écrit aucun texte</button>
+<button type="button">Il ignore les couleurs</button>
+<button type="button">Il voit trop flou</button>
+<p class="why">CLIP rend un score de ressemblance entre une image et un texte qu'on lui fournit : il ne produit aucun mot. Un VLM ajoute un LLM, qui écrit, et un projector pour lui faire lire les tokens de l'image.</p>
+</div>
+<div class="quiz">
+<p>Tu adaptes un VLM de 8 milliards de paramètres. Tu gèles le ViT et le LLM et tu n'entraînes que le projector, qui compte 20 millions de paramètres. Quelle part des paramètres du modèle entraînes-tu ?</p>
+<button type="button">25 %</button>
+<button type="button">2,5 %</button>
+<button type="button" data-right>0,25 %</button>
+<p class="why">20 millions / 8 000 millions = 0,0025, soit 0,25 %. C'est ce qui rend l'étape d'alignement bon marché : une toute petite pièce apprend à traduire entre deux gros modèles qui ne bougent pas.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0096-vlm-vit-mlp-llm.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
