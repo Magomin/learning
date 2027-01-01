@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classer un son · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>Classer un son : du k-NN sur MFCC à BEATs</h1>
+<p class="lede">Ce que tu gagnes : transformer à la main un clip en un vecteur de taille fixe, le classer par vote de ses plus proches voisins, et repérer un modèle qui a 90 % d'accuracy mais rate toute une classe.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un clip a une durée quelconque, un classifieur veut une taille fixe. La base du dépôt : mesurer chaque trame (13 MFCC), puis garder la <b>moyenne et la variance</b> de chaque mesure sur tout le clip (26 nombres).</li>
+<li><b>k-NN</b> : cosinus entre le clip et chaque clip étiqueté de la banque, puis vote des k plus proches. Rien à entraîner, pas de GPU, et une bonne base sous 1 000 clips.</li>
+<li>Le vrai problème est dans les données : classes déséquilibrées, bruit, étiquettes douteuses. L'accuracy ment quand une classe domine : regarde le <b>rappel par classe</b> (et le macro-F1, la moyenne du score F1 de chaque classe).</li>
+<li>Aujourd'hui : log-mel → réseau → une probabilité par classe. CNN sur le log-mel vu comme une image, puis AST (transformer), puis BEATs pré-entraîné. Règle du dépôt : partir d'un modèle pré-entraîné et n'ajuster que la fin.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : l'échantillonnage équilibré à l'entraînement, <i>mixup</i> (mélanger deux clips et leurs étiquettes) et <i>SpecAugment</i> (masquer une bande de temps et une bande de fréquence) ; les jeux ESC-50 (50 classes × 40 clips) et AudioSet ; le mAP pour les clips à plusieurs étiquettes.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/03-audio-classification">AI Engineering from Scratch, « Audio Classification »</a> (phase 06, leçon 03). Le résumé par moyenne et variance, le cosinus, le vote des k voisins, le rappel par classe, la suite CNN, AST, BEATs et la règle du modèle pré-entraîné en viennent. Le volume unique par trame (à la place des 13 MFCC), les clips 1 5 1 5 et 3 3 3 3, la banque de 5 clips, le test de 100 clips, la grille log-mel et ses probabilités sont des exemples inventés ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2104.01778">Gong, Chung et Glass, 2021, « AST: Audio Spectrogram Transformer »</a>, cité par la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un clip de 4 trames a pour volumes 2, 6, 2, 6. La variance est la moyenne des écarts à la moyenne, mis au carré. Quel est son résumé (moyenne, variance) ?</p>
+<button type="button">4 et 2</button>
+<button type="button" data-right>4 et 4</button>
+<button type="button">4 et 16</button>
+<p class="why">Moyenne : 16 / 4 = 4. Écarts : −2, +2, −2, +2 ; carrés : 4, 4, 4, 4 ; leur moyenne : 4. Répondre 2, c'est oublier le carré ; 16, c'est additionner sans diviser par 4.</p>
+</div>
+<div class="quiz">
+<p>Cosinus de deux vecteurs : somme des produits deux à deux, divisée par le produit des deux longueurs. Clip à classer (3, 4), clip de la banque (0, 5). Leur cosinus ?</p>
+<button type="button" data-right>0,8</button>
+<button type="button">20</button>
+<button type="button">0,6</button>
+<p class="why">Produits : 3 × 0 + 4 × 5 = 20. Longueurs : √(9 + 16) = 5 et 5. 20 / 25 = 0,8. S'arrêter à 20, c'est oublier de diviser par les longueurs.</p>
+</div>
+<div class="quiz">
+<p>Un clip dure 2 secondes (200 trames), un autre 10 secondes (1 000 trames). Chaque trame est mesurée par 13 nombres. Que règle le résumé « moyenne et variance de chaque mesure » ?</p>
+<button type="button">Il supprime le bruit de fond</button>
+<button type="button">Il rend les sons plus forts</button>
+<button type="button" data-right>Il donne la même taille partout</button>
+<p class="why">200 × 13 nombres d'un côté, 1 000 × 13 de l'autre : incomparables. Après le résumé, chaque clip fait 26 nombres, quelle que soit sa durée.</p>
+</div>
+<div class="quiz">
+<p>Un k-NN trie la banque par cosinus avec le clip à classer : chien 0,95 ; sirène 0,93 ; sirène 0,91 ; chien 0,70 ; chien 0,65. Avec k = 3, que répond-il ?</p>
+<button type="button" data-right>Sirène</button>
+<button type="button">Chien</button>
+<button type="button">Égalité</button>
+<p class="why">Les trois premiers : chien, sirène, sirène. Deux voix contre une : sirène. « Chien » serait la réponse avec k = 1 (le seul plus proche) ou avec k = 5.</p>
+</div>
+<div class="quiz">
+<p>Test de 200 clips : 180 de pluie, 20 de verre brisé. Le modèle reconnaît toute la pluie et 5 des 20 verres brisés. Son accuracy, puis son rappel sur « verre brisé » ?</p>
+<button type="button">25 % puis 92,5 %</button>
+<button type="button">92,5 % puis 75 %</button>
+<button type="button" data-right>92,5 % puis 25 %</button>
+<p class="why">Accuracy : (180 + 5) / 200 = 92,5 %. Rappel du verre brisé : 5 retrouvés sur 20 = 25 %. Une accuracy flatteuse, et trois alarmes sur quatre ratées.</p>
+</div>
+<div class="quiz">
+<p>Un détecteur d'alarme incendie affiche 95 % d'accuracy sur un test où 5 % des clips sont des alarmes. En service, il n'en détecte aucune. Quelle mesure l'aurait montré ?</p>
+<button type="button">L'accuracy sur le train</button>
+<button type="button" data-right>Le rappel par classe</button>
+<button type="button">La loss d'entraînement finale</button>
+<p class="why">Répondre toujours « pas d'alarme » donne déjà 95 % d'accuracy sur ce test. Le rappel de la classe « alarme » aurait affiché 0 %.</p>
+</div>
+<div class="quiz">
+<p><i>Mixup</i> fabrique un clip d'entraînement : x = λ × x1 + (1 − λ) × x2, avec λ = 0,7. Une case du spectrogramme vaut 10 dans le clip 1 (chien) et 20 dans le clip 2 (sirène). Que vaut-elle dans le mélange ?</p>
+<button type="button">17</button>
+<button type="button" data-right>13</button>
+<button type="button">15</button>
+<p class="why">0,7 × 10 + 0,3 × 20 = 7 + 6 = 13. L'étiquette se mélange pareil : 0,7 chien et 0,3 sirène. 17 inverse les deux poids ; 15 est la moyenne simple.</p>
+</div>
+<div class="quiz">
+<p>Ta banque contient 3 clips de sirène et 2 clips de chien. Tu règles le k-NN sur k = 5 et tu lui donnes un aboiement très net. Que répond-il ?</p>
+<button type="button" data-right>Sirène, la classe majoritaire</button>
+<button type="button">Chien, le plus proche</button>
+<button type="button">Égalité, aucune réponse possible</button>
+<p class="why">Avec k = 5 toute la banque vote : 3 sirènes contre 2 chiens, quel que soit le clip. Un k trop grand face à une petite banque déséquilibrée rend toujours la classe la plus nombreuse.</p>
+</div>
+<div class="quiz">
+<p>Deux clips, un nombre (le volume) par trame : 3, 3, 3, 3 pour une note tenue et 1, 5, 1, 5 pour un aboiement. Tu ne gardes que la moyenne de chaque clip. Que se passe-t-il ?</p>
+<button type="button">Le second paraît plus fort</button>
+<button type="button">Le premier devient plus long</button>
+<button type="button" data-right>Les deux clips se confondent</button>
+<p class="why">Les deux moyennes valent 3. C'est la variance (0 pour la note tenue, 4 pour l'aboiement) qui les sépare.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0131-classer-un-son.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

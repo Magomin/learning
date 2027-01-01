@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modèles d'embedding : dense, sparse, multi-vector · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Modèles d'embedding : dense, sparse, multi-vector</h1>
+<p class="lede">Ce que tu gagnes : noter un passage à la main dans les trois vues qu'un modèle d'embedding peut donner, couper un vecteur à la façon Matryoshka sans fausser le cosinus, et chiffrer la place qu'un index va prendre.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>Dense</b> : un vecteur par passage. Ramené à la longueur 1, son cosinus est un simple produit scalaire. Fort sur le sens, faible sur un code ou une référence exacte.</li>
+<li><b>Matryoshka</b> : on garde les premières dimensions, puis on remet à la longueur 1. Selon le dépôt, passer de 1 536 à 256 coûte environ 1 % de précision pour 6 fois moins de place ; descendre à 64 se vérifie d'abord, et un modèle qui n'a pas été entraîné pour ça ne se coupe pas.</li>
+<li><b>Sparse</b> : un poids par mot du vocabulaire, presque tous à zéro ; le score additionne les produits des mots communs. <b>Multi-vector</b> : un vecteur par token, score MaxSim ; plus précis, index bien plus gros.</li>
+<li>La place d'un index dense : dimensions × 4 octets × nombre de passages.</li>
+<li>Les pièges que liste le dépôt : un texte plus long que la limite du modèle est coupé sans prévenir, certains modèles attendent une phrase d'instruction devant la question ou encodent question et document différemment, et un classement général (MTEB) ne remplace pas un test sur tes documents.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/22-embedding-models-deep-dive">AI Engineering from Scratch, « Embedding Models — The 2026 Deep Dive »</a> (phase 05, leçon 22). Les trois vues, MaxSim, « couper puis renormaliser », les 12 Ko d'un vecteur de 3 072 dimensions, les seuils 256 et 64, les trois étages et les poids 0,4 / 0,2 / 0,4 en viennent. La question, les deux passages, les vecteurs de 4 dimensions, les poids sparse et les ressemblances entre tokens sont un exemple inventé, calculé ici : ils montrent le calcul, pas le comportement d'un vrai modèle.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2205.13147">Kusupati et al. (2022), « Matryoshka Representation Learning »</a>, la référence que la leçon du dépôt donne pour l'entraînement en poupées russes.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Deux vecteurs de longueur 1 : q = (0,6 ; 0,8 ; 0 ; 0) et d = (0,8 ; 0,6 ; 0 ; 0). Leur cosinus, c'est-à-dire ici leur produit scalaire, vaut :</p>
+<button type="button">0,48</button>
+<button type="button" data-right>0,96</button>
+<button type="button">1,40</button>
+<p class="why">On multiplie position par position et on additionne : 0,6 × 0,8 + 0,8 × 0,6 = 0,48 + 0,48 = 0,96. 0,48 oublie la deuxième position ; 1,40 additionne au lieu de multiplier.</p>
+</div>
+<div class="quiz">
+<p>Un vecteur de longueur 1 : d = (0,6 ; 0 ; 0,8 ; 0). Tu le coupes à la façon Matryoshka : tu gardes ses 2 premières dimensions et tu le remets à la longueur 1. Tu obtiens :</p>
+<button type="button" data-right>(1 ; 0)</button>
+<button type="button">(0,6 ; 0)</button>
+<button type="button">(0,6 ; 0,8)</button>
+<p class="why">Les 2 premières dimensions sont (0,6 ; 0), de longueur 0,6. Divisé par 0,6 : (1 ; 0). (0,6 ; 0) oublie de renormaliser ; (0,6 ; 0,8) a pris les nombres non nuls au lieu des premiers.</p>
+</div>
+<div class="quiz">
+<p>Score MaxSim : pour chaque token de la question, on garde sa meilleure ressemblance avec un token du passage, puis on additionne. Token 1 de la question face aux trois tokens du passage : 0,2 ; 0,7 ; 0,4. Token 2 : 0,5 ; 0,1 ; 0,3. Score ?</p>
+<button type="button">0,7</button>
+<button type="button">2,2</button>
+<button type="button" data-right>1,2</button>
+<p class="why">Meilleure ressemblance du token 1 : 0,7. Du token 2 : 0,5. Somme : 1,2. 0,7 ne garde que le maximum de toute la grille ; 2,2 additionne les six cases.</p>
+</div>
+<div class="quiz">
+<p>Un index dense garde, pour chaque passage, un vecteur de 1 024 nombres de 4 octets chacun. Tu as 10 millions de passages. Quelle place prennent les vecteurs, à peu près ?</p>
+<button type="button" data-right>41 Go</button>
+<button type="button">10 Go</button>
+<button type="button">410 Go</button>
+<p class="why">1 024 × 4 = 4 096 octets par passage. × 10 millions = 40,96 milliards d'octets, environ 41 Go. 10 Go oublie les 4 octets par nombre.</p>
+</div>
+<div class="quiz">
+<p>Vue sparse. Poids de la question : valve 1,5 ; stuck 2,0. Poids du passage : valve 0,8 ; open 1,0 ; stuck 0,5. Le score additionne, pour chaque mot commun, poids de la question × poids du passage. Score ?</p>
+<button type="button">2,3</button>
+<button type="button">3,5</button>
+<button type="button" data-right>2,2</button>
+<p class="why">Mots communs : valve et stuck. 1,5 × 0,8 + 2,0 × 0,5 = 1,2 + 1,0 = 2,2. « open » n'est pas dans la question : il ne compte pas. 2,3 et 3,5 additionnent les poids d'un seul côté.</p>
+</div>
+<div class="quiz">
+<p>Un modèle donne trois scores pour un passage : dense 0,80, sparse 0,50, multi-vector 0,70. On les fusionne avec les poids 0,4 × dense + 0,2 × sparse + 0,4 × multi-vector. Score final ?</p>
+<button type="button">0,67</button>
+<button type="button" data-right>0,70</button>
+<button type="button">2,00</button>
+<p class="why">0,4 × 0,80 + 0,2 × 0,50 + 0,4 × 0,70 = 0,32 + 0,10 + 0,28 = 0,70. 0,67 est la moyenne simple, qui ignore les poids ; 2,00 la somme sans poids.</p>
+</div>
+<div class="quiz">
+<p>Un modèle d'embedding classique, qui n'a pas été entraîné en Matryoshka, est coupé de 768 à 128 dimensions puis remis à la longueur 1. La recherche s'effondre. Pourquoi ?</p>
+<button type="button">Le cosinus exige 768 dimensions</button>
+<button type="button">On a oublié de renormaliser</button>
+<button type="button" data-right>Ses premières dimensions disent peu</button>
+<p class="why">Rien n'a appris à ce modèle à ranger l'essentiel au début du vecteur : l'information est étalée sur les 768 dimensions. Le cosinus se calcule à n'importe quelle taille, et la renormalisation a bien été faite.</p>
+</div>
+<div class="quiz">
+<p>Tes questions contiennent des références comme « XK-7741 ». La recherche dense ramène des passages de sens proche, mais jamais celui qui cite la référence exacte. Que rajouter ?</p>
+<button type="button" data-right>Une vue sparse fusionnée</button>
+<button type="button">Plus de dimensions denses</button>
+<button type="button">Une troncature Matryoshka forte</button>
+<p class="why">Pour un modèle dense, une référence est un code sans sens. La vue sparse donne un poids aux mots exacts : on fusionne son classement avec celui du dense. Plus de dimensions ne change pas ce que le modèle comprend ; couper en enlève.</p>
+</div>
+<div class="quiz">
+<p>Deux vecteurs coupés à 2 dimensions : (0,7 ; 0,5), de longueur 0,86, et (0,8 ; 0,4), de longueur 0,894. Tu oublies de les remettre à la longueur 1 ; leur produit scalaire vaut 0,76. Leur vrai cosinus est :</p>
+<button type="button">Plus petit que 0,76</button>
+<button type="button" data-right>Plus grand que 0,76</button>
+<button type="button">Exactement égal à 0,76</button>
+<p class="why">Le cosinus divise le produit scalaire par les deux longueurs : 0,76 / (0,86 × 0,894) = 0,99. Des vecteurs plus courts que 1 donnent un produit scalaire trop petit : sans renormaliser, les scores ne se comparent plus.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0121-modeles-d-embedding-dense-sparse-multi-vector.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

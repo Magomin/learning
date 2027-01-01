@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokenization en sous-mots · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Tokenization en sous-mots : BPE, WordPiece, Unigram, SentencePiece</h1>
+<p class="lede">Ce que tu gagnes : apprendre à la main les fusions de BPE sur un petit corpus, coder avec elles un mot jamais vu, et dire ce que WordPiece, Unigram, SentencePiece et les octets changent à la recette.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>Sous-mots</b> : ni [UNK] comme avec un vocabulaire de mots, ni une suite interminable de lettres. Un mot courant reste entier, un mot rare se décompose en morceaux connus.</li>
+<li><b>BPE</b> : compter les paires de voisins, fusionner la plus fréquente, recommencer. Ce qu'on garde est la liste des fusions, <b>dans l'ordre</b> ; pour coder un mot, on les rejoue dans ce même ordre. C'est l'algorithme des GPT, de Llama, de Mistral.</li>
+<li><b>WordPiece</b> (BERT) : même boucle, mais le score est fois de la paire ÷ (fois du premier × fois du second). <b>Unigram</b> (T5) : le chemin inverse, un grand stock de morceaux avec des probabilités, qu'on élague.</li>
+<li><b>SentencePiece</b> est une bibliothèque qui entraîne BPE ou Unigram sur le texte brut, l'espace écrit ▁. <b>tiktoken</b> ne fait que coder avec les vocabulaires d'OpenAI, il n'entraîne rien. En partant des <b>octets</b>, 256 symboles suffisent et [UNK] disparaît.</li>
+<li>Pièges : servir un modèle avec un autre tokenizer que celui de son entraînement ; « port » et « ▁port » sont deux tokens ; un vocabulaire appris surtout sur de l'anglais coupe les autres écritures en 5 à 10 fois plus de tokens. Taille du vocabulaire, selon le dépôt : environ 32 000 pour un petit modèle, 200 000 et plus pour un grand modèle multilingue.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/19-subword-tokenization">AI Engineering from Scratch, « Subword Tokenization: BPE, WordPiece, Unigram, SentencePiece »</a> (phase 05, leçon 19). En viennent : le mot « untokenizable » et son découpage, la boucle de BPE et la façon de rejouer les fusions, le signe ▁ de SentencePiece, le compte 256 + 50 000 + 1 de GPT-2 et les pièges. Sont inventés pour l'exemple, et calculés ici : le corpus port, porte, sport, carte avec ses comptes, ses fusions et ses scores, le mot « carport », les probabilités d'Unigram, le découpage de « le sport », les numéros des tables, ainsi que tous les chiffres des quiz.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://huggingface.co/docs/transformers/tokenizer_summary">Hugging Face, « Summary of the tokenizers »</a>. La formule du score de WordPiece utilisée ici est la sienne ; le dépôt dit seulement que WordPiece fusionne la paire qui augmente le plus la vraisemblance du corpus.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>BPE coupe chaque mot en lettres, plus une marque de fin, puis fusionne la paire de voisins la plus fréquente, chaque mot comptant autant de fois qu'il apparaît. Corpus : « chat » × 4, « chats » × 2, « rat » × 3. Quelle paire est fusionnée en premier ?</p>
+<button type="button" data-right>a puis t</button>
+<button type="button">t puis fin</button>
+<button type="button">c puis h</button>
+<p class="why">« a t » est dans les trois mots : 4 + 2 + 3 = 9. « t fin » n'est que dans chat et rat (7) : dans « chats », le t est suivi du s. « c h » : 4 + 2 = 6.</p>
+</div>
+<div class="quiz">
+<p>Un tokenizer par mots rend [UNK] pour un mot absent de son vocabulaire. Un tokenizer BPE appris sur le même corpus reçoit ce même mot nouveau, écrit avec des lettres du corpus. Pourquoi ne rend-il pas [UNK] ?</p>
+<button type="button">Il devine le mot voisin</button>
+<button type="button">Il ajoute le mot appris</button>
+<button type="button" data-right>Il retombe sur ses lettres</button>
+<p class="why">Le vocabulaire de BPE contient les lettres de départ en plus des fusions. Un mot où aucune fusion ne s'applique reste une suite de lettres : plus de tokens, mais tous connus. Le vocabulaire, lui, ne change plus après l'apprentissage.</p>
+</div>
+<div class="quiz">
+<p>WordPiece donne à chaque paire le score : fois où la paire apparaît ÷ (fois du premier morceau × fois du second). Paire « e s » : vue 20 fois, e 100 fois, s 40 fois. Paire « q u » : vue 8 fois, q 8 fois, u 50 fois. Laquelle fusionne-t-il ?</p>
+<button type="button">e s, score 0,005</button>
+<button type="button" data-right>q u, score 0,02</button>
+<button type="button">e s, 20 fois</button>
+<p class="why">« q u » : 8 ÷ (8 × 50) = 0,02. « e s » : 20 ÷ (100 × 40) = 0,005. La paire la plus vue perd : e et s se rencontrent souvent ailleurs, alors que q n'existe jamais sans u. Choisir « e s » pour ses 20 fois, c'est le critère de BPE.</p>
+</div>
+<div class="quiz">
+<p>Trois fusions BPE apprises dans cet ordre : 1) r + t → rt ; 2) p + o → po ; 3) po + rt → port. Un collègue les applique dans l'ordre 3, 1, 2, chacune une seule fois, sur les lettres p o r t. Que reste-t-il ?</p>
+<button type="button" data-right>po puis rt</button>
+<button type="button">port tout seul</button>
+<button type="button">quatre lettres séparées</button>
+<p class="why">La fusion 3 passe d'abord et ne trouve ni « po » ni « rt » : rien. Puis 1 fait rt, 2 fait po, et plus personne ne les colle. Dans l'ordre appris, on obtenait « port ». La liste des fusions ne vaut que dans son ordre.</p>
+</div>
+<div class="quiz">
+<p>Unigram note un découpage en multipliant les probabilités de ses morceaux, et garde la plus grande note. Pour « maison » : A, le mot entier, 0,001. B, mai (0,04) + son (0,05). C, ma (0,1) + is (0,02) + on (0,2). Lequel garde-t-il ?</p>
+<button type="button">Le découpage A</button>
+<button type="button" data-right>Le découpage B</button>
+<button type="button">Le découpage C</button>
+<p class="why">B : 0,04 × 0,05 = 0,002. A : 0,001. C : 0,1 × 0,02 × 0,2 = 0,0004. C a les morceaux les plus probables un par un, mais chaque morceau de plus multiplie par un nombre plus petit que 1.</p>
+</div>
+<div class="quiz">
+<p>Un tokenizer part des octets du texte et n'a encore appris aucune fusion : un token par octet. En UTF-8, une lettre sans accent prend 1 octet et une lettre accentuée du français 2 octets. Combien de tokens pour « été » ?</p>
+<button type="button">3 tokens</button>
+<button type="button">6 tokens</button>
+<button type="button" data-right>5 tokens</button>
+<p class="why">é, t, é : 2 + 1 + 2 = 5 octets, donc 5 tokens. 3 compte les lettres, pas les octets ; 6 donne deux octets au t aussi. C'est le prix de l'absence de [UNK] : les fusions apprises ensuite recollent les suites fréquentes.</p>
+</div>
+<div class="quiz">
+<p>Un modèle a été entraîné avec le tokenizer A. Après une mise à jour, la production charge le tokenizer B : les mêmes morceaux, mais rangés sous d'autres numéros. Quel symptôme attends-tu ?</p>
+<button type="button" data-right>Des réponses absurdes, sans erreur</button>
+<button type="button">Une erreur dès le chargement</button>
+<button type="button">Des réponses justes, mais lentes</button>
+<p class="why">Le modèle ne reçoit que des numéros : ceux de B désignent pour lui d'autres morceaux, donc un autre texte. Tout numéro valide est accepté, rien ne plante. La parade : livrer le fichier du tokenizer avec le modèle et vérifier son empreinte.</p>
+</div>
+<div class="quiz">
+<p>SentencePiece remplace chaque espace par le signe ▁, collé au morceau qui suit : « le port » devient ▁le, ▁port. Qu'apporte ce choix, par rapport à couper aux espaces puis les jeter ?</p>
+<button type="button">Les morceaux deviennent plus courts</button>
+<button type="button" data-right>On retrouve le texte exact</button>
+<button type="button">Le modèle ignore les espaces</button>
+<p class="why">Les espaces font partie des tokens : en recollant les morceaux et en remettant un espace à chaque ▁, on retombe sur le texte d'origine, au caractère près. Et cela marche pour les langues qui n'écrivent pas d'espaces entre les mots, puisqu'on ne coupe pas en mots avant.</p>
+</div>
+<div class="quiz">
+<p>Fusions BPE apprises, à rejouer dans cet ordre : 1) a + t → at ; 2) c + h → ch ; 3) ch + at → chat. Le mot « achat », jamais vu, arrive en lettres : a c h a t. Quels morceaux obtient-on ?</p>
+<button type="button">ach puis at</button>
+<button type="button">achat tout seul</button>
+<button type="button" data-right>a puis chat</button>
+<p class="why">Fusion 1 : a c h at (seul le second a touche un t). Fusion 2 : a ch at. Fusion 3 : a chat. Le premier a reste seul : aucune fusion ne le colle à « chat ». Un mot nouveau, deux morceaux connus.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0118-tokenization-en-sous-mots.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

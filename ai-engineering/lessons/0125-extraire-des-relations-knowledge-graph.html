@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extraire des relations, construire un knowledge graph · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Extraire des relations, construire un knowledge graph</h1>
+<p class="lede">Ce que tu gagnes : savoir tirer d'une phrase des triples (sujet, relation, objet), rejeter ceux qu'un LLM invente en relisant le texte, et les assembler en un graphe qu'on interroge.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La <i>relation extraction</i> transforme un texte en triples (sujet, relation, objet). Mis bout à bout, les triples forment un <i>knowledge graph</i> : les entités sont les nœuds, les relations les flèches.</li>
+<li>Trois façons d'extraire : des <i>patterns</i> écrits à la main (justes mais aveugles aux autres tournures), un modèle entraîné pour cela (REBEL, qui écrit les triples directement), un LLM à qui on les demande (il lit tout, et invente).</li>
+<li>Chaque triple garde sa <i>provenance</i> : le document et les positions du passage qui le prouve. Un programme relit le texte à ces positions et rejette ce qui ne s'y trouve pas. C'est le cœur de la méthode AEVS (<i>Anchor, Extract, Verify, Supplement</i>).</li>
+<li><i>Canonicalization</i> : ramener chaque tournure (« was born in », « came from », « is a native of ») à un identifiant d'une liste fermée, sinon le graphe ne répond qu'à moitié. Le dépôt y voit souvent 60 à 80 % du travail.</li>
+<li>Avant l'extraction : résoudre les pronoms (« He founded Apple » : qui est « He » ?) et ramener « Apple Inc » et « Apple » au même nœud. Et beaucoup de relations ont une date de début et de fin : un PDG ne l'est pas pour toujours.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/26-relation-extraction-kg">AI Engineering from Scratch, « Relation Extraction &amp; Knowledge Graph Construction »</a> (phase 5, leçon 26). Les deux phrases sur Tim Cook et Steve Jobs, les deux patterns, la preuve gardée avec chaque triple, la relecture du texte aux positions données, les identifiants P169 et P112 et la question posée au graphe en viennent ; les positions 0–28 et 38–62 sont recalculées ici. La phrase « Tim Cook leads Apple », le triple (Apple, based in, Cupertino) prêté à un LLM et les lignes « became CEO of » et « leads » de la table sont un exemple inventé.</p>
+<p class="cite">Source à lire : <a href="https://www.mdpi.com/2073-431X/15/3/178">le cadre AEVS, <i>Anchor-Extraction-Verification-Supplement</i></a>, que le dépôt cite pour la vérification des triples d'un LLM.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un LLM rend 5 triples sur un texte. En relisant le texte, un programme ne retrouve le sujet et l'objet que pour 3 d'entre eux. Combien de triples entrent dans le graphe, et quelle part le LLM a-t-il inventée ?</p>
+<button type="button" data-right>3 triples, 40 %</button>
+<button type="button">5 triples, 40 %</button>
+<button type="button">3 triples, 60 %</button>
+<p class="why">Seuls les 3 triples prouvés entrent. Les 2 autres sont inventés : 2 / 5 = 40 %. 60 % est la part gardée.</p>
+</div>
+<div class="quiz">
+<p>Le texte dit seulement « Tim Cook became CEO of Apple in 2011. » Un LLM rend le triple (Apple, based in, Cupertino), qui est vrai dans le monde. Pourquoi le rejeter quand même ?</p>
+<button type="button">Cupertino n'est pas une entité connue</button>
+<button type="button" data-right>Le texte ne le dit pas</button>
+<button type="button">La relation est hors de l'ontologie</button>
+<p class="why">Un graphe tiré d'un texte ne contient que ce que le texte prouve. Sans passage à citer, on ne peut pas distinguer ce triple d'une invention fausse.</p>
+</div>
+<div class="quiz">
+<p>Un seul pattern : « X founded Y », où X et Y commencent par une majuscule. Trois phrases : « Ada founded Acme. », « Acme was founded by Ada. », « Ada started Acme. » Combien de triples sort-il ?</p>
+<button type="button">3</button>
+<button type="button">2</button>
+<button type="button" data-right>1</button>
+<p class="why">Seule la première phrase entre dans le moule. Dans la deuxième, le mot avant « founded » est « was », sans majuscule ; la troisième dit « started ». Un pattern rate les autres tournures : c'est son mauvais <i>recall</i>.</p>
+</div>
+<div class="quiz">
+<p>Un graphe range chaque triple sous son sujet : (Ada, P108, Acme), (Bob, P108, Acme), (Ada, P19, Lyon), (Ada, P108, Globex). On demande les voisins de « Ada » par la relation P108. Que rend-il ?</p>
+<button type="button" data-right>Acme et Globex</button>
+<button type="button">Acme, Globex, Lyon</button>
+<button type="button">Ada et Bob</button>
+<p class="why">On part du nœud Ada et on ne suit que ses flèches P108 : Acme et Globex. Lyon est au bout d'une flèche P19 ; Bob est un autre sujet, pas un voisin d'Ada.</p>
+</div>
+<div class="quiz">
+<p>Six triples portent six tournures : « was born in », « came from », « is a native of », « works at », « is employed by », « founded ». La table ramène les trois premières à P19, les deux suivantes à P108, la dernière à P112. Combien de noms de relation avant, puis après ?</p>
+<button type="button">6 puis 2</button>
+<button type="button" data-right>6 puis 3</button>
+<button type="button">3 puis 6</button>
+<p class="why">Six tournures deviennent trois identifiants : P19, P108, P112. Une question sur le lieu de naissance trouve alors les trois premiers triples d'un coup, au lieu d'un seul.</p>
+</div>
+<div class="quiz">
+<p>Texte : « Ada runs Acme. » (le premier caractère est à la position 0). Un LLM annonce l'objet « Acme » aux positions 4 à 8, fin exclue. Le programme relit le texte à ces positions. Que fait-il ?</p>
+<button type="button">Accepté, il lit Acme</button>
+<button type="button">Accepté, Acme est présent</button>
+<button type="button" data-right>Rejeté, il lit runs</button>
+<p class="why">Positions 0 à 2 : « Ada », 3 : l'espace, 4 à 7 : « runs ». Le texte relu n'est pas « Acme » : le triple est rejeté. « Acme » se trouve aux positions 9 à 13.</p>
+</div>
+<div class="quiz">
+<p>Un corpus cite 30 personnes qui travaillent chez Acme, avec « works at », « is employed by » ou « joined ». Le graphe n'en rend que 12 à la question « qui travaille chez Acme ? ». Quelle cause est la plus probable ?</p>
+<button type="button" data-right>Les tournures gardent des noms différents</button>
+<button type="button">Le LLM a inventé des triples</button>
+<button type="button">Les positions des preuves sont fausses</button>
+<p class="why">La question ne suit qu'un nom de relation et rate les triples rangés sous les deux autres. Il manque la <i>canonicalization</i> vers un seul identifiant. Des triples inventés en ajouteraient, ils n'en enlèveraient pas.</p>
+</div>
+<div class="quiz">
+<p>Sur « He founded Apple in 1976. », le pattern « X founded Y » sort le triple (He, founded, Apple). Quelle étape manquait avant l'extraction ?</p>
+<button type="button">La vérification des positions</button>
+<button type="button" data-right>La résolution des pronoms</button>
+<button type="button">La canonicalization des relations</button>
+<p class="why">« He » n'est pas une entité : il faut d'abord savoir qui il désigne (<i>coreference resolution</i>). La vérification ne le verrait pas : « He » est bien dans le texte.</p>
+</div>
+<div class="quiz">
+<p>Un texte contient 10 faits. Des patterns en sortent 4 triples, tous justes. La <i>precision</i> est la part des triples sortis qui sont justes, le <i>recall</i> la part des faits du texte qui sont retrouvés. Que valent-ils pour ces patterns ?</p>
+<button type="button">40 % et 100 %</button>
+<button type="button">100 % et 100 %</button>
+<button type="button" data-right>100 % et 40 %</button>
+<p class="why">Precision : 4 justes sur 4 sortis = 100 %. Recall : 4 retrouvés sur 10 faits = 40 %. C'est le profil d'une règle : sûre, mais aveugle à ce qu'elle n'a pas prévu.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0125-extraire-des-relations-knowledge-graph.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

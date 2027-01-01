@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Découper un document en chunks · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Découper un document en chunks</h1>
+<p class="lede">Ce que tu gagnes : découper un texte à la main en fixed, avec overlap, en recursive et en semantic, compter les chunks que ça donne, et dire quel découpage répare une recherche qui ramène le mauvais morceau.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <i>chunk</i> est le morceau qui reçoit un vecteur, qu'on indexe et qu'on retrouve. Une réponse coupée en deux au découpage, rien ne la recolle ensuite.</li>
+<li><b>Fixed</b> coupe tous les N caractères, à l'aveugle. <b>Recursive</b> essaie la ligne vide, le retour à la ligne, le point, puis l'espace, et recolle les voisins qui tiennent dans la taille : c'est le choix de départ (512 tokens, sans overlap).</li>
+<li><b>Overlap</b> : on avance de taille − overlap. Plus de chunks, donc un index plus gros, pour un gain souvent nul : ça se mesure.</li>
+<li><b>Semantic</b> : on coupe là où le cosinus entre deux phrases voisines passe sous un seuil, avec une taille minimale. <b>Parent-document</b> : on cherche sur le petit chunk, on rend le grand, une seule fois.</li>
+<li>Le reste du dépôt en une ligne : le <i>contextual retrieval</i> (une phrase de contexte collée devant chaque chunk), le <i>late chunking</i> (l'embedding du document entier, token par token, regroupé ensuite par chunk), des tailles mini et maxi toujours imposées, et jamais un chunk à cheval sur deux documents.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/23-chunking-strategies-rag">AI Engineering from Scratch, « Chunking Strategies for RAG »</a> (phase 05, leçon 23). Les stratégies, l'ordre des séparateurs, le seuil 0,6, les tailles par genre de question et les chiffres cités (69 % contre 54 %, 35 à 50 %, 512 tokens sans overlap, recall@5 sur 50 questions) en viennent. Le document de 80 caractères, la question, les tailles 20 et 5, les trois cosinus et la phrase de contexte sont un exemple inventé, découpé ici par programme avec les règles du dépôt.</p>
+<p class="cite">Source à lire : <a href="https://www.anthropic.com/news/contextual-retrieval">Anthropic, « Contextual Retrieval »</a>, la référence que la leçon du dépôt donne pour le contexte collé devant chaque chunk.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Découpage fixed, 10 caractères par chunk, sans overlap, espaces compris. Le texte : « Pompe à l'arrêt. Couper Q3. ». Quel est le deuxième chunk ?</p>
+<button type="button" data-right>« arrêt. Cou »</button>
+<button type="button">« à l'arrêt. »</button>
+<button type="button">« Couper Q3. »</button>
+<p class="why">Les 10 premiers caractères sont « Pompe à l' » (5 lettres, un espace, « à », un espace, « l' »). Les 10 suivants : « arrêt. Cou ». Le fixed ne regarde ni les mots ni les phrases.</p>
+</div>
+<div class="quiz">
+<p>Découpage recursive, taille maximale 64 caractères. Le texte a trois paragraphes de 19, 39 et 18 caractères, séparés par une ligne vide qui compte 2 caractères. On coupe aux lignes vides, puis on recolle les paragraphes voisins tant que l'ensemble tient dans la taille. Combien de chunks ?</p>
+<button type="button">3 chunks</button>
+<button type="button">1 chunk</button>
+<button type="button" data-right>2 chunks</button>
+<p class="why">19 + 2 + 39 = 60, ça tient dans 64 : les deux premiers sont recollés. Ajouter le troisième ferait 60 + 2 + 18 = 80, trop : il part seul. 3 chunks oublie qu'on recolle.</p>
+</div>
+<div class="quiz">
+<p>Découpage semantic sur 5 phrases. Cosinus entre phrases voisines : 0,8 ; 0,3 ; 0,7 ; 0,5. On coupe quand le cosinus est sous le seuil de 0,6. Combien de chunks ?</p>
+<button type="button">2 chunks</button>
+<button type="button" data-right>3 chunks</button>
+<button type="button">5 chunks</button>
+<p class="why">Deux cosinus sont sous 0,6 : 0,3 (entre les phrases 2 et 3) et 0,5 (entre 4 et 5). Deux coupes, donc 3 chunks : phrases 1-2, phrases 3-4, phrase 5.</p>
+</div>
+<div class="quiz">
+<p>Parent-document. La recherche ramène trois petits chunks ; leurs parents sont, dans l'ordre, le parent 2, le parent 2 et le parent 5. Combien de parents envoie-t-on au LLM ?</p>
+<button type="button">3 parents</button>
+<button type="button" data-right>2 parents</button>
+<button type="button">1 parent</button>
+<p class="why">Un parent déjà rendu n'est pas rendu deux fois : il reste le 2 et le 5. Envoyer deux fois le parent 2 gaspillerait la place du contexte sans rien apprendre au LLM.</p>
+</div>
+<div class="quiz">
+<p>Un texte de 1 200 caractères, découpage fixed de 400 caractères avec un overlap de 200 : chaque chunk démarre 400 − 200 = 200 caractères après le précédent, jusqu'à la fin du texte. Combien de chunks ?</p>
+<button type="button">3 chunks</button>
+<button type="button">4 chunks</button>
+<button type="button" data-right>6 chunks</button>
+<p class="why">Départs à 0, 200, 400, 600, 800 et 1 000 : 6 chunks. Sans overlap il y en aurait 1 200 / 400 = 3 : cet overlap double l'index.</p>
+</div>
+<div class="quiz">
+<p>La recherche ramène bien le chunk « E42 : pression basse », mais le LLM ne sait pas dire quoi faire : la consigne est dans la phrase suivante, rangée dans un autre chunk. Quel remède ?</p>
+<button type="button" data-right>Rendre le paragraphe parent</button>
+<button type="button">Réduire encore les chunks</button>
+<button type="button">Changer de vector store</button>
+<p class="why">Le petit chunk a été trouvé : c'est le contexte autour qui manque. Le parent-document cherche sur le petit et rend le grand, qui contient la consigne. Des chunks plus petits sépareraient encore plus ; le vector store n'y est pour rien.</p>
+</div>
+<div class="quiz">
+<p>En semantic chunking, on coupe quand le cosinus entre deux phrases voisines passe sous le seuil. Tu montes ce seuil à 0,9, sans taille minimale. Qu'obtiens-tu ?</p>
+<button type="button">Un seul chunk géant</button>
+<button type="button">Des chunks tous identiques</button>
+<button type="button" data-right>Beaucoup de fragments minuscules</button>
+<p class="why">Presque aucune paire de phrases voisines n'atteint 0,9 : on coupe presque partout, et chaque phrase devient un chunk. Le chunk géant, c'est l'inverse : un seuil trop bas.</p>
+</div>
+<div class="quiz">
+<p>Tes chunks font 2 000 tokens. Les questions sont des faits précis (un nom, une date). Le bon chunk sort, mais la réponse y est noyée et les premiers résultats manquent de précision. Que faire d'abord ?</p>
+<button type="button">Ajouter 50 % d'overlap</button>
+<button type="button" data-right>Réduire vers 256–512 tokens</button>
+<button type="button">Monter vers 4000 tokens</button>
+<p class="why">Pour un fait précis, le benchmark que cite le dépôt conseille 256 à 512 tokens : assez pour la réponse et ce qui l'entoure, pas plus. L'overlap grossit l'index sans raccourcir les chunks.</p>
+</div>
+<div class="quiz">
+<p>Le chunk « Vérifier le vase. » ne sort jamais pour la question « E42 : que faire ? », alors que c'est la consigne de l'alarme E42. Pourquoi ?</p>
+<button type="button" data-right>Il ne cite pas E42</button>
+<button type="button">Il est beaucoup trop long</button>
+<button type="button">Le seuil est trop bas</button>
+<p class="why">Isolé de sa phrase d'avant, ce chunk n'a plus rien qui le relie à l'alarme. Le contextual retrieval colle devant une phrase qui le situe (« Alarme E42 de la pompe P1 ») avant de calculer son embedding.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0122-decouper-un-document-en-chunks.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

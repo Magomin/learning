@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Résolution de coréférence · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Résolution de coréférence</h1>
+<p class="lede">Ce que tu gagnes : savoir relier à la main « She », « It » ou « the company » à la personne ou à la chose qu'ils désignent, avec un score par candidat, et dire où cette règle se trompe.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une <i>mention</i> est un morceau de texte qui désigne quelque chose : un nom propre, un groupe nominal (« the company ») ou un pronom. La résolution de coréférence range les mentions en <i>clusters</i>, un par entité. Sans elle, la NER seule ne voit que les noms propres.</li>
+<li>La règle à la main : pour chaque pronom, noter les noms et groupes nominaux d'avant. Même nombre +1, même genre +1 (genre inconnu : +1 aussi), genres contraires −2, et −2 par phrase d'écart. Le meilleur score est l'<i>antécédent</i>.</li>
+<li>Elle casse quand deux candidats ont le même genre à la même distance, quand le pronom vient avant son nom (<i>cataphora</i> : « When she walked in, Mary smiled »), et quand le genre d'un nom est mal deviné.</li>
+<li>Les modèles actuels (<i>span-based end-to-end</i>, Lee et al. 2017) apprennent le score : chaque mention note les mentions d'avant, plus « aucun antécédent ». Un LLM sait le faire sur un texte court ; sur un long il fusionne des personnes ou oublie des mentions.</li>
+<li>Dans une chaîne : NER, puis coréférence, puis une seule entité par cluster pour la suite. La note des classements s'appelle CoNLL F1, la moyenne de trois mesures (MUC, B³, CEAF-φ4).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/24-coreference-resolution">AI Engineering from Scratch, « Coreference Resolution »</a> (phase 5, leçon 24). La règle de score (nombre, genre, phrases d'écart, candidats placés avant le pronom) est celle de son code ; les trois sortes de mentions, la cataphore et la chaîne NER → coréférence en viennent. Les deux textes (« Ada Stone leads the company… », « Ada Stone thanked Eva Park… »), leurs scores et les barres 0,2 / 0,7 / 0,1 sont un exemple inventé, calculé ici avec cette règle.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1707.07045">Lee et al. (2017), « End-to-end Neural Coreference Resolution »</a>, l'article du modèle à score appris que cite le dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Règle : même nombre +1, même genre +1, genres contraires −2, et −2 par phrase d'écart. Le pronom « he » (masculin singulier) a pour candidat « Eva Park » (féminin singulier), dans la phrase juste avant. Quel score ?</p>
+<button type="button">−1</button>
+<button type="button" data-right>−3</button>
+<button type="button">0</button>
+<p class="why">Nombre +1, genres contraires −2, une phrase d'écart −2 : +1 −2 −2 = −3. −1 oublie la phrase d'écart ; 0 compte le genre comme un accord.</p>
+</div>
+<div class="quiz">
+<p>« Nina Vale runs the shop. She likes it. » Combien de mentions, et combien d'entités ?</p>
+<button type="button" data-right>4 mentions, 2 entités</button>
+<button type="button">2 mentions, 2 entités</button>
+<button type="button">4 mentions, 4 entités</button>
+<p class="why">Les mentions : « Nina Vale », « the shop », « She », « it ». Elles désignent deux choses, une femme et une boutique. Compter 2 mentions, c'est ne voir que le nom propre et le groupe nominal ; 4 entités, c'est ne rien relier.</p>
+</div>
+<div class="quiz">
+<p>« Lina Ford called Rose Hill. She was late. » Une règle qui note le genre, le nombre et la distance relie « She » à la mauvaise femme. Quelle cause ?</p>
+<button type="button">Le genre est mal deviné</button>
+<button type="button">La phrase est trop longue</button>
+<button type="button" data-right>Les deux scores sont égaux</button>
+<p class="why">Les deux femmes ont le même genre, le même nombre et sont dans la même phrase : même score. La règle tranche au hasard (la première). Seul le sens de la phrase peut départager.</p>
+</div>
+<div class="quiz">
+<p>Règle : même nombre +1, même genre +1, genres contraires −2, et −2 par phrase d'écart. « it » (neutre singulier) est en phrase 4. Candidats, tous singuliers : « the bank » (neutre, phrase 1), « the phone » (neutre, phrase 2), « Tom Reed » (masculin, phrase 3). Qui gagne ?</p>
+<button type="button">Tom Reed</button>
+<button type="button">the bank</button>
+<button type="button" data-right>the phone</button>
+<p class="why">the bank : +1 +1 −6 = −4. the phone : +1 +1 −4 = −2. Tom Reed : +1 −2 −2 = −3. Le plus proche perd à cause du genre ; entre les deux neutres, le plus proche gagne.</p>
+</div>
+<div class="quiz">
+<p>Un texte contient 8 pronoms. Le système en relie 6 au bon antécédent, 1 au mauvais, et en laisse 1 sans lien. Quelle part des pronoms est bien reliée ?</p>
+<button type="button" data-right>75 %</button>
+<button type="button">86 %</button>
+<button type="button">60 %</button>
+<p class="why">6 justes sur 8 pronoms = 75 %. 86 % (6 sur 7) oublie le pronom laissé sans lien : un lien manquant est aussi une erreur.</p>
+</div>
+<div class="quiz">
+<p>Six mentions : A, B, C, D, E, F. Un modèle juge coréférentes les paires (A, B), (B, C) et (D, E). On regroupe de proche en proche. Combien de clusters, en comptant une mention seule comme un cluster ?</p>
+<button type="button">2</button>
+<button type="button" data-right>3</button>
+<button type="button">4</button>
+<p class="why">A–B et B–C se rejoignent par B : {A, B, C}. Puis {D, E}, et F seule : 3. Répondre 4, c'est garder (A, B) et (B, C) séparés ; répondre 2, c'est oublier F.</p>
+</div>
+<div class="quiz">
+<p>Règle : même nombre +1, même genre +1 (genre inconnu : +1 aussi), genres contraires −2, et −2 par phrase d'écart. « she » a deux candidats singuliers : « Sam Lee » (genre inconnu, 1 phrase avant) et « Ada Stone » (féminin, 2 phrases avant). Qui gagne ?</p>
+<button type="button" data-right>Sam Lee, score 0</button>
+<button type="button">Ada Stone, score 0</button>
+<button type="button">Ada Stone, score −2</button>
+<p class="why">Sam Lee : +1 +1 −2 = 0. Ada Stone : +1 +1 −4 = −2. Un genre inconnu s'accorde avec tout, donc le plus proche gagne, même si Sam Lee est un homme : la règle devine.</p>
+</div>
+<div class="quiz">
+<p>« When she walked in, Mary smiled. » Une règle ne cherche l'antécédent d'un pronom que parmi les mentions placées avant lui, et « she » ouvre le texte. Que fait-elle de « she » ?</p>
+<button type="button">Lien vers Mary, score 0</button>
+<button type="button" data-right>Aucun lien, faute de candidat</button>
+<button type="button">Lien vers Mary, score 2</button>
+<p class="why">« Mary » vient après « she » : elle n'est pas candidate. Le pronom reste seul. Ce cas, le pronom avant son nom, s'appelle une cataphore.</p>
+</div>
+<div class="quiz">
+<p>Un graphe de connaissances tiré d'un article contient deux fiches séparées : « Ada Stone dirige Novalis » et « She a recruté Tom Reed ». Quelle étape a manqué ?</p>
+<button type="button">La reconnaissance des noms</button>
+<button type="button">Le découpage en phrases</button>
+<button type="button" data-right>La résolution de coréférence</button>
+<p class="why">Les noms sont bien trouvés, mais « She » n'a pas été rattaché à Ada Stone. Avec la coréférence, les deux faits vont sous la même entité.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0123-resolution-de-coreference.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

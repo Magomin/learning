@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Évaluer un long contexte · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Évaluer un long contexte</h1>
+<p class="lede">Ce que tu gagnes : mesurer toi-même jusqu'à quelle longueur un modèle se sert vraiment de son contexte, avec une grille d'aiguilles plantées, et ne plus croire le chiffre de la fiche.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La <i>context window</i> annoncée dit ce que le modèle accepte, pas ce qu'il utilise. La longueur utile se mesure, sur ta tâche.</li>
+<li>NIAH : un fait planté après longueur × depth mots, une question, une note 1 ou 0, et on balaie la grille depth × longueur. Toujours plusieurs depths : le milieu est moins bien lu que les bords (<i>lost in the middle</i>).</li>
+<li>Réussir NIAH ne suffit pas. Plusieurs aiguilles, ou des faits à enchaîner (<i>multi-hop</i>), lâchent bien avant : si chaque fait est retrouvé 9 fois sur 10, trois faits ne le sont tous que 73 fois sur 100.</li>
+<li>Tu rapportes deux longueurs utiles, pas une : celle où retrouver un fait tient encore (seuil 90 %), celle où raisonner tient encore (seuil 70 %). D'après le dépôt, la seconde vaut souvent 25 à 50 % de la fenêtre annoncée.</li>
+<li>Les tests tout faits que nomme le dépôt : RULER (13 tâches : retrouver, enchaîner, agréger, répondre), LongBench v2 (503 questions à choix sur de vrais longs documents), MRCR (8, 24 ou 100 aiguilles), NoLiMa (l'aiguille et la question n'ont aucun mot en commun), BABILong. Mesure aussi le temps avant le premier token : un prompt énorme se paie en attente.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/28-long-context-evaluation">AI Engineering from Scratch, « Long-Context Evaluation — NIAH, RULER, LongBench, MRCR »</a> (phase 05, leçon 28). L'aiguille « the magic word is pineapple », la grille de 5 depths × 5 longueurs, le modèle d'essai limité à 20 000 mots, les trois aiguilles, la chaîne X1, X2, X3 et les deux seuils viennent de son texte et de son code ; les cases de la grille sont recalculées ici à partir de ces règles. Le contrat page par page, la courbe en U, l'hypothèse « 9 fois sur 10, indépendamment » et les deux courbes de la dernière étape sont inventés pour l'exemple.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2404.06654">Hsieh et al. (2024), « RULER: What's the Real Context Size of Your Long-Context LMs? »</a>, l'article du benchmark RULER que cite la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Test NIAH : tu plantes une aiguille dans un texte de 8000 mots, à depth 0,25 (elle est placée après longueur × depth mots). Combien de mots avant elle ?</p>
+<button type="button" data-right>2000</button>
+<button type="button">6000</button>
+<button type="button">32000</button>
+<p class="why">8000 × 0,25 = 2000 mots avant l'aiguille. 6000 est ce qui reste après elle ; 32000 vient d'une division au lieu d'une multiplication.</p>
+</div>
+<div class="quiz">
+<p>Un modèle obtient 1 dans toutes les cases d'une grille NIAH (un seul fait planté, à retrouver), jusqu'à 1 million de tokens. Que sais-tu de lui ?</p>
+<button type="button">Il raisonne sur le texte</button>
+<button type="button" data-right>Il retrouve un fait isolé</button>
+<button type="button">Sa fenêtre utile est entière</button>
+<p class="why">NIAH ne teste qu'une chose : retrouver un fait seul. Croiser plusieurs faits dispersés lâche bien plus tôt, et il faut un autre test pour le voir.</p>
+</div>
+<div class="quiz">
+<p>Un modèle ne retrouve une aiguille que s'il y a au plus 20 000 mots avant elle. Texte de 50 000 mots, une aiguille plantée à chacune des depths 0,1, 0,3, 0,5, 0,7 et 0,9. Combien de tests réussis sur 5 ?</p>
+<button type="button">3</button>
+<button type="button">5</button>
+<button type="button" data-right>2</button>
+<p class="why">Mots avant l'aiguille : 5 000, 15 000, 25 000, 35 000, 45 000. Seuls les deux premiers sont sous 20 000. À depth 0,5 il y a déjà 25 000 mots avant : raté.</p>
+</div>
+<div class="quiz">
+<p>Un modèle retrouve chaque aiguille 8 fois sur 10, indépendamment des autres. Tu en plantes 3 et tu demandes les trois. Chance de les avoir toutes ?</p>
+<button type="button" data-right>51 %</button>
+<button type="button">80 %</button>
+<button type="button">64 %</button>
+<p class="why">0,8 × 0,8 × 0,8 = 0,512. 80 % est la chance pour une seule aiguille, 64 % pour deux : chaque aiguille en plus multiplie encore par 0,8.</p>
+</div>
+<div class="quiz">
+<p>Dans un long texte, trois lignes éloignées : « A = 7 », « B = A + 5 », « C = B * 3 ». On demande C et le modèle répond 21. Quelle ligne a-t-il ratée ?</p>
+<button type="button">La ligne de A</button>
+<button type="button" data-right>La ligne de B</button>
+<button type="button">La ligne de C</button>
+<p class="why">La bonne réponse est (7 + 5) × 3 = 36. 21 = 7 × 3 : il a lu A et C et sauté B. Dans une chaîne, un seul fait raté fausse tout le résultat.</p>
+</div>
+<div class="quiz">
+<p>Seuil pour raisonner : 70 %. Réussite mesurée : 91 % à 16k tokens, 82 % à 32k, 71 % à 64k, 58 % à 128k, 40 % à 256k. Quelle est la longueur utile pour raisonner ?</p>
+<button type="button">128k</button>
+<button type="button">32k</button>
+<button type="button" data-right>64k</button>
+<p class="why">La longueur utile est la plus grande où la réussite tient encore le seuil : 71 % à 64k passe, 58 % à 128k non. Soit 64 / 256 = un quart de la plus grande longueur testée.</p>
+</div>
+<div class="quiz">
+<p>Même modèle, même texte, même aiguille. Plantée au tout début, elle est retrouvée 98 fois sur 100 ; plantée à depth 0,5, 70 fois sur 100. Quelle cause ?</p>
+<button type="button" data-right>Le milieu est moins bien lu</button>
+<button type="button">Le texte était bien trop court</button>
+<button type="button">La question contenait trop de mots</button>
+<p class="why">C'est l'effet <i>lost in the middle</i> : un LLM se sert mieux du début et de la fin d'un long texte que de son milieu. D'où la règle de tester plusieurs depths.</p>
+</div>
+<div class="quiz">
+<p>Deux modèles annoncent 1M de tokens. A : retrouver un fait tient jusqu'à 1M, raisonner jusqu'à 250k. B : retrouver tient jusqu'à 600k, raisonner jusqu'à 400k. Tu dois croiser des clauses dispersées dans 300k tokens. Lequel prendre ?</p>
+<button type="button">Le modèle A</button>
+<button type="button" data-right>Le modèle B</button>
+<button type="button">Les deux conviennent</button>
+<p class="why">Croiser des clauses, c'est raisonner : c'est cette longueur utile qui compte. 300k dépasse les 250k de A et tient dans les 400k de B, même si A retrouve un fait seul plus loin.</p>
+</div>
+<div class="quiz">
+<p>Test NIAH à cinq depths, du début à la fin du texte. Aiguille retrouvée : 100 %, 90 %, 50 %, 90 %, 100 %. Le rapport n'affiche que la moyenne. Combien ?</p>
+<button type="button">50 %</button>
+<button type="button">100 %</button>
+<button type="button" data-right>86 %</button>
+<p class="why">(100 + 90 + 50 + 90 + 100) / 5 = 86 %. Le chiffre a l'air correct alors qu'un fait placé au milieu est raté une fois sur deux : il faut lire la grille, pas seulement sa moyenne.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0127-evaluer-un-long-contexte.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
