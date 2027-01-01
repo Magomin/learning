@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matrice fois vecteur · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Matrice fois vecteur</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main <code>W @ x</code>, une ligne après l'autre, et prévoir la taille de la sortie avant de lancer le code. C'est le calcul que fait chaque layer d'un réseau.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une <i>matrix</i> est une grille de nombres ; sa <i>shape</i> se lit lignes × colonnes. W = [[1, 2, 3], [4, 5, 6]] est une 2 × 3.</li>
+<li><code>W @ x</code> : <b>un dot product par ligne</b> de W avec x. Ici [1 × 2 + 2 × 0 + 3 × 1, 4 × 2 + 5 × 0 + 6 × 1] = [5, 14].</li>
+<li>Les shapes : (m × n) @ (n) → (m). Le nombre de colonnes de W doit être la taille de x ; le nombre de lignes est la taille de la sortie. Sinon : <i>shape mismatch</i>.</li>
+<li><code>@</code> n'est pas <code>*</code> : <code>*</code> multiplie case par case deux grilles de même shape, sans rien additionner.</li>
+<li>Une <i>dense layer</i> calcule W @ x + b, puis une activation.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/02-vectors-matrices-operations">AI Engineering from Scratch, « Vectors, Matrices &amp; Operations »</a> (phase 01, leçon 02). La matrice W et l'exemple 128 × 784 sont les siens ; x = [2, 0, 1] et b = [1, −4] sont inventés ici, et les résultats [5, 14] et [6, 10] calculés dans la scène.</p>
+<p class="cite">Source à lire : <a href="https://d2l.ai/chapter_preliminaries/linear-algebra.html">Zhang, Lipton, Li et Smola, <i>Dive into Deep Learning</i>, section 1.3, « Linear Algebra »</a> ; sa partie « Matrix–Vector Products » définit A @ x comme un dot product par ligne et donne la règle des shapes.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>W = [[1, 0, 2], [0, 3, 1]] et x = [4, 1, 2]. Que vaut W @ x ?</p>
+<button type="button">[5, 8]</button>
+<button type="button" data-right>[8, 5]</button>
+<button type="button">[6, 7]</button>
+<p class="why">Ligne 1 : 1 × 4 + 0 × 1 + 2 × 2 = 8. Ligne 2 : 0 × 4 + 3 × 1 + 1 × 2 = 5.</p>
+</div>
+<div class="quiz">
+<p>W a la shape (128 × 784). Qu'est-ce qui entre, qu'est-ce qui sort ?</p>
+<button type="button" data-right>784 entrent, 128 sortent</button>
+<button type="button">128 entrent, 784 sortent</button>
+<button type="button">784 entrent, 784 sortent</button>
+<p class="why">Les colonnes (784) sont la taille de x, les lignes (128) la taille de la sortie : (128 × 784) @ (784) → (128).</p>
+</div>
+<div class="quiz">
+<p>Dans W @ x + b, avec b = [1, −4], on met x = [0, 0, 0]. Que sort-il ?</p>
+<button type="button">[0, 0]</button>
+<button type="button">[6, 10]</button>
+<button type="button" data-right>[1, −4]</button>
+<p class="why">Chaque produit vaut 0, donc W @ x = [0, 0] quelle que soit W. Il ne reste que le bias : c'est ce que la layer répond quand rien n'entre.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0009-matrices-et-operations.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

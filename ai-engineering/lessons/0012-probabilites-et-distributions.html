@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Probabilités et distributions · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Probabilités et distributions</h1>
+<p class="lede">Ce que tu gagnes : lire la sortie d'un modèle comme des barres qui font 1 en tout, et tirer une réponse dedans à la main. C'est ce que fait un language model à chaque token qu'il écrit.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une <i>distribution</i> donne une probabilité à chaque réponse possible : aucune n'est négative, et leur somme vaut <b>1</b>.</li>
+<li><i>Sampling</i> : tirer r entre 0 et 1, avancer dans les sommes cumulées (0,7, 0,9, 1) et s'arrêter à la première qui atteint r.</li>
+<li>Sampling ne rend pas toujours la plus haute barre : une réponse à 0,1 sort environ 1 fois sur 10. Prendre toujours la plus haute s'appelle <i>argmax</i>.</li>
+<li>Sur peu de tirages les fréquences s'écartent des probabilités (8, 2, 0 sur 10) ; sur beaucoup elles les rejoignent (692, 200, 108 sur 1000).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/06-probability-and-distributions">AI Engineering from Scratch, « Probability and Distributions »</a> (phase 01, leçon 06). La distribution cat 0,7, dog 0,2, bird 0,1 est son exemple, et les sommes cumulées sont la méthode de son <code>sample_categorical</code>. Les trois r sont inventés ; les comptes sur 10 et 1000 tirages viennent de ce code lancé avec <code>random.seed(42)</code> avant chaque série, sur Python 3.14.</p>
+<p class="cite">Source à lire : <a href="https://d2l.ai/chapter_preliminaries/probability.html">Zhang, Lipton, Li et Smola, <i>Dive into Deep Learning</i>, section 1.6, « Probability and Statistics »</a> ; sa partie « Sampling » simule des tirages et montre les fréquences qui se rapprochent de la probabilité, et « Events and Random Variables » donne les règles (rien de négatif, total 1).</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un modèle sort trois probabilités : 0,5, 0,3 et une troisième. Que vaut-elle ?</p>
+<button type="button" data-right>0,2</button>
+<button type="button">0,8</button>
+<button type="button">0,3</button>
+<p class="why">Le total doit faire 1 : 1 − 0,5 − 0,3 = 0,2.</p>
+</div>
+<div class="quiz">
+<p>La distribution est A 0,1, B 0,6, C 0,3. On tire r = 0,72. Qui sort ?</p>
+<button type="button">La réponse A</button>
+<button type="button">La réponse B</button>
+<button type="button" data-right>La réponse C</button>
+<p class="why">Sommes cumulées : 0,1, puis 0,7, puis 1. r = 0,72 dépasse 0,7 de justesse : il tombe dans la zone de C.</p>
+</div>
+<div class="quiz">
+<p>P(bird) = 0,1. Sur 10 tirages, bird ne sort jamais. Le sampler est-il cassé ?</p>
+<button type="button">Oui, il est cassé</button>
+<button type="button" data-right>Non, c'est le hasard</button>
+<button type="button">Oui, bird vaut zéro</button>
+<p class="why">La chance de ne voir aucun bird en 10 tirages est 0,9¹⁰ ≈ 0,35 : cela arrive une fois sur trois. Il faut beaucoup plus de tirages pour juger.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0012-probabilites-et-distributions.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

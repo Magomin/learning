@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modbus : les quatre tables · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Protocols: Modbus</p>
+<h1>Modbus : les quatre tables</h1>
+<p class="lede">Ce que tu gagnes : devant une ligne d'une table de registres, dire dans laquelle des quatre tables Modbus elle se trouve, quel code fonction la lit ou l'écrit, et comprendre un refus de l'esclave.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un esclave Modbus range ses données dans <b>quatre tables</b>, triées par deux questions : un bit ou 16 bits, lecture seule ou lecture et écriture.</li>
+<li><b>Discrete Inputs</b> : 1 bit, lecture seule. Lu par <b>02</b>.</li>
+<li><b>Coils</b> : 1 bit, lecture et écriture. Lu par <b>01</b>, écrit par <b>05</b> (un seul) ou <b>15</b> (plusieurs).</li>
+<li><b>Input Registers</b> : 16 bits, lecture seule. Lu par <b>04</b>.</li>
+<li><b>Holding Registers</b> : 16 bits, lecture et écriture. Lu par <b>03</b>, écrit par <b>06</b> (un seul) ou <b>16</b> (plusieurs).</li>
+<li>Chaque table a sa numérotation à partir de 0 : une adresse ne veut rien dire sans le <b>code fonction</b>, qui choisit la table.</li>
+<li>Un refus est une réponse : code fonction + 80 en hexadécimal, puis un code d'exception (02 = adresse inconnue dans cette table).</li>
+<li>Rien n'oblige un appareil à séparer les quatre tables : la spécification admet qu'elles recouvrent la même mémoire. Seule la table du fabricant dit ce qu'il a fait.</li>
+</ul>
+<p class="cite">Source à lire : la <a href="https://www.modbus.org/file/secure/modbusprotocolspecification.pdf">spécification du protocole d'application Modbus</a>, sur la page des <a href="https://www.modbus.org/modbus-specifications">spécifications</a> de la Modbus Organization (le modèle de données à quatre tables et leur accès ; les codes fonction 01, 02, 03, 04, 05, 06, 15 et 16 ; les valeurs FF 00 et 00 00 du code 05 ; l'adressage à partir de 0 ; la réponse d'exception et le code 02).</p>
+<p class="cite">Le régulateur, ses quatre points et leurs valeurs (215, 220) sont un exemple inventé. Hors de cette spécification, savoir du métier : beaucoup de tables de fabricants notent la table par un premier chiffre (0 coils, 1 discrete inputs, 3 input registers, 4 holding registers), d'où des numéros comme 40001 pour le premier holding register.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>La table du fabricant range une température mesurée dans les Input Registers. Quel code fonction la lit ?</p>
+<button type="button">Le code fonction 03</button>
+<button type="button" data-right>Le code fonction 04</button>
+<button type="button">Le code fonction 02</button>
+<p class="why">04 lit les Input Registers. 03 lirait la même adresse dans les Holding Registers, donc une autre valeur, ou une exception.</p>
+</div>
+<div class="quiz">
+<p>Tu veux démarrer un ventilateur commandé par un coil. Qu'envoie le maître ?</p>
+<button type="button" data-right>Code 05, valeur FF 00</button>
+<button type="button">Code 06, valeur 00 01</button>
+<button type="button">Code 01, valeur FF 00</button>
+<p class="why">05 écrit un seul coil, et ON s'écrit FF 00. 06 écrit un registre de 16 bits ; 01 ne fait que lire.</p>
+</div>
+<div class="quiz">
+<p>Le maître envoie le code 03 et reçoit « 83 02 ». Que s'est-il passé ?</p>
+<button type="button">Le CRC du message était faux</button>
+<button type="button">L'esclave a mis trop de temps</button>
+<button type="button" data-right>L'adresse n'existe pas dans la table</button>
+<p class="why">83, c'est 03 + 80 : une exception. Le code 02 dit que l'adresse demandée n'est pas dans cette table. Un CRC faux ou un esclave lent ne donnent aucune réponse.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0017-modbus-quatre-tables.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

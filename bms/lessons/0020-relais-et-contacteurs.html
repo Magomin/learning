@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relais et contacteurs · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Panels &amp; Power</p>
+<h1>Relais et contacteurs</h1>
+<p class="lede">Ce que tu gagnes : suivre le chemin d'une commande, de la sortie de l'automate jusqu'au moteur, dire à quoi servent le relais, le contacteur, le contact auxiliaire et le relais thermique, et lire un « commande sans retour ».</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <b>relais</b> = une bobine + un ou plusieurs contacts. Un petit courant dans la bobine fait basculer des contacts qui en portent un bien plus grand.</li>
+<li>Bobine et contacts sont <b>isolés</b> : deux circuits distincts, qui peuvent être à des tensions différentes, l'un en continu et l'autre en alternatif.</li>
+<li>Un <b>contacteur</b> est un gros relais pour la puissance : plusieurs contacts, le plus souvent normalement ouverts, un par phase pour un moteur triphasé.</li>
+<li><b>NO</b> (normalement ouvert) et <b>NF</b> (normalement fermé) décrivent le contact quand la bobine n'est pas alimentée.</li>
+<li>Le <b>contact auxiliaire</b> bouge avec les contacts de puissance mais ne porte qu'un petit courant : il sert à la logique de commande et au retour de marche vers une DI.</li>
+<li>Le <b>relais thermique</b> protège le moteur contre la surcharge : il n'est pas un fusible, il ouvre un contact en série avec la bobine, et c'est le contacteur qui coupe.</li>
+<li>Commande à 1 et retour à 0 : cherche dans l'ordre le relais, la bobine du contacteur, le thermique déclenché.</li>
+</ul>
+<p class="cite">Source à lire : Tony R. Kuphaldt, <i>Lessons In Electric Circuits</i>, volume IV, chapitre 5, <a href="https://www.ibiblio.org/kuphaldt/electricCircuits/Digital/DIGI_5.html">Electromechanical Relays</a> (construction du relais, bobine et armature, isolement entre bobine et contacts, état « normal » d'un contact, contacteur à trois contacts de puissance, contact auxiliaire, éléments thermiques de surcharge et leur contact normalement fermé en série avec la bobine), et chapitre 6, <a href="https://www.ibiblio.org/kuphaldt/electricCircuits/Digital/DIGI_6.html">Ladder Logic</a>, section <i>Motor control circuits</i> (le contact de surcharge dans le circuit de commande). Le même texte se lit sur <a href="https://www.allaboutcircuits.com/textbook/digital/chpt-5/contactors/">All About Circuits</a>. L'auteur y donne comme ordre de grandeur des bobines bien en dessous de 1 A pour des contacts d'au moins 10 A.</p>
+<p class="cite">Les tensions de la scène (24 V, 230 V, 400 V) sont un exemple inventé, choisi parmi les valeurs courantes en Europe ; le livre, américain, prend 12 V, 120 V et 480 V. Le relais placé entre la sortie de l'automate et le contacteur, le retour de marche sur une DI, le défaut « commande sans retour » et l'ordre de recherche du dernier point sont du savoir du métier, pas tirés de ce livre.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>L'automate perd son alimentation alors que le ventilateur tourne. Que fait le contacteur ?</p>
+<button type="button">Il reste collé, le moteur tourne</button>
+<button type="button">Il reste collé, le thermique déclenche</button>
+<button type="button" data-right>Il retombe et le moteur s'arrête</button>
+<p class="why">Plus de sortie, plus de courant dans les bobines : les contacts normalement ouverts reprennent leur état normal, ouverts.</p>
+</div>
+<div class="quiz">
+<p>Sur la supervision, la commande du ventilateur est à 1 et le retour de marche à 0. Que sais-tu ?</p>
+<button type="button" data-right>Le contacteur n'a pas collé</button>
+<button type="button">L'automate n'a encore rien demandé</button>
+<button type="button">Le moteur tourne sans charge</button>
+<p class="why">Le retour vient du contact auxiliaire, qui suit le contacteur. S'il est à 0, le contacteur est ouvert, quelle qu'en soit la cause : relais, bobine ou thermique.</p>
+</div>
+<div class="quiz">
+<p>Le moteur est surchargé. Qui coupe le courant du moteur ?</p>
+<button type="button">Le relais thermique, qui fond alors</button>
+<button type="button" data-right>Le contacteur, dont la bobine retombe</button>
+<button type="button">La sortie DO, qui retombe seule</button>
+<p class="why">Le thermique n'est pas un fusible : il ouvre seulement un petit contact dans le circuit de la bobine. C'est le contacteur qui ouvre la puissance.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0020-relais-et-contacteurs.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

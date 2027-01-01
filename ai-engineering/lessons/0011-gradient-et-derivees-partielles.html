@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gradient et dérivées partielles · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Gradient et dérivées partielles</h1>
+<p class="lede">Ce que tu gagnes : mesurer à la main la pente d'une fonction de deux entrées, une entrée à la fois, et ranger ces pentes dans un gradient. C'est la liste que l'entraînement calcule pour chaque weight du modèle.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>Partial derivative</i> (dérivée partielle) : on gèle toutes les entrées sauf une, on pousse celle-là un peu, on divise ce dont f a bougé par le coup de pouce.</li>
+<li>Pour f(x, y) = x² + 3xy + y² : ∂f/∂x = 2x + 3y et ∂f/∂y = 3x + 2y. Au point (1, 2) : 8 et 7.</li>
+<li>Le <i>gradient</i> ∇f = [8, 7] est la liste de ces pentes : <b>une par entrée</b>. Il pointe vers là où f monte le plus vite.</li>
+<li>Pour faire baisser f : chaque entrée recule de <i>learning rate</i> × sa pente.</li>
+<li>Dans le code du dépôt, la pente se mesure des deux côtés : (f(x + h) − f(x − h)) / 2h. Ici (11,81 − 10,21) / 0,2 = 8 tout rond.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/04-calculus-for-ml">AI Engineering from Scratch, « Calculus for Machine Learning »</a> (phase 01, leçon 04). La fonction, le point (1, 2) et le gradient [8, 7] sont son exemple ; les coups de pouce de 0,1 et 0,01 et le pas avec un learning rate de 0,01 sont calculés ici.</p>
+<p class="cite">Source à lire : <a href="https://d2l.ai/chapter_preliminaries/calculus.html">Zhang, Lipton, Li et Smola, <i>Dive into Deep Learning</i>, section 1.4, « Calculus »</a> ; sa partie « Partial Derivatives and Gradients » définit la dérivée partielle comme une limite où une seule coordonnée bouge, et le gradient comme direction de plus forte montée.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>f(x, y) = x² + 3xy + y². Que vaut le gradient au point (2, 1) ?</p>
+<button type="button">[8, 7]</button>
+<button type="button" data-right>[7, 8]</button>
+<button type="button">[4, 2]</button>
+<p class="why">∂f/∂x = 2 × 2 + 3 × 1 = 7 et ∂f/∂y = 3 × 2 + 2 × 1 = 8. Le gradient change avec le point où on le mesure.</p>
+</div>
+<div class="quiz">
+<p>g(x, y) = 5x + y². Tu pousses y seul. Quel terme ne bouge pas ?</p>
+<button type="button">Le terme y²</button>
+<button type="button">Aucun des deux</button>
+<button type="button" data-right>Le terme 5x</button>
+<p class="why">5x ne contient pas y : tant que x est gelé, il reste le même. Seul y² réagit, et ∂g/∂y = 2y.</p>
+</div>
+<div class="quiz">
+<p>Au point où ∇f = [8, 7], on fait un pas avec un learning rate de 0,1. Que fait x ?</p>
+<button type="button" data-right>Il baisse de 0,8</button>
+<button type="button">Il monte de 0,8</button>
+<button type="button">Il baisse de 8</button>
+<p class="why">x ← x − 0,1 × 8 : il recule de 0,8. On va à contre-pente, et le learning rate règle la taille du pas.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0011-gradient-et-derivees-partielles.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

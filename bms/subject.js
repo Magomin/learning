@@ -75,11 +75,12 @@ COURSE.push({
       "Eau chaude sanitaire : bouclage et légionelle",
       "Éclairage et stores : ce que la GTB en pilote",
     ] },
-    { name: "Panels & Power", lessons: [], planned: [
+    { name: "Panels & Power", lessons: [
+      { file: "0020-relais-et-contacteurs", title: "Relais et contacteurs", pitch: "Suivre une commande de la sortie de l'automate jusqu'au moteur, et lire un « commande sans retour ».", preview: 5 },
+    ], planned: [
       "Ce qu'il y a dans une armoire d'automatisme",
       "24 V : alimentation, AC ou DC, bilan de puissance",
       "Disjoncteurs, fusibles, différentiels : qui protège quoi",
-      "Relais et contacteurs : commander de la puissance avec une sortie d'automate",
       "Le départ moteur : contacteur, relais thermique, retour de défaut",
       "Lire un schéma électrique : folios, repères, borniers",
       "Bornes, repérage et câblage lisible",
@@ -87,8 +88,8 @@ COURSE.push({
     ] },
     { name: "Protocols: Modbus", lessons: [
       { file: "0007-modbus", title: "Modbus : un maître interroge", pitch: "Lire une question et une réponse Modbus octet par octet, et savoir où trouver le sens du nombre reçu.", preview: 5 },
+      { file: "0017-modbus-quatre-tables", title: "Modbus : les quatre tables", pitch: "Devant une ligne d'une table de registres, dire dans laquelle des quatre tables Modbus elle se trouve et quel function code la lit ou l'écrit.", preview: 5 },
     ], planned: [
-      "Les quatre tables : coils, discrete inputs, input registers, holding registers",
       "Lire la table d'échange d'un constructeur",
       "Nombres sur 32 bits, flottants et ordre des octets",
       "Codes d'exception et time-out",
@@ -98,12 +99,12 @@ COURSE.push({
     ] },
     { name: "Protocols: BACnet", lessons: [
       { file: "0008-bacnet", title: "BACnet : devices, objets, propriétés", pitch: "Comment un appareil BACnet se décrit, se fait découvrir par Who-Is et répond à ReadProperty.", preview: 6 },
+      { file: "0018-bacnet-tableau-de-priorites", title: "BACnet : le tableau de priorités", pitch: "Quand plusieurs programmes et personnes commandent la même sortie, dire lequel a la main et comment la rendre.", preview: 6 },
+      { file: "0019-bacnet-mstp", title: "BACnet MS/TP : le jeton sur RS-485", pitch: "Dire qui a le droit de parler sur un bus BACnet MS/TP et quels réglages (adresses MAC, Max_Master, Max_Info_Frames) le ralentissent.", preview: 3 },
     ], planned: [
       "Les objets courants : AI, AO, AV, BI, BO, BV, MSV",
       "Present_Value, Status_Flags, Reliability, Out_Of_Service",
-      "Le tableau de priorités : qui a la main sur une sortie",
       "COV : s'abonner au lieu d'interroger",
-      "BACnet MS/TP : le jeton sur RS-485",
       "BACnet/IP, broadcast et BBMD",
       "Schedule et Calendar",
       "Alarmes et événements : la Notification Class",

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BACnet : le tableau de priorités · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Protocols: BACnet</p>
+<h1>BACnet : le tableau de priorités</h1>
+<p class="lede">Ce que tu gagnes : quand plusieurs programmes et personnes commandent la même sortie, dire lequel a la main, pourquoi, et comment la rendre.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La valeur commandée d'une sortie BACnet n'est pas une case mais un tableau de <b>16 cases</b> (<i>priority array</i>) : 1 est la plus prioritaire, 16 la moins prioritaire.</li>
+<li>La sortie (<i>Present_Value</i>) suit toujours la <b>case occupée la plus prioritaire</b>. Les autres valeurs restent en mémoire, en attente.</li>
+<li>Une case vide vaut <b>NULL</b>. Quand les 16 sont vides, la sortie prend la valeur de <b>Relinquish_Default</b>.</li>
+<li>Une écriture sans priorité va dans la case <b>16</b>.</li>
+<li>On rend la main en écrivant <b>NULL</b> à sa priorité, jamais en écrivant une autre valeur.</li>
+<li>Niveaux nommés : 1 <i>Manual Life-Safety</i>, 2 <i>Automatic Life-Safety</i>, 5 <i>Critical Equipment Control</i>, 6 <i>Minimum On/Off</i>, 8 <i>Manual Operator</i>. Les autres sont libres, au choix du projet.</li>
+<li>Une sortie qui « n'obéit pas » : regarde d'abord quelle case du tableau est occupée au-dessus de celle où tu écris.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://infosys.beckhoff.com/content/1033/tf8020_bacnetrev14/12319323787.html">Command prioritization</a>, documentation publique d'un fabricant d'automates sur son implémentation de BACnet (les 16 niveaux et leurs noms, la valeur prise dans la case la plus prioritaire, NULL pour libérer une case, Relinquish_Default quand tout est vide, la priorité 16 par défaut). Le même mécanisme est résumé dans la <a href="https://reference.opcfoundation.org/specs/OPC-30030/3.2.1">spécification OPC UA for BACnet, § 3.2.1</a>. La norme elle-même, ASHRAE 135, est payante : ces deux pages disent ce qu'elle fixe.</p>
+<p class="cite">Le registre d'air, les trois intervenants et leurs valeurs (60 %, 100 %, 30 %, 0 %) sont un exemple inventé ; que l'horaire écrive sans priorité est un choix de cet exemple. Le nom de propriété <i>Priority_Array</i> et le conseil de diagnostic du dernier point sont du savoir du métier, pas tirés de ces pages.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>La case 8 contient 100 %, la case 16 contient 30 %, les autres sont à NULL. Que vaut la sortie ?</p>
+<button type="button" data-right>100 %, la case 8 gagne</button>
+<button type="button">30 %, la dernière écriture gagne</button>
+<button type="button">65 %, la moyenne des deux</button>
+<p class="why">La sortie suit la case occupée la plus prioritaire, donc la 8. L'ordre des écritures ne compte pas.</p>
+</div>
+<div class="quiz">
+<p>Les 16 cases sont à NULL. D'où vient la valeur de la sortie ?</p>
+<button type="button">De la dernière écriture</button>
+<button type="button">De la case 16</button>
+<button type="button" data-right>De la propriété Relinquish_Default</button>
+<p class="why">Tableau vide : la sortie prend la valeur de Relinquish_Default, la position de repos. La case 16 est vide comme les autres.</p>
+</div>
+<div class="quiz">
+<p>Après un essai en priorité 8, comment l'opérateur rend-il la main à l'horaire ?</p>
+<button type="button">Il écrit zéro en priorité 8</button>
+<button type="button" data-right>Il écrit NULL en priorité 8</button>
+<button type="button">Il écrit NULL en priorité 16</button>
+<p class="why">NULL vide la case 8. Zéro est une valeur comme une autre : la case resterait occupée et l'horaire resterait bloqué dessous.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0018-bacnet-tableau-de-priorites.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

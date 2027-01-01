@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BACnet MS/TP : le jeton sur RS-485 · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Protocols: BACnet</p>
+<h1>BACnet MS/TP : le jeton sur RS-485</h1>
+<p class="lede">Ce que tu gagnes : dire qui a le droit de parler sur un bus BACnet MS/TP, comment un appareil entre dans le tour, et quels réglages (adresses MAC, Max_Master, Max_Info_Frames) le ralentissent.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>MS/TP</b> est BACnet sur une paire RS-485. Plusieurs maîtres s'y partagent la parole grâce à un <b>jeton</b> : seul son détenteur peut commencer un échange.</li>
+<li>Le jeton passe de maître en maître dans l'ordre des <b>adresses MAC</b>, puis revient au premier. L'ordre sur le câble n'y change rien.</li>
+<li>Adresses : un octet. <b>0 à 127</b> pour les maîtres ; un esclave peut aussi prendre une adresse au-dessus de 127 ; <b>255</b> est l'adresse de diffusion. Chaque adresse est unique sur le segment.</li>
+<li>Un <b>esclave</b> ne reçoit jamais le jeton : il répond quand un maître l'interroge, rien de plus.</li>
+<li><b>Max_Info_Frames</b> : combien de trames un maître émet avant de passer le jeton.</li>
+<li><b>Poll For Master</b> : l'appel par lequel un maître cherche son successeur ; c'est ainsi qu'un nouvel appareil entre dans l'anneau et qu'un appareil disparu en sort.</li>
+<li><b>Max_Master</b> : la plus haute adresse où chercher. Des adresses sans trous à partir de 0 et un Max_Master ajusté évitent des appels inutiles.</li>
+<li>Même vitesse sur tous les appareils ; le format est fixe : 8 bits de données, pas de parité, 1 bit de stop.</li>
+</ul>
+<p class="cite">Sources à lire : <a href="https://infosys.beckhoff.com/content/1033/el6861/4104700811.html">Configuration of the MS/TP Supplement</a>, documentation publique d'un fabricant pour sa borne MS/TP (le jeton passé d'appareil en appareil, l'obligation de le passer, Poll For Master, maîtres et esclaves, un esclave ne peut pas utiliser Who-Is, adresses 0 à 127 pour les maîtres et 255 pour la diffusion, 8-N-1, Max_Info_Frames à 1 conseillé pour les appareils ordinaires et 20 par défaut pour cette borne, Max_Master à 127 quand il n'est pas réglable) ; et <a href="https://www.ccontrols.com/pdf/CC_Essentials76_09.pdf">Applying BACnet Routers in the Field</a>, note technique publique d'un fabricant de routeurs (adresses au-dessus de 127 réservées aux esclaves, Max Masters à 127 par défaut, 32 charges par segment RS-485). La norme ASHRAE 135 est payante : ces deux documents disent ce qu'elle fixe.</p>
+<p class="cite">Les cinq appareils et leurs adresses sont un exemple inventé. Le bus RS-485 lui-même (câblage en chaîne, terminaisons) est dans la leçon Networking « RS-485 : un maître, des esclaves ».</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Le maître MAC 1 a une valeur à demander, mais le jeton est chez le MAC 0. Que fait-il ?</p>
+<button type="button">Il émet au premier silence du bus</button>
+<button type="button">Il demande le jeton au MAC 0</button>
+<button type="button" data-right>Il attend que le jeton lui arrive</button>
+<p class="why">Seul le détenteur du jeton commence un échange. Le MAC 1 attend son tour : le MAC 0 est obligé de lui passer le jeton après ses trames.</p>
+</div>
+<div class="quiz">
+<p>Sur un segment, les maîtres ont les adresses 0, 1, 2 et 90. Quel réglage fait perdre du temps de bus ?</p>
+<button type="button" data-right>Le trou entre 2 et 90</button>
+<button type="button">Le maître placé à l'adresse 0</button>
+<button type="button">Le jeton qui revient à 0</button>
+<p class="why">Le maître 2 doit chercher un successeur dans tout le trou, avec des Poll For Master sans réponse. Des adresses qui se suivent l'évitent.</p>
+</div>
+<div class="quiz">
+<p>Une sonde MS/TP configurée en esclave peut-elle annoncer sa présence toute seule ?</p>
+<button type="button">Oui, quand elle reçoit le jeton</button>
+<button type="button" data-right>Non, elle répond seulement aux questions</button>
+<button type="button">Oui, avec un Who-Is en diffusion</button>
+<p class="why">Un esclave n'a jamais le jeton et n'émet que pour répondre. Il faut donc le déclarer à la main chez le maître qui l'interroge.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0019-bacnet-mstp.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
