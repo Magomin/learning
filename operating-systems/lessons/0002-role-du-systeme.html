@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ce que fait un système d'exploitation · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Operating systems · Foundations</p>
+<h1>Ce que fait un système d'exploitation</h1>
+<p class="lede">Ce que tu gagnes : dire en une phrase à quoi sert un OS, et savoir ce qui se passe quand un programme demande quelque chose à la machine.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <b>OS</b> est le programme placé entre les programmes et le matériel. Il fait croire à chacun qu'il a la machine pour lui seul : c'est la <b>virtualisation</b>.</li>
+<li>Un seul CPU : l'OS le prête à tour de rôle. Une seule mémoire : chaque programme a son <i>address space</i> privé. Un seul disque : le <i>file system</i> y range les fichiers de tous.</li>
+<li>Un programme tourne en <i>user mode</i> : le processeur lui refuse l'accès direct au matériel. L'OS tourne en <i>kernel mode</i> : il a tous les droits.</li>
+<li>Le <b>system call</b> est la seule porte entre les deux : le programme demande, l'OS exécute, puis lui rend la main. Un OS en propose quelques centaines (open, read, write…).</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/intro.pdf">OSTEP, chapitre 2, « Introduction to Operating Systems »</a>. Les programmes qui semblent tourner ensemble sur un seul CPU et l'adresse 0x200000 affichée par deux copies d'un même programme viennent de là. User mode, kernel mode, trap et le programme tué : <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-mechanisms.pdf">chapitre 6, « Mechanism: Limited Direct Execution »</a>, section 6.2.</p>
+<p class="cite">Les programmes A, B et C, et la tentative de C à la dernière étape, sont un exemple inventé pour la scène.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://os-visualized.vercel.app/#/what-is-an-os/1">OS Visualized, What Is an Operating System?</a> et <a href="https://os-visualized.vercel.app/#/system-calls/1">System Calls</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un programme veut lire un fichier. Que fait-il ?</p>
+<button type="button">Il lit le disque directement</button>
+<button type="button" data-right>Il fait un system call</button>
+<button type="button">Il passe en kernel mode</button>
+<p class="why">En user mode il ne peut ni toucher au disque ni changer de mode lui-même : il demande à l'OS, et c'est le trap qui fait passer en kernel mode.</p>
+</div>
+<div class="quiz">
+<p>Deux copies du même programme écrivent chacune une valeur à l'adresse 0x200000. Que se passe-t-il ?</p>
+<button type="button" data-right>Chacune garde sa propre valeur</button>
+<button type="button">La seconde écrase la première</button>
+<button type="button">L'OS tue la seconde copie</button>
+<p class="why">Chaque process a son address space : la même adresse mène à deux endroits différents de la mémoire physique.</p>
+</div>
+<div class="quiz">
+<p>Cinq programmes tournent sur une machine à un seul CPU. À un instant précis, combien s'exécutent réellement ?</p>
+<button type="button">Cinq</button>
+<button type="button">Aucun</button>
+<button type="button" data-right>Un</button>
+<p class="why">Le CPU n'exécute qu'un programme à la fois. L'OS passe de l'un à l'autre assez vite pour donner l'impression des cinq.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>operating-systems</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0002-role-du-systeme.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page fault et remplacement de pages · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Operating systems · Memory</p>
+<h1>Page fault et remplacement de pages</h1>
+<p class="lede">Ce que tu gagnes : dérouler FIFO et LRU sur une suite d'accès, et comprendre pourquoi une machine à court de mémoire devient si lente.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une page est soit en mémoire, soit sur le disque dans le <i>swap space</i>. Le <i>present bit</i> de sa ligne de page table dit lequel.</li>
+<li><b>Page fault</b> : un accès à une page absente. Le matériel passe la main à l'OS, qui va la chercher sur le disque pendant que le process est bloqué.</li>
+<li>Mémoire pleine : il faut d'abord évincer une page. <b>FIFO</b> sort la plus anciennement chargée, <b>LRU</b> la moins récemment utilisée. LRU se trompe moins, parce que ce qui vient de servir ressert souvent.</li>
+<li>Le disque est environ 100 000 fois plus lent que la mémoire : c'est le nombre de misses qui fait la vitesse du programme.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys.pdf">OSTEP, chapitre 21, « Beyond Physical Memory: Mechanisms »</a>, sections 21.2 à 21.4, pour le present bit, le page fault et la mémoire pleine ; <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vm-beyondphys-policy.pdf">chapitre 22, « Beyond Physical Memory: Policies »</a>, sections 22.1, 22.3 et 22.5, pour les politiques. Viennent du chapitre 22 : la suite d'accès 0 1 2 0 1 3 0 3 1 2 1 sur 3 frames, les 4 hits de FIFO, les 6 hits de LRU (autant que la politique optimale), et les 100 ns, 10 ms et 1 ms de la dernière étape.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://os-visualized.vercel.app/#/demand-paging/1">OS Visualized, Demand Paging &amp; Page Faults</a>, <a href="https://os-visualized.vercel.app/#/page-replacement/1">Page Replacement</a> et <a href="https://os-visualized.vercel.app/#/thrashing/1">Thrashing &amp; the Working Set</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Mémoire de 2 frames, vide au départ. Accès : 0, 1, 0, 2. Avec LRU, quelle page sort quand 2 arrive ?</p>
+<button type="button">La page 0</button>
+<button type="button" data-right>La page 1</button>
+<button type="button">La page 2</button>
+<p class="why">La page 0 vient de resservir au troisième accès : la moins récemment utilisée est la page 1.</p>
+</div>
+<div class="quiz">
+<p>Même mémoire, mêmes accès (0, 1, 0, 2), avec FIFO cette fois. Quelle page sort ?</p>
+<button type="button" data-right>La page 0</button>
+<button type="button">La page 1</button>
+<button type="button">La page 2</button>
+<p class="why">FIFO ne regarde que l'ordre d'entrée : la page 0 est entrée la première, peu importe qu'elle vienne de servir.</p>
+</div>
+<div class="quiz">
+<p>Accès 0, 1, 0, 2, 0 sur 2 frames avec LRU : combien de hits ?</p>
+<button type="button">1 hit</button>
+<button type="button">3 hits</button>
+<button type="button" data-right>2 hits</button>
+<p class="why">Miss, miss, hit, miss (la page 1 sort), hit : la page 0 est restée en mémoire.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>operating-systems</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0008-page-fault.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

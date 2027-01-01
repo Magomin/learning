@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le process et le context switch · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Operating systems · Processes &amp; Threads</p>
+<h1>Le process et le context switch</h1>
+<p class="lede">Ce que tu gagnes : savoir ce qu'est un process, et suivre ce que l'OS sauve et restaure quand il fait passer le CPU de l'un à l'autre.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <b>process</b> est un programme en cours d'exécution : sa mémoire et l'état des registres du CPU, dont le PC.</li>
+<li>Il est <i>running</i> (sur le CPU), <i>ready</i> (prêt, il attend son tour) ou <i>blocked</i> (il attend autre chose, par exemple une réponse du disque).</li>
+<li>L'OS reprend la main grâce au <b>timer interrupt</b>, même si le programme ne lui demande rien.</li>
+<li><b>Context switch</b> : sauver les registres du process qui sort dans sa structure (PCB), restaurer ceux du process qui entre. Celui qui reprend ne s'aperçoit de rien.</li>
+<li>Un switch a un coût : pendant qu'il dure, aucun programme n'avance.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-mechanisms.pdf">OSTEP, chapitre 6, « Mechanism: Limited Direct Execution »</a>, section 6.3 et figure 6.3. Les 6 microsecondes par context switch (Linux 1.3.37, processeur P6 à 200 MHz, 1996) et le « moins d'une microseconde » actuel viennent de là. La définition du process, ses trois états et le PCB : <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-intro.pdf">chapitre 4, « The Abstraction: The Process »</a>.</p>
+<p class="cite">La scène simplifie un point : le matériel sauve d'abord les registres sur la pile noyau de A, puis l'OS les range dans la structure de A. Elle montre les deux comme un seul déplacement.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://os-visualized.vercel.app/#/context-switching/1">OS Visualized, Context Switching</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>B tourne. Le timer interrompt le CPU et l'OS choisit A. Où vont les registres de B ?</p>
+<button type="button" data-right>Dans la structure de B</button>
+<button type="button">Dans la structure de A</button>
+<button type="button">Ils restent sur le CPU</button>
+<p class="why">Chaque process a sa propre structure : B retrouvera les siens quand il reprendra. Le CPU, lui, reçoit ceux de A.</p>
+</div>
+<div class="quiz">
+<p>Un process en est à l'instruction 40 quand il est interrompu. Trois autres process tournent, puis il reprend. Où ?</p>
+<button type="button">À l'instruction 0</button>
+<button type="button" data-right>À l'instruction 40</button>
+<button type="button">À l'instruction 43</button>
+<p class="why">Son PC a été sauvé puis restauré tel quel. Ce que les autres ont exécuté entre-temps ne le concerne pas.</p>
+</div>
+<div class="quiz">
+<p>Pendant que l'OS sauve les registres de A et restaure ceux de B, quel programme avance ?</p>
+<button type="button">Le process A</button>
+<button type="button">Le process B</button>
+<button type="button" data-right>Aucun des deux</button>
+<p class="why">C'est le code de l'OS qui tourne. Voilà le coût d'un context switch.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>operating-systems</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0003-context-switch.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

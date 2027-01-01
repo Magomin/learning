@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mémoire virtuelle : pages et page table · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Operating systems · Memory</p>
+<h1>Mémoire virtuelle : pages et page table</h1>
+<p class="lede">Ce que tu gagnes : traduire à la main une adresse virtuelle en adresse physique, et comprendre pourquoi un programme ne peut pas lire la mémoire d'un autre.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Chaque process a son <b>address space</b> : des adresses <b>virtuelles</b> qui partent de 0, sans lien direct avec la mémoire physique.</li>
+<li>L'address space est coupé en <b>pages</b>, la mémoire physique en <i>frames</i> de même taille. Une page va dans n'importe quel frame libre.</li>
+<li>La <b>page table</b>, une par process, dit dans quel frame se trouve chaque page.</li>
+<li>Traduire : numéro de page = adresse ÷ taille de page, offset = le reste. Adresse physique = numéro de frame × taille de page + offset.</li>
+<li>Comme chaque process a sa propre table, aucun ne peut atteindre les frames d'un autre.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vm-paging.pdf">OSTEP, chapitre 18, « Paging: Introduction »</a>, section 18.1. Tout l'exemple vient de là : 64 octets en 4 pages de 16, 128 octets en 8 frames, les pages 0 à 3 dans les frames 3, 7, 5 et 2, l'adresse 21 traduite en 117. La notion d'address space : <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/vm-intro.pdf">chapitre 13, « The Abstraction: Address Spaces »</a>.</p>
+<p class="cite">Le second process de la dernière étape n'est pas dans l'exemple du livre : il illustre sa remarque qu'il y a une page table par process.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://os-visualized.vercel.app/#/address-spaces/1">OS Visualized, Address Spaces</a> et <a href="https://os-visualized.vercel.app/#/paging/1">Paging</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Même page table (pages 0 à 3 dans les frames 3, 7, 5, 2), pages de 16 octets. Quelle est l'adresse physique de l'adresse virtuelle 44 ?</p>
+<button type="button" data-right>92</button>
+<button type="button">44</button>
+<button type="button">60</button>
+<p class="why">44 = 2 × 16 + 12 : page 2, offset 12. La page 2 est dans le frame 5 : 5 × 16 + 12 = 92.</p>
+</div>
+<div class="quiz">
+<p>Pages de 16 octets. Où tombe l'adresse virtuelle 50 ?</p>
+<button type="button">Page 2, offset 3</button>
+<button type="button">Page 5, offset 0</button>
+<button type="button" data-right>Page 3, offset 2</button>
+<p class="why">50 = 3 × 16 + 2. Le quotient donne la page, le reste l'offset.</p>
+</div>
+<div class="quiz">
+<p>Deux process lisent chacun leur adresse virtuelle 21. Lisent-ils le même octet ?</p>
+<button type="button">Oui, toujours le même</button>
+<button type="button" data-right>Non, chacun sa table</button>
+<button type="button">Oui, si l'offset correspond</button>
+<p class="why">La même adresse virtuelle passe par deux page tables différentes, donc vers deux frames différents.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>operating-systems</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0007-memoire-virtuelle.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

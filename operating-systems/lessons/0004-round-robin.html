@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Round robin · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Operating systems · CPU Scheduling</p>
+<h1>Round robin</h1>
+<p class="lede">Ce que tu gagnes : calculer le temps de réponse d'une file de jobs, et voir ce que le partage du CPU en tranches fait gagner et ce qu'il coûte.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>Temps de réponse</b> (<i>response time</i>) d'un job = l'instant de son premier passage sur le CPU − l'instant où il arrive. Le temps de rotation mesure la fin, le temps de réponse le début.</li>
+<li><b>Round robin</b> : une tranche de temps (<i>time slice</i>) chacun, à tour de rôle. Pas besoin de connaître la durée des jobs.</li>
+<li>RR est excellent en temps de réponse, et mauvais en temps de rotation quand les jobs se ressemblent : il les fait tous finir tard.</li>
+<li>Tranche courte : système réactif, mais plus de temps perdu en context switches. Tranche longue : l'inverse.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf">OSTEP, chapitre 7, « Scheduling: Introduction »</a>, sections 7.6 et 7.7. Viennent de là : les trois jobs de 5 s avec une tranche de 1 s (temps de réponse de 1 s, fins à 13, 14 et 15 s ; le livre les appelle A, B et C), et les 10 % puis moins de 1 % de temps perdu en context switches.</p>
+<p class="cite">Le passage en round robin de A (100 s), B et C (10 s) avec une tranche de 10 s est calculé pour cette leçon, à partir des jobs de la leçon précédente. Une vraie tranche se compte en dizaines de millisecondes.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://os-visualized.vercel.app/#/round-robin-priority/1">OS Visualized, Round Robin &amp; Priority</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Quatre jobs arrivent ensemble, la tranche est de 2 s. Quel est le temps de réponse du quatrième ?</p>
+<button type="button">2 s</button>
+<button type="button" data-right>6 s</button>
+<button type="button">8 s</button>
+<p class="why">Les trois premiers prennent chacun une tranche : il passe pour la première fois à 2 + 2 + 2 = 6 s.</p>
+</div>
+<div class="quiz">
+<p>Deux jobs de 4 s, A puis B, tranche de 1 s. À quel instant A finit-il ?</p>
+<button type="button">4 s</button>
+<button type="button">8 s</button>
+<button type="button" data-right>7 s</button>
+<p class="why">A occupe les secondes 0, 2, 4 et 6 : sa quatrième et dernière tranche se termine à 7 s. Seul, il aurait fini à 4 s.</p>
+</div>
+<div class="quiz">
+<p>La tranche passe de 100 ms à 10 ms. Qu'est-ce qui change ?</p>
+<button type="button" data-right>Réponse meilleure, plus de temps perdu</button>
+<button type="button">Réponse meilleure, moins de temps perdu</button>
+<button type="button">Réponse pire, plus de temps perdu</button>
+<p class="why">Chaque job attend moins avant son premier passage, mais le CPU fait dix fois plus de context switches.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>operating-systems</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0004-round-robin.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

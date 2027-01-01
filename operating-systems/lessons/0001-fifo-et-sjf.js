@@ -1,5 +1,6 @@
 // The scene of the lesson. The three jobs and their figures are the example of OSTEP, chapter 7.
 // Every place sits on the line x + y = 6, which is a horizontal line on screen: the queue on the left, the CPU, then the finished jobs.
+{ // a block, so that these names stay out of the page: the home loads several scene files
 const Q = [[4, 2], [2.6, 3.4], [1.2, 4.8]], CPU = [6, 0, 0.7], OUT = [[8.2, -2.2], [9.5, -3.5], [10.8, -4.8]]
 window.SCENE = {
   nodes: {
@@ -34,4 +35,5 @@ window.SCENE = {
       at: { a: CPU, b: Q[0], c: Q[1] }, state: { a: 'on' }, badge: { b: 'arrivé trop tard', c: 'arrivé trop tard' },
       metrics: { 'Temps écoulé': '10 s', 'Temps de rotation moyen': '–' } },
   ],
+}
 }

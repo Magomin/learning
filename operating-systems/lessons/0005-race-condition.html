@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Race condition · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Operating systems · Concurrency</p>
+<h1>Race condition</h1>
+<p class="lede">Ce que tu gagnes : suivre instruction par instruction comment deux threads perdent une mise à jour, et reconnaître une section critique.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Les <i>threads</i> d'un même process partagent la mémoire, mais chacun a ses propres registres.</li>
+<li><code>counter = counter + 1</code> fait trois instructions : lire, ajouter, écrire. Une interruption peut tomber entre deux.</li>
+<li><b>Race condition</b> : le résultat dépend de l'ordre dans lequel les threads s'entremêlent. Il peut changer d'une exécution à l'autre.</li>
+<li><b>Section critique</b> : le morceau de code qui touche une donnée partagée. Il lui faut l'<b>exclusion mutuelle</b> : un seul thread dedans à la fois. La leçon suivante montre comment l'obtenir.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/threads-intro.pdf">OSTEP, chapitre 26, « Concurrency: An Introduction »</a>, sections 26.3 et 26.4. Le compteur à 50, le registre eax et le résultat 51 sont la trace de sa figure 26.7.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://os-visualized.vercel.app/#/race-conditions/1">OS Visualized, Race Conditions</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>counter vaut 10. Trois threads font chacun +1, et tous les trois lisent counter avant qu'aucun n'écrive. Valeur finale ?</p>
+<button type="button" data-right>11</button>
+<button type="button">12</button>
+<button type="button">13</button>
+<p class="why">Chacun a lu 10, chacun écrit 11. Deux additions sur trois sont perdues.</p>
+</div>
+<div class="quiz">
+<p>counter vaut 50. Thread 1 exécute ses trois instructions sans être interrompu, puis Thread 2 les siennes. Valeur finale ?</p>
+<button type="button">51</button>
+<button type="button">53</button>
+<button type="button" data-right>52</button>
+<p class="why">Thread 2 lit 51, la valeur déjà écrite par Thread 1. Sans entremêlement, rien ne se perd.</p>
+</div>
+<div class="quiz">
+<p>Tu lances dix fois ce programme à deux threads. Que vois-tu ?</p>
+<button type="button">Toujours le bon résultat</button>
+<button type="button" data-right>Un résultat qui varie</button>
+<button type="button">Toujours le même faux</button>
+<p class="why">Tout dépend de l'endroit où tombent les interruptions, qui change à chaque exécution. C'est ce qui rend ces bugs si difficiles à reproduire.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>operating-systems</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0005-race-condition.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

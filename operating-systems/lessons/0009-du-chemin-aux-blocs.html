@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Du chemin aux blocs · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Operating systems · File Systems</p>
+<h1>Du chemin aux blocs</h1>
+<p class="lede">Ce que tu gagnes : suivre ce que le système lit sur le disque quand tu ouvres un fichier, et compter ces lectures pour n'importe quel chemin.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le disque est une suite de blocs numérotés. Le <i>file system</i> y range des inodes, des contenus de dossiers et des contenus de fichiers.</li>
+<li>Un <b>inode</b> décrit un fichier ou un dossier (taille, droits, emplacement de ses blocs) et porte un numéro. Le nom n'y figure pas.</li>
+<li>Un <b>dossier</b> est une liste de paires (nom, numéro d'inode) : c'est lui qui relie un nom à un inode.</li>
+<li>Ouvrir un chemin, c'est partir de l'inode de la racine et alterner inode, contenu, inode… Deux lectures par dossier traversé, plus l'inode du fichier.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/file-implementation.pdf">OSTEP, chapitre 40, « File System Implementation »</a>, sections 40.3, 40.4, 40.6 et 40.7, figure 40.3. Viennent de là : le chemin /foo/bar, l'inode 2 de la racine, l'inode 44 de foo, le fichier de 12 KB en 3 blocs de 4 KB, les 5 lectures de open().</p>
+<p class="cite">Le numéro d'inode 61 donné à bar est inventé : le livre ne le précise pas.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://os-visualized.vercel.app/#/files-directories/1">OS Visualized, Files &amp; Directories</a> et <a href="https://os-visualized.vercel.app/#/file-system-layout/1">Inside a File System</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Ouvrir /a/b/c : combien de lectures sur le disque avant d'avoir l'inode de c ?</p>
+<button type="button">5 lectures</button>
+<button type="button">6 lectures</button>
+<button type="button" data-right>7 lectures</button>
+<p class="why">Deux pour la racine (inode, contenu), deux pour a, deux pour b, puis l'inode de c : 2 + 2 + 2 + 1 = 7.</p>
+</div>
+<div class="quiz">
+<p>Où le nom « bar » est-il écrit sur le disque ?</p>
+<button type="button">Dans l'inode de bar</button>
+<button type="button" data-right>Dans le dossier foo</button>
+<button type="button">Dans le premier bloc</button>
+<p class="why">Un inode ne contient pas de nom. C'est le contenu du dossier parent qui associe « bar » à un numéro d'inode.</p>
+</div>
+<div class="quiz">
+<p>Un fichier de 20 KB, des blocs de 4 KB : combien de blocs de données son inode indique-t-il ?</p>
+<button type="button" data-right>5 blocs</button>
+<button type="button">4 blocs</button>
+<button type="button">20 blocs</button>
+<p class="why">20 ÷ 4 = 5. Le fichier de la scène, 12 KB, en occupait 3.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>operating-systems</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0009-du-chemin-aux-blocs.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
