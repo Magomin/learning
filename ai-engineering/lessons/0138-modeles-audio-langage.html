@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio-language models · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>Audio-language models : encoder, projector, LLM</h1>
+<p class="lede">Ce que tu gagnes : suivre un clip audio jusqu'à la réponse d'un LLM, calculer à la main ce que fait le projector et combien de place le son prend dans la séquence, et lire un benchmark sans te faire avoir par la moyenne.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <i>audio-language model</i> répond en phrases libres à une question sur un son (parole, bruits, musique), là où un ASR ne rend qu'une transcription. Son squelette est toujours le même : <b>encoder audio → projector → LLM</b>.</li>
+<li>L'encoder sort une liste de nombres par trame (dans le code du dépôt : 50 trames par seconde, 1 280 nombres chacune). Le <b>projector</b>, une à trois couches de poids, les amène à la taille des <i>embeddings</i> du LLM (4 096) : chaque trame devient une flèche dans l'espace des mots.</li>
+<li>Les positions audio sont posées devant les tokens du texte, et le LLM lit le tout. Le son coûte cher : 50 positions par seconde.</li>
+<li>Entraînement en étages. <i>Stage 1</i> : encoder et LLM gelés, on n'entraîne que le projector sur des paires son → texte. <i>Stage 2</i> : on affine le tout (ou des poids ajoutés, LoRA) sur des questions-réponses audio. <i>Stage 3</i>, en option : un décodeur de parole pour répondre à voix haute.</li>
+<li>Un score se lit par catégorie. Sur MMAU-Pro, comparer deux clips donne 20 à 26,5 % aux meilleurs modèles, pour 25 % au hasard. Autres limites citées : au-delà de 10 minutes le modèle confond qui parle (sépare d'abord les locuteurs), et il invente des mots dans le silence (coupe les silences avant).</li>
+<li>Le reste de la leçon du dépôt, en une ligne : Qwen2.5-Omni-7B en ouvert (Apache-2.0, texte et voix), Audio Flamingo pour l'audio long et la musique (licence non commerciale), Gemini 2.5 Pro en tête des modèles fermés ; les usages : audit d'appels, description des sons pour les sourds, modération, chapitrage de podcasts.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/10-audio-language-models">AI Engineering from Scratch, « Audio-Language Models »</a> (phase 06, leçon 10). Le clip (chien, « stop ! », silence), les trois pièces, les tailles 1 280 et 4 096, les 50 trames par seconde, les trois étages d'entraînement, les scores MMAU-Pro et les limites en viennent ; les 22 millions de poids du projector sont recalculés ici à partir de son code. La forme de l'onde, la question de 4 tokens, le tableau de features, le projector miniature (3 nombres vers 2) et les flèches des mots sont des exemples inventés ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2407.10759">Chu et al., 2024, « Qwen2-Audio »</a>, que la leçon du dépôt cite comme architecture de référence.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un encoder audio sort 50 vecteurs par seconde, et chacun prend une position dans la suite que lit le LLM. Tu envoies un clip de 12 s et une question de 8 tokens. Combien de positions le LLM lit-il ?</p>
+<button type="button">20</button>
+<button type="button">600</button>
+<button type="button" data-right>608</button>
+<p class="why">12 × 50 = 600 positions audio, plus les 8 tokens de la question : 608. Le 20 additionne des secondes et des tokens ; le 600 oublie la question.</p>
+</div>
+<div class="quiz">
+<p>Un projector est une matrice W de deux lignes : (2, 0, 1) et (1, 1, 0). Une trame vaut f = (1, 3, 2). Chaque ligne donne un nombre : produits terme à terme, puis somme. Que vaut W × f ?</p>
+<button type="button" data-right>(4, 4)</button>
+<button type="button">(3, 2)</button>
+<button type="button">(6, 6)</button>
+<p class="why">Ligne 1 : 2 × 1 + 0 × 3 + 1 × 2 = 4. Ligne 2 : 1 × 1 + 1 × 3 + 0 × 2 = 4. Le (3, 2) additionne les poids de chaque ligne sans regarder f ; le (6, 6) additionne f sans regarder les poids.</p>
+</div>
+<div class="quiz">
+<p>Tu branches un excellent encoder audio sur un excellent LLM, avec un projector aux poids tirés au hasard. Tu fais écouter un aboiement et tu demandes ce que c'est. Que répond le modèle ?</p>
+<button type="button">Rien, le LLM refuse</button>
+<button type="button" data-right>N'importe quoi, sans rapport</button>
+<button type="button">Chien, grâce à l'encoder</button>
+<p class="why">L'encoder a bien décrit l'aboiement, mais le projector l'envoie n'importe où dans l'espace des mots du LLM, qui le lit comme un mot sans rapport. C'est pour ça que le stage 1 n'entraîne que le projector : les deux autres pièces savent déjà leur métier.</p>
+</div>
+<div class="quiz">
+<p>Une couche d'un projector fait passer de 512 à 1 024 nombres : un poids par paire (entrée, sortie), plus un biais par sortie. Combien de poids en tout ?</p>
+<button type="button">524 288</button>
+<button type="button" data-right>525 312</button>
+<button type="button">1 536</button>
+<p class="why">512 × 1 024 = 524 288 poids, plus 1 024 biais : 525 312. Le 1 536 additionne les deux tailles au lieu de les multiplier. Même à ce prix, c'est minuscule à côté des milliards de poids du LLM.</p>
+</div>
+<div class="quiz">
+<p>Un benchmark pose des QCM à 5 choix. Ton modèle obtient 23 % sur les questions qui demandent de comparer deux clips. De combien dépasse-t-il le hasard ?</p>
+<button type="button" data-right>3 points</button>
+<button type="button">23 points</button>
+<button type="button">−2 points</button>
+<p class="why">Avec 5 choix, répondre au hasard donne 1 / 5 = 20 %. 23 − 20 = 3 points : presque rien. Le 23 prend 0 % comme point de départ ; le −2 applique les 25 % d'un QCM à 4 choix.</p>
+</div>
+<div class="quiz">
+<p>Un LLM lit au plus 4 000 positions. L'audio en prend 50 par seconde, et ta question 500. Quelle durée d'audio peux-tu lui donner au maximum ?</p>
+<button type="button">80 s</button>
+<button type="button">10 s</button>
+<button type="button" data-right>70 s</button>
+<p class="why">Il reste 4 000 − 500 = 3 500 positions pour l'audio ; 3 500 / 50 = 70 s. Le 80 s oublie la place de la question ; le 10 s divise la question, pas ce qui reste.</p>
+</div>
+<div class="quiz">
+<p>Ton modèle audio-langage, bâti sur l'encoder de Whisper, « entend » une phrase entière dans 20 s de silence. Que fais-tu d'abord ?</p>
+<button type="button" data-right>Couper les silences avant lui</button>
+<button type="button">Monter le volume du clip</button>
+<button type="button">Réentraîner tout le LLM dessus</button>
+<p class="why">C'est un défaut connu de l'encoder de Whisper, dont le modèle hérite : il invente du texte quand il n'y a rien. On place devant un détecteur de voix (VAD, <i>voice activity detection</i>) qui ne laisse passer que les moments où il y a du son utile.</p>
+</div>
+<div class="quiz">
+<p>Tu fais résumer une réunion de 90 minutes. Passé 10 minutes, le modèle confond qui a dit quoi. Que conseille-t-on de faire ?</p>
+<button type="button">Accélérer l'audio deux fois</button>
+<button type="button">Changer seulement le prompt</button>
+<button type="button" data-right>Séparer les locuteurs avant</button>
+<p class="why">Au-delà de 10 minutes, l'attribution des paroles se dégrade chez la plupart de ces modèles. On passe d'abord un outil qui découpe l'audio par locuteur (<i>diarization</i>), puis on fait résumer le texte étiqueté.</p>
+</div>
+<div class="quiz">
+<p>Un clip : un chien aboie, puis quelqu'un crie « stop ! ». Tu le passes dans un ASR seul (reconnaissance de la parole). Que récupères-tu ?</p>
+<button type="button">Stop, plus le chien décrit</button>
+<button type="button" data-right>Le mot stop, rien d'autre</button>
+<button type="button">Une réponse à ta question</button>
+<p class="why">Un ASR transcrit la parole, rien de plus : l'aboiement, le ton du cri et le silence qui suit sont perdus. Pour raisonner sur tout le clip (« danger ou pas ? »), il faut un modèle qui relie le son à un LLM.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0138-modeles-audio-langage.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

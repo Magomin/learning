@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assembler un assistant vocal · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>Assembler un assistant vocal : un tour de parole, du micro au haut-parleur</h1>
+<p class="lede">Ce que tu gagnes : suivre un tour de parole à travers les sept pièces d'un assistant vocal, additionner sa latence jusqu'au premier son, et dire quelle pièce est en cause quand il rate le premier mot, répond au silence ou te parle dessus.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Sept pièces : le micro (morceaux de 20 ms), le VAD, le STT, le LLM avec ses outils, le TTS, le haut-parleur, et la gestion des coupures. Le LLM demande l'outil (<b>set_timer(seconds=300)</b>), le programme l'exécute.</li>
+<li>Le chrono part de ta dernière syllabe et s'arrête au premier son. Dans la simulation du dépôt : silence 400 + STT 165 + LLM 120 + TTS 100 = <b>785 ms</b>, pour une cible de 800.</li>
+<li>L'<b>end-pointing</b> (attendre 400 ms de silence pour clore le tour) est la plus grosse part. Plus court : réponse plus rapide, mais pauses coupées. Le <b>pre-roll</b> (garder les 300 dernières ms) sauve le premier mot quand le VAD se déclenche tard.</li>
+<li>Trois pannes, trois causes : premier mot mangé (VAD en retard, pas de pre-roll) ; texte inventé sur du silence (rien ne filtre avant le STT) ; l'assistant te parle dessus (la coupure n'annule pas le LLM).</li>
+<li>Le reste de la leçon du dépôt, en une ligne : les piles toutes faites (LiveKit + Deepgram + GPT-4o + Cartesia : 350 à 500 ms ; Moshi, un seul modèle : 200 à 300 ms ; une pile hors ligne pour la vie privée) ; un <i>wake word</i> (mot de réveil) plutôt qu'un micro toujours à l'écoute ; l'audio d'un tour est une donnée personnelle (30 jours, chiffré) ; un outil qui échoue rend son erreur au LLM, qui réessaie une fois.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/12-voice-assistant-pipeline">AI Engineering from Scratch, « Build a Voice Assistant Pipeline »</a> (phase 06, leçon 12). Les sept pièces, le tour « set a timer for five minutes », le tool call, la réponse, les 85 morceaux de 20 ms, le pre-roll de 300 ms, les 400 ms de silence, la cible de 800 ms, les trois pannes et le démarrage du TTS après 20 tokens en viennent. Les délais (STT 80 ms + 50 ms par seconde, LLM 120 ms, outil 10 ms, TTS 100 ms) sont ceux que son code de simulation programme, pas des mesures de vrais modèles ; les sommes 165, 785 et 885 ms sont recalculées ici. Le VAD qui se déclenche à 160 ms est un exemple inventé.</p>
+<p class="cite">Source à lire : <a href="https://github.com/pipecat-ai/pipecat">Pipecat, « voice agent examples »</a>, cité par la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un STT (la parole vers le texte) coûte 80 ms fixes, plus 50 ms par seconde de son à transcrire. Tu lui envoies un tour de parole de 3 secondes. Combien de temps met-il ?</p>
+<button type="button" data-right>230 ms</button>
+<button type="button">150 ms</button>
+<button type="button">390 ms</button>
+<p class="why">80 + 50 × 3 = 230 ms. Répondre 150, c'est oublier les 80 ms fixes ; 390, c'est multiplier aussi les 80 ms par 3.</p>
+</div>
+<div class="quiz">
+<p>Cible : premier son de la réponse moins de 800 ms après la dernière syllabe de l'utilisateur. Tes mesures : 300 ms de silence attendu pour clore le tour, STT 180 ms, LLM 250 ms, TTS 120 ms jusqu'au premier son. Verdict ?</p>
+<button type="button">550 ms : cible tenue</button>
+<button type="button">850 ms : cible tenue</button>
+<button type="button" data-right>850 ms : cible ratée</button>
+<p class="why">300 + 180 + 250 + 120 = 850 ms, au-dessus de 800. Trouver 550, c'est oublier le silence de fin de tour : il compte, le chrono part de la dernière syllabe.</p>
+</div>
+<div class="quiz">
+<p>Personne ne parle dans la pièce, et pourtant ton assistant vocal transcrit « Thanks for watching » et y répond. Quelle est la cause la plus probable ?</p>
+<button type="button">Le LLM répond trop lentement</button>
+<button type="button" data-right>Du silence envoyé au STT</button>
+<button type="button">Le TTS démarre trop tôt</button>
+<p class="why">Un STT comme Whisper invente du texte quand on lui donne du silence. Le VAD (le détecteur parole / silence) doit fermer la porte : seuls les tours où quelqu'un parle partent au STT.</p>
+</div>
+<div class="quiz">
+<p>Le VAD (détecteur de parole) se déclenche 120 ms après le vrai début du premier mot. Ton pre-roll garde les 100 dernières ms de son et les colle devant l'enregistrement. Quelle durée du premier mot est perdue ?</p>
+<button type="button">120 ms</button>
+<button type="button" data-right>20 ms</button>
+<button type="button">0 ms</button>
+<p class="why">Le pre-roll remonte de 100 ms avant le déclenchement, le mot a commencé 120 ms avant : 120 − 100 = 20 ms manquent. Répondre 120, c'est oublier le pre-roll ; 0, c'est croire qu'il couvre toujours tout. Avec 300 ms de pre-roll, rien ne serait perdu.</p>
+</div>
+<div class="quiz">
+<p>Le micro livre des morceaux de 20 ms. L'assistant clôt le tour après 15 morceaux silencieux d'affilée. L'utilisateur dit « mets un minuteur », hésite 240 ms, puis ajoute « de dix minutes ». Sa phrase est-elle coupée en deux tours ?</p>
+<button type="button" data-right>Non, seuil de 300 ms</button>
+<button type="button">Oui, seuil de 150 ms</button>
+<button type="button">Oui, seuil de 240 ms</button>
+<p class="why">15 × 20 = 300 ms de silence continu pour clore. La pause ne dure que 240 ms (12 morceaux) : le compteur repart à zéro quand la voix revient, et la phrase reste entière. Trouver 150, c'est compter 10 ms par morceau.</p>
+</div>
+<div class="quiz">
+<p>L'utilisateur coupe la parole à l'assistant. Le haut-parleur se tait une demi-seconde, puis l'assistant reprend la suite de sa phrase par-dessus l'utilisateur. Qu'a-t-on oublié de faire ?</p>
+<button type="button">De garder un long pre-roll</button>
+<button type="button">De fermer la porte VAD</button>
+<button type="button" data-right>D'annuler le LLM en cours</button>
+<p class="why">On a arrêté le son, mais le LLM continue d'écrire et le TTS (le texte vers la voix) de lire ce qu'il reçoit. Une coupure doit annuler les trois : le haut-parleur, le TTS et le LLM.</p>
+</div>
+<div class="quiz">
+<p>L'outil d'un assistant vocal est set_timer(seconds), qui attend un nombre de secondes. L'utilisateur dit : « règle un minuteur de 12 minutes ». Quel tool call le LLM doit-il écrire ?</p>
+<button type="button" data-right>set_timer(seconds=720)</button>
+<button type="button">set_timer(seconds=12)</button>
+<button type="button">set_timer(seconds=0,2)</button>
+<p class="why">12 × 60 = 720 secondes. Écrire 12, c'est recopier le nombre entendu sans regarder l'unité de l'outil : le minuteur sonnerait au bout de 12 secondes. 0,2, c'est diviser par 60 au lieu de multiplier.</p>
+</div>
+<div class="quiz">
+<p>Ton assistant attend 400 ms de silence pour décider que l'utilisateur a fini de parler. Tu baisses ce seuil à 200 ms. Que se passe-t-il ?</p>
+<button type="button">Réponse plus tard, pauses tolérées</button>
+<button type="button" data-right>Réponse plus tôt, pauses coupées</button>
+<button type="button">Même latence, premier mot perdu</button>
+<p class="why">Le silence attendu fait partie de la latence : 200 ms de gagnées sur chaque tour. Mais une hésitation de 250 ms au milieu d'une phrase clôt maintenant le tour, et l'assistant répond à une demi-question. Le premier mot, lui, dépend du pre-roll.</p>
+</div>
+<div class="quiz">
+<p>Un LLM sort son premier token (morceau de mot) à 150 ms, puis un token toutes les 20 ms. Sa réponse fait 100 tokens. Le TTS (le texte vers la voix) peut démarrer dès 20 tokens reçus, ou attendre la réponse entière. À quels instants démarre-t-il ?</p>
+<button type="button">550 ms contre 2 150 ms</button>
+<button type="button">400 ms contre 2 000 ms</button>
+<button type="button" data-right>530 ms contre 2 130 ms</button>
+<p class="why">Le 20e token arrive 19 intervalles après le premier : 150 + 19 × 20 = 530 ms. Le 100e : 150 + 99 × 20 = 2 130 ms. Ne pas attendre la fin fait gagner 1,6 seconde. 550 et 2 150 comptent un intervalle de trop ; 400 et 2 000 oublient les 150 ms du premier token.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0140-assembler-un-assistant-vocal.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

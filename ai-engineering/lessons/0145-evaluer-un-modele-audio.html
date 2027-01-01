@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Évaluer un modèle audio · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>Évaluer un modèle audio : WER, MOS, EER, MMAU</h1>
+<p class="lede">Ce que tu gagnes : choisir la mesure qui répond à la question posée (a-t-il bien entendu, la voix est-elle naturelle, est-ce la bonne personne, a-t-il compris le son), la calculer à la main sur un petit exemple, et repérer un chiffre qui cache un défaut.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une question, une mesure. Transcription : <b>WER</b> (ou <b>CER</b>, en caractères). Voix de synthèse : <b>MOS</b> pour le naturel, <b>WER en aller-retour</b> pour les mots. Clonage : <b>SECS</b>. Vérifier qui parle : <b>EER</b>. Comprendre un son : <b>MMAU</b>.</li>
+<li>Le WER se calcule après <b>normalisation</b> (minuscules, ponctuation, nombres), et on publie la règle appliquée : « 5 » contre « five » n'est pas une erreur d'écoute.</li>
+<li>Le <b>MOS</b> est la moyenne de notes humaines de 1 à 5 : la référence, mais lente. <b>UTMOS</b> est un modèle qui la prédit ; le dépôt lui donne une corrélation d'environ 0,9 avec les notes humaines sur les tests habituels, et il se trompe sur l'audio bruité, cloné ou très expressif.</li>
+<li>L'<b>EER</b> est le taux d'erreur au seuil où l'on accepte autant d'intrus (FAR) qu'on refuse de bonnes voix (FRR). Monter le seuil baisse l'un et monte l'autre.</li>
+<li>Un chiffre se lit contre un repère (le hasard : 25 % à 4 choix) et <b>par tranche</b> (par catégorie, par accent) : une moyenne correcte peut cacher une tranche ratée. Le reste de la leçon du dépôt, en une ligne : RTFx (secondes d'audio traitées par seconde de calcul) et latence pour la vitesse, DER pour « qui parle quand », FAD et CLAP pour la musique générée, mAP pour classer des sons.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/17-audio-evaluation-metrics">AI Engineering from Scratch, « Audio Evaluation — WER, MOS, UTMOS, MMAU, FAD, and the Open Leaderboards »</a> (phase 06, leçon 17). Les mesures et leurs repères, les paires « 5 / five » et « on / off » de son code, ses dix réponses de QCM, les chiffres de MMAU et MMAU-Pro, le 5 % de WER qui cache 30 % en viennent ; les pourcentages de ces paires sont recalculés ici. Les 20 notes du MOS, la phrase du train, les trois flèches du SECS, les dix scores de l'EER et le test de 1 000 mots sont inventés ici.</p>
+<p class="cite">Source à lire : <a href="https://huggingface.co/spaces/hf-audio/open_asr_leaderboard">Open ASR Leaderboard</a>, le classement public des modèles d'ASR, cité par la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>WER = (substitutions + suppressions + insertions) / nombre de mots de la référence. Référence : « il est 5 heures ». Transcription : « il est cinq heures ». Quel WER si le script compare les mots tels quels, puis s'il écrit d'abord les nombres en lettres des deux côtés ?</p>
+<button type="button" data-right>25 % puis 0 %</button>
+<button type="button">20 % puis 0 %</button>
+<button type="button">25 % puis 25 %</button>
+<p class="why">Tels quels, « 5 » n'est pas « cinq » : 1 substitution sur 4 mots, 25 %. Une fois les nombres écrits pareil, les deux textes sont identiques : 0 %. 20 % diviserait par 5 mots, or la référence en a 4.</p>
+</div>
+<div class="quiz">
+<p>Une voix de synthèse obtient un MOS de 4,5 sur 5 : les auditeurs la trouvent très naturelle. Pourtant elle dit « quatorze » quand le texte à lire dit « quinze ». Quelle mesure aurait signalé ce défaut ?</p>
+<button type="button">Le SECS du clonage</button>
+<button type="button">Le MOS d'autres auditeurs</button>
+<button type="button" data-right>Le WER en aller-retour</button>
+<p class="why">Les auditeurs du MOS notent le naturel, sans avoir le texte sous les yeux. En aller-retour, un ASR réécrit ce que la voix a dit et on le compare au texte de départ : « quatorze » à la place de « quinze » compte comme une erreur. Le SECS compare deux timbres de voix, pas les mots.</p>
+</div>
+<div class="quiz">
+<p>Vérification vocale : on accepte quand le score atteint le seuil. FAR = part des voix étrangères acceptées, FRR = part des bonnes voix refusées. Scores des bonnes voix : 0,9 ; 0,8 ; 0,6 ; 0,3. Scores des voix étrangères : 0,7 ; 0,4 ; 0,2 ; 0,1. Au seuil 0,5, que valent FAR et FRR ?</p>
+<button type="button">50 % et 25 %</button>
+<button type="button" data-right>25 % et 25 %</button>
+<button type="button">25 % et 75 %</button>
+<p class="why">Une seule voix étrangère atteint 0,5 (celle à 0,7) : FAR = 1 / 4 = 25 %. Une seule bonne voix est sous 0,5 (celle à 0,3) : FRR = 1 / 4 = 25 %. Les deux taux sont égaux : l'EER vaut 25 %. 50 % compterait 0,4 comme accepté ; 75 % est la part des bonnes voix acceptées, pas refusées.</p>
+</div>
+<div class="quiz">
+<p>Le CER divise le nombre de caractères faux (substitués, supprimés ou insérés) par le nombre de caractères de la référence, espaces compris. Référence : « la porte est ouverte », 20 caractères. Transcription : « la porte est ouverts ». Quel CER ?</p>
+<button type="button">25 %</button>
+<button type="button" data-right>5 %</button>
+<button type="button">6 %</button>
+<p class="why">Un seul caractère change (le e final devient s) : 1 / 20 = 5 %. 25 % est le WER (1 mot faux sur 4). 6 % oublie de compter les 3 espaces (1 / 17).</p>
+</div>
+<div class="quiz">
+<p>Test en aller-retour d'un TTS : un ASR relit chaque phrase générée, on calcule le WER de chaque phrase contre son texte, puis on fait la moyenne des phrases. Phrase 1 : 10 mots, 1 erreur. Phrase 2 : 2 mots, 1 erreur. Quelle note obtient le TTS ?</p>
+<button type="button" data-right>30 %</button>
+<button type="button">17 %</button>
+<button type="button">60 %</button>
+<p class="why">Phrase 1 : 1 / 10 = 10 %. Phrase 2 : 1 / 2 = 50 %. Moyenne : (10 + 50) / 2 = 30 %. 17 % mettrait tous les mots dans le même sac (2 / 12) : ce n'est pas la règle donnée, et une phrase courte pèse ici autant qu'une longue. 60 % additionne sans diviser.</p>
+</div>
+<div class="quiz">
+<p>Le SECS est le cosinus entre deux vecteurs de voix : leur produit scalaire divisé par le produit de leurs longueurs. Au-dessus de 0,75 le clone est jugé reconnaissable. Référence (5, 12), clone (12, 5) ; chacun a une longueur de 13. Quel SECS, et quel verdict ?</p>
+<button type="button">120 : bien reconnaissable</button>
+<button type="button">0,92 : bien reconnaissable</button>
+<button type="button" data-right>0,71 : pas reconnaissable</button>
+<p class="why">Produit scalaire : 5 × 12 + 12 × 5 = 120. Produit des longueurs : 13 × 13 = 169. 120 / 169 = 0,71, sous 0,75. 120 oublie de diviser ; 0,92 ne divise que par une longueur (120 / 130).</p>
+</div>
+<div class="quiz">
+<p>Un système de vérification vocale accepte une voix quand son score atteint le seuil. Une banque monte ce seuil de 0,5 à 0,8. Qu'est-ce qui change ?</p>
+<button type="button" data-right>Moins d'intrus, plus de refus</button>
+<button type="button">Plus d'intrus, moins de refus</button>
+<button type="button">Moins d'intrus, moins de refus</button>
+<p class="why">Un seuil plus haut est plus dur à atteindre pour tout le monde : moins de voix étrangères passent (FAR baisse), mais plus de vrais clients sont refusés (FRR monte). Aucun seuil ne baisse les deux : il faut un meilleur modèle, c'est-à-dire un EER plus bas.</p>
+</div>
+<div class="quiz">
+<p>Un QCM audio de 1 800 questions, 4 choix par question. Un modèle a 486 bonnes réponses. Quel est son score, et quel score donnerait une réponse au hasard ?</p>
+<button type="button">27 % contre 50 %</button>
+<button type="button">73 % contre 25 %</button>
+<button type="button" data-right>27 % contre 25 %</button>
+<p class="why">486 / 1 800 = 27 %. Au hasard, 1 chance sur 4 : 25 %. Le modèle est à peine au-dessus de quelqu'un qui n'écoute pas. 73 % est la part des réponses fausses ; 50 % serait le hasard à 2 choix.</p>
+</div>
+<div class="quiz">
+<p>Un ASR est testé sur 2 000 mots : 1 800 mots de voix standard avec 36 erreurs, et 200 mots de voix avec accent avec 64 erreurs. Quel WER sur l'ensemble, et quel WER sur les voix avec accent ?</p>
+<button type="button">17 % et 32 %</button>
+<button type="button" data-right>5 % et 32 %</button>
+<button type="button">5 % et 3 %</button>
+<p class="why">Ensemble : (36 + 64) / 2 000 = 5 %. Accent : 64 / 200 = 32 %. Le 5 % cache une tranche six fois pire. 17 % fait la moyenne de 2 % et 32 % sans tenir compte des tailles ; 3 % divise les 64 erreurs par les 2 000 mots.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0145-evaluer-un-modele-audio.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
