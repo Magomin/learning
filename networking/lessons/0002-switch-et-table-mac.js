@@ -38,7 +38,7 @@
       { name: 'B parle à son tour', text: 'B répond : le switch apprend que …:0B est derrière le port 3. La table est complète. Un appareil n\'est connu du switch qu\'à partir de la première trame qu\'il émet.',
         state: { sw: 'on' }, flow: [{ path: ['b', 'sw', 'pc'], kind: 'trame utile' }],
         rows: T('…:01', '…:0A', '…:0B'), cells: { tab: { '3,*': 'ok' } } },
-      { name: 'Le broadcast, lui, reste', text: 'Une trame adressée à FF:FF:FF:FF:FF:FF, l\'adresse de <i>broadcast</i>, sort toujours par tous les ports, même table pleine. C\'est voulu : c\'est ainsi qu\'une machine pose une question à tout le monde.',
+      { name: 'Le broadcast, lui, reste', text: 'Une trame adressée à FF:FF:FF:FF:FF:FF, l\'adresse de <i>broadcast</i>, sort toujours par tous les ports sauf celui d\'arrivée, même table pleine. C\'est voulu : c\'est ainsi qu\'une machine pose une question à tout le monde.',
         state: { a: 'on', b: 'on' }, badge: { pc: 'à tous' },
         flow: [{ path: ['pc', 'sw', 'a'], kind: 'trame utile' }, { path: ['pc', 'sw', 'b'], kind: 'trame utile' }],
         rows: T('…:01', '…:0A', '…:0B') },

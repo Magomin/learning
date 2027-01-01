@@ -40,18 +40,60 @@
 <p class="why">1,4 × 10 + 0,5 = 14,5.</p>
 </div>
 <div class="quiz">
-<p>On ajoute un cinquième point, (5 ; 7,5), et on continue l'entraînement. Que se passe-t-il ?</p>
+<p>Sur quatre points, l'entraînement a trouvé la droite ŷ = 1,4 × x + 0,5. On ajoute un cinquième point, (5 ; 7,5), et on continue l'entraînement. Que se passe-t-il ?</p>
 <button type="button">La pente w augmente encore</button>
 <button type="button">Le biais b diminue seul</button>
 <button type="button" data-right>La droite ne bouge pas</button>
 <p class="why">La droite prédit déjà 7,5 pour x = 5 : l'erreur de ce point est 0, il n'ajoute rien aux deux gradients.</p>
 </div>
 <div class="quiz">
-<p>Avec w = 0 et b = 4, le modèle prédit 4 partout. Que vaut la MSE sur les quatre points ?</p>
+<p>Quatre points : pour x = 1, 2, 3, 4, on a y = 2, 3, 5, 6. Avec w = 0 et b = 4, le modèle prédit 4 partout. Que vaut la MSE ?</p>
 <button type="button">10</button>
 <button type="button" data-right>2,5</button>
 <button type="button">0</button>
 <p class="why">Erreurs : 2, 1, −1, −2. Carrés : 4, 1, 1, 4. Moyenne : 10 / 4 = 2,5.</p>
+</div>
+<div class="quiz">
+<p>Deux points : (1 ; 3) et (2 ; 7). Départ w = 0, b = 0. Que vaut le gradient pour w ?</p>
+<button type="button">−10</button>
+<button type="button">−8,5</button>
+<button type="button" data-right>−17</button>
+<p class="why">Erreurs ŷ − y : −3 et −7. Pesées par leur x : −3 × 1 + (−7) × 2 = −17, puis × 2 / 2. −10 serait le gradient pour b, sans le x.</p>
+</div>
+<div class="quiz">
+<p>Le modèle A fait les erreurs 2 et 2 ; le modèle B, 0 et 4. Lequel a la plus grande MSE ?</p>
+<button type="button">Le modèle A</button>
+<button type="button" data-right>Le modèle B</button>
+<button type="button">Égalité entre eux</button>
+<p class="why">A : (4 + 4) / 2 = 4. B : (0 + 16) / 2 = 8. Le carré punit beaucoup plus une grosse erreur que deux moyennes.</p>
+</div>
+<div class="quiz">
+<p>Après un long entraînement, la MSE ne descend plus sous 0,05. Est-ce un défaut ?</p>
+<button type="button" data-right>Non, les points ne s'alignent pas</button>
+<button type="button">Oui, le learning rate est faux</button>
+<button type="button">Oui, il manque encore des pas</button>
+<p class="why">Aucune droite ne passe par des points qui ne sont pas alignés : au fond il reste les plus petites erreurs possibles, pas zéro.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi les points de droite, aux grands x, tirent-ils plus fort sur la pente w ?</p>
+<button type="button">Ils sont comptés deux fois chacun</button>
+<button type="button" data-right>Leur erreur est multipliée par x</button>
+<button type="button">Leur erreur est toujours plus grande</button>
+<p class="why">Le gradient pour w pèse chaque erreur par son x : à erreur égale, un point à x = 4 tire quatre fois plus qu'un point à x = 1.</p>
+</div>
+<div class="quiz">
+<p>Après un calcul, les deux gradients sont positifs. Que fait le pas suivant ?</p>
+<button type="button">Il monte w et b</button>
+<button type="button">Il baisse w, monte b</button>
+<button type="button" data-right>Il baisse w et b</button>
+<p class="why">Le pas va à l'opposé du gradient. Dans la scène les deux étaient négatifs, et w et b montaient.</p>
+</div>
+<div class="quiz">
+<p>L'entraînement est fini. De quoi as-tu besoin pour prédire y à un nouveau x ?</p>
+<button type="button" data-right>De w et b seulement</button>
+<button type="button">Des quatre points de départ</button>
+<button type="button">De la MSE du fond</button>
+<p class="why">ŷ = w × x + b : le modèle, ce sont ces deux nombres. Les points ont servi à les trouver, ils ne servent plus.</p>
 </div>
 </section>
 </div>

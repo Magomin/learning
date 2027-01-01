@@ -25,7 +25,7 @@
 <li>Le switch apprend avec l'adresse <b>source</b> de chaque trame qui entre : « cette MAC est derrière ce port ».</li>
 <li>Il décide avec l'adresse de <b>destination</b> : connue, la trame sort par un seul port ; inconnue, elle sort par tous les autres (<i>flooding</i>).</li>
 <li>Un appareil qui n'a encore rien émis est inconnu du switch. Une entrée qui n'est plus rafraîchie finit par être effacée.</li>
-<li>Le <i>broadcast</i> (FF:FF:FF:FF:FF:FF) sort toujours par tous les ports.</li>
+<li>Le <i>broadcast</i> (FF:FF:FF:FF:FF:FF) sort toujours par tous les ports, sauf celui d'arrivée.</li>
 </ul>
 <p class="cite">Source à lire : <a href="https://book.systemsapproach.org/internetworking/ethernet.html">Computer Networks: A Systems Approach, section 3.2 « Switched Ethernet »</a> (3.2.1, <i>Learning Bridges</i> : l'apprentissage par la source et le délai d'oubli ; 3.2.4 pour le broadcast).</p>
 <p class="cite">Le montage est un exemple inventé. Les adresses MAC sont prises dans la plage réservée aux exemples, 00:00:5E:00:53:00 à 00:00:5E:00:53:FF (<a href="https://www.rfc-editor.org/rfc/rfc7042.html">RFC 7042</a>, section 2.1.2) ; « …:0A » abrège 00:00:5E:00:53:0A.</p>
@@ -52,6 +52,48 @@
 <button type="button">Par le nouveau port, 3</button>
 <button type="button">Par tous les ports actifs</button>
 <p class="why">La table dit encore « …:0A = port 2 ». La trame part dans le vide jusqu'à ce que A émette depuis le port 3 ou que l'ancienne entrée soit effacée.</p>
+</div>
+<div class="quiz">
+<p>Un switch à 5 ports vient de démarrer. L'appareil du port 1 écrit à celui du port 4, qui lui répond. Combien de MAC la table contient-elle ?</p>
+<button type="button">Cinq adresses</button>
+<button type="button">Une adresse</button>
+<button type="button" data-right>Deux adresses</button>
+<p class="why">Le switch n'apprend que les sources : celle du port 1 à la première trame, celle du port 4 à la réponse. Recevoir une trame diffusée n'apprend rien sur celui qui la reçoit.</p>
+</div>
+<div class="quiz">
+<p>Un switch à 5 ports, tous occupés, ne connaît que les MAC des ports 1 et 4. L'appareil du port 2 écrit à celui du port 5. Par combien de ports sort la trame ?</p>
+<button type="button" data-right>Quatre ports</button>
+<button type="button">Trois ports</button>
+<button type="button">Un port</button>
+<p class="why">La destination est inconnue : <i>flooding</i> sur tous les ports sauf celui d'arrivée, soit 5 − 1 = 4. Les ports déjà connus la reçoivent aussi.</p>
+</div>
+<div class="quiz">
+<p>Un automate C est branché sur un port libre. Il écoute mais n'émet jamais. Que fait le switch des trames adressées à C ?</p>
+<button type="button">Il les jette, faute de ligne</button>
+<button type="button" data-right>Il les diffuse à chaque fois</button>
+<button type="button">Il les envoie au bon port</button>
+<p class="why">Un appareil n'est connu qu'à partir de la première trame qu'il émet. Tant que C se tait, sa MAC reste inconnue et chaque trame pour lui part partout.</p>
+</div>
+<div class="quiz">
+<p>Le PC n'écrit qu'à A, et pourtant B reçoit chacune de ces trames. Quelle est la cause la plus probable ?</p>
+<button type="button" data-right>A n'est plus dans la table</button>
+<button type="button">B n'est plus dans la table</button>
+<button type="button">Le PC manque dans la table</button>
+<p class="why">Une trame n'est diffusée que si sa destination est inconnue. C'est donc la ligne de A qui manque : il n'a rien émis, ou son entrée a été effacée.</p>
+</div>
+<div class="quiz">
+<p>Le PC n'a rien émis depuis longtemps et sa ligne a été effacée de la table. A lui écrit. Que fait le switch ?</p>
+<button type="button">Il jette la trame de A</button>
+<button type="button" data-right>Il diffuse sur les autres ports</button>
+<button type="button">Il garde la trame en attente</button>
+<p class="why">Une entrée effacée, c'est une destination inconnue : le switch diffuse. La ligne du PC reviendra dès qu'il émettra de nouveau.</p>
+</div>
+<div class="quiz">
+<p>Laquelle de ces phrases sur le switch est fausse ?</p>
+<button type="button">Il apprend grâce à l'adresse source</button>
+<button type="button">Il décide grâce à l'adresse destination</button>
+<button type="button" data-right>Il connaît un appareil encore muet</button>
+<p class="why">Le switch ne sait rien d'un appareil qui n'a jamais émis : c'est la source d'une trame qui remplit la table, rien d'autre.</p>
 </div>
 </section>
 </div>

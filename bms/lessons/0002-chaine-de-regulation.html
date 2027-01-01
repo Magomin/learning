@@ -53,6 +53,48 @@
 <button type="button" data-right>La mesure de la sonde</button>
 <p class="why">La sonde voit l'air soufflé baisser, l'écart grandit, l'automate rouvre la vanne. Personne n'a rien à régler.</p>
 </div>
+<div class="quiz">
+<p>La vanne suit une ligne droite : 0 V fermée, 10 V ouverte en grand. L'automate envoie 3 V. Où se place la vanne ?</p>
+<button type="button">3 %</button>
+<button type="button" data-right>30 %</button>
+<button type="button">70 %</button>
+<p class="why">3 V sur 10, c'est 30 % de la plage, donc 30 % de la course. 70 % serait compter depuis le mauvais bout.</p>
+</div>
+<div class="quiz">
+<p>La consigne de soufflage est de 20 °C et la sonde lit 23 °C. Que fait l'automate ?</p>
+<button type="button" data-right>Il referme davantage la vanne</button>
+<button type="button">Il ouvre davantage la vanne</button>
+<button type="button">Il attend un nouveau réglage</button>
+<p class="why">C'est l'écart qui fixe l'ordre. L'air est trop chaud : il faut moins d'eau chaude dans la batterie, donc un ordre plus bas.</p>
+</div>
+<div class="quiz">
+<p>Par erreur, la sonde est posée avant la batterie, du côté de l'air neuf. Qu'est-ce qui ne marche plus ?</p>
+<button type="button">La vanne se ferme par sécurité</button>
+<button type="button">La boucle corrige encore plus vite</button>
+<button type="button" data-right>L'action ne change plus la mesure</button>
+<p class="why">La sonde ne voit plus l'air réchauffé : l'automate ouvre ou ferme sans jamais voir l'effet. La boucle n'est plus fermée.</p>
+</div>
+<div class="quiz">
+<p>Le servomoteur est bloqué, vanne fermée, alors que l'automate lui envoie 10 V. Quelle température lit la sonde de soufflage ?</p>
+<button type="button" data-right>Celle de l'air neuf</button>
+<button type="button">Celle de la consigne</button>
+<button type="button">Celle de l'eau chaude</button>
+<p class="why">Vanne fermée, la batterie reste froide : l'air ressort comme il est entré. L'ordre de l'automate ne sert à rien si le servomoteur ne l'exécute pas.</p>
+</div>
+<div class="quiz">
+<p>L'air soufflé approche de la consigne et l'automate passe son ordre de 8 V à 5 V. Pourquoi ?</p>
+<button type="button">L'eau chaude vient à manquer</button>
+<button type="button" data-right>L'écart à la consigne diminue</button>
+<button type="button">L'air neuf s'est réchauffé dehors</button>
+<p class="why">L'ordre suit l'écart entre la mesure et la consigne. L'écart se réduit, l'ordre aussi : c'est l'action qui a changé la mesure.</p>
+</div>
+<div class="quiz">
+<p>La vanne suit une ligne droite : 0 V fermée, 10 V ouverte en grand. Quelle tension la place à 65 % ?</p>
+<button type="button">0,65 V</button>
+<button type="button">3,5 V</button>
+<button type="button" data-right>6,5 V</button>
+<p class="why">65 % d'une plage de 10 V : 6,5 V. 3,5 V la placerait à 35 %.</p>
+</div>
 </section>
 </div>
 

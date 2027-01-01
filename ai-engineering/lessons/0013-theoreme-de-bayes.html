@@ -34,7 +34,7 @@
 <section class="panel">
 <h2>Vérifie, sans regarder la scène</h2>
 <div class="quiz">
-<p>Même test (90 % des malades trouvés, 10 % de fausses alertes), dans une ville où 10 % des gens sont malades. Sur 1000 personnes, quelle part des positifs est malade ?</p>
+<p>Un test trouve 90 % des malades et donne 10 % de fausses alertes chez les sains. Dans une ville où 10 % des gens sont malades, sur 1000 personnes, quelle part des positifs est malade ?</p>
 <button type="button" data-right>50 %</button>
 <button type="button">90 %</button>
 <button type="button">10 %</button>
@@ -48,11 +48,53 @@
 <p class="why">140 mails contiennent le mot, dont 100 spams : 100 / 140 = 71 %. Le prior était de 20 %.</p>
 </div>
 <div class="quiz">
-<p>Dans la scène (1 % de malades), ton test revient négatif. Quelle chance d'être malade quand même ?</p>
+<p>1 % des gens sont malades. Un test trouve 90 % des malades et se trompe sur 10 % des sains. Ton test revient négatif. Quelle chance d'être malade quand même ?</p>
 <button type="button">Environ 10 %</button>
 <button type="button">Environ 1 %</button>
 <button type="button" data-right>Environ 0,1 %</button>
 <p class="why">Les négatifs : 1 malade raté et 891 sains. 1 / 892 = 0,11 %.</p>
+</div>
+<div class="quiz">
+<p>Un test se trompe sur 5 % des gens sains. Sur 1000 personnes dont 200 malades, combien de fausses alertes ?</p>
+<button type="button">50</button>
+<button type="button" data-right>40</button>
+<button type="button">10</button>
+<p class="why">Les fausses alertes viennent des sains seulement : 800 × 0,05 = 40. Le 50 prend 5 % des 1000, le 10 prend 5 % des malades.</p>
+</div>
+<div class="quiz">
+<p>Sur 1000 personnes, 50 sont malades. Le test en trouve 40 et donne 60 fausses alertes. Ton test est positif : quelle chance d'être malade ?</p>
+<button type="button">80 %</button>
+<button type="button">5 %</button>
+<button type="button" data-right>40 %</button>
+<p class="why">40 + 60 = 100 positifs, dont 40 malades : 40 / 100 = 40 %. Le 80 % est la likelihood (40 malades trouvés sur 50), le 5 % est le prior.</p>
+</div>
+<div class="quiz">
+<p>Dans un filtre à spam, on te dit : « le mot gratuit est dans la moitié des spams ». Quel nom porte ce chiffre ?</p>
+<button type="button" data-right>La likelihood</button>
+<button type="button">Le posterior</button>
+<button type="button">Le prior</button>
+<p class="why">C'est P(mot | spam) : la preuve, si l'hypothèse est vraie. Le posterior serait l'inverse, P(spam | mot), et c'est lui qu'on cherche.</p>
+</div>
+<div class="quiz">
+<p>Maladie rare, bon test, résultat positif. Pourquoi le posterior reste-t-il bas ?</p>
+<button type="button">Le test rate trop de malades</button>
+<button type="button">Le prior a été mal mesuré</button>
+<button type="button" data-right>Les fausses alertes sont plus nombreuses</button>
+<p class="why">Les sains sont si nombreux que 10 % d'entre eux font plus de positifs que tous les malades : 99 contre 9 dans la scène.</p>
+</div>
+<div class="quiz">
+<p>1 % des gens sont malades. Un test trouve 90 % des malades et ne se trompe que sur 1 % des sains. Ton test est positif. Que vaut le posterior ?</p>
+<button type="button" data-right>Environ 48 %</button>
+<button type="button">Environ 8 %</button>
+<button type="button">Environ 90 %</button>
+<p class="why">Toujours 9 malades positifs, mais 990 × 0,01 ≈ 10 fausses alertes au lieu de 99 : 9 / 19 ≈ 48 %. Moins de fausses alertes, et le même prior pèse bien moins lourd.</p>
+</div>
+<div class="quiz">
+<p>On te donne seulement P(positif | malade) = 0,9. Que sais-tu de P(malade | positif) ?</p>
+<button type="button">Elle vaut 0,9 elle aussi</button>
+<button type="button" data-right>Rien, il manque le prior</button>
+<button type="button">Elle vaut 0,1, le reste</button>
+<p class="why">Ce sont deux nombres différents. Avec le même 0,9, la scène trouve 8,3 % pour un prior de 1 % et 90 % pour un prior de 50 %.</p>
 </div>
 </section>
 </div>

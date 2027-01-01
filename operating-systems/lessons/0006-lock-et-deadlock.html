@@ -54,6 +54,48 @@
 <button type="button">Ne jamais les prendre plus d'une fois</button>
 <p class="why">Si tout le monde prend A avant B avant C, personne ne peut attendre un lock en tenant un lock « plus loin » : l'attente ne tourne jamais en rond.</p>
 </div>
+<div class="quiz">
+<p>counter vaut 7. Thread 1 prend le lock, lit 7 et se fait interrompre. Thread 2 appelle lock(). Quelle valeur Thread 2 lira-t-il, quand il pourra lire ?</p>
+<button type="button">7</button>
+<button type="button" data-right>8</button>
+<button type="button">9</button>
+<p class="why">Thread 2 attend le unlock() de Thread 1, qui aura d'abord écrit 8.</p>
+</div>
+<div class="quiz">
+<p>Tous les threads prennent L1 avant L2. Thread 1 tient les deux, Thread 2 démarre. Que tient Thread 2 pendant qu'il attend ?</p>
+<button type="button">Le lock L2</button>
+<button type="button">Le lock L1</button>
+<button type="button" data-right>Aucun des deux</button>
+<p class="why">Il attend L1, son premier lock, sans rien tenir : il ne peut donc pas bloquer Thread 1.</p>
+</div>
+<div class="quiz">
+<p>Un programme à deux threads ne plante pas, n'affiche aucune erreur, mais ne répond plus. Que chercher d'abord ?</p>
+<button type="button" data-right>Un deadlock entre deux locks</button>
+<button type="button">Une race condition sur counter</button>
+<button type="button">Un unlock() appelé trop tôt</button>
+<p class="why">Avec un deadlock rien ne plante : le programme se fige. Une race condition, elle, laisse le programme finir avec un résultat faux.</p>
+</div>
+<div class="quiz">
+<p>Thread 1 sort de la section critique sans appeler unlock(). Que devient Thread 2, qui attend ce lock ?</p>
+<button type="button">Il entre juste après</button>
+<button type="button" data-right>Il attend pour toujours</button>
+<button type="button">Il reçoit une erreur</button>
+<p class="why">Un lock reste tenu par son propriétaire jusqu'à son unlock(). Sans lui, l'appel lock() de Thread 2 ne rend jamais la main.</p>
+</div>
+<div class="quiz">
+<p>Thread 1 prend L1 puis L2, Thread 2 prend L2 puis L1. Thread 1 obtient ses deux locks avant que Thread 2 ne démarre. Deadlock ?</p>
+<button type="button" data-right>Non, pas cette fois</button>
+<button type="button">Oui, à chaque fois</button>
+<button type="button">Oui, au premier lock()</button>
+<p class="why">Thread 2 attend L2 sans rien tenir, Thread 1 finit et rend les deux. Le deadlock ne survient que si chacun a pris son premier lock : il dépend du moment des interruptions.</p>
+</div>
+<div class="quiz">
+<p>Un thread fait : lire counter, ajouter 1, écrire counter. Où placer lock() et unlock() ?</p>
+<button type="button">Avant lire, après lire</button>
+<button type="button">Avant écrire, après écrire</button>
+<button type="button" data-right>Avant lire, après écrire</button>
+<p class="why">La section critique, ce sont les trois instructions. Ne protéger que la lecture ou que l'écriture laisse un autre thread partir de la même valeur.</p>
+</div>
 </section>
 </div>
 

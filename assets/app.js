@@ -159,9 +159,14 @@
   }
 
   // A quiz: <div class="quiz"> with buttons, the right one carrying data-right, and a <p class="why">.
-  const quizzes = [...document.querySelectorAll('.quiz')]
+  // A lesson holds a reserve of questions and asks three: its first three at the first reading, three drawn at random at each review,
+  // so that a review is not passed by knowing the three questions by heart.
+  const SHOWN = 3, shuffled = (list) => list.map((item) => [Math.random(), item]).sort(([x], [y]) => x - y).map(([, item]) => item)
+  const reserve = [...document.querySelectorAll('.quiz')]
+  const quizzes = here && done.has(here.id) ? shuffled(reserve).slice(0, SHOWN) : reserve.slice(0, SHOWN)
+  reserve.forEach((quiz) => { if (!quizzes.includes(quiz)) quiz.remove() })
   // the answers change place at each visit, so a review is not passed by remembering where the right one was
-  quizzes.forEach((quiz) => [...quiz.querySelectorAll('button')].sort(() => Math.random() - 0.5).forEach((button) => quiz.querySelector('.why').before(button)))
+  quizzes.forEach((quiz) => shuffled([...quiz.querySelectorAll('button')]).forEach((button) => quiz.querySelector('.why').before(button)))
   let slipped = false, verdict = ''
   // A review starts from memory: the scene and « À retenir » are put away, he writes what he recalls, answers,
   // and they come back beside his own words once the three answers are in.

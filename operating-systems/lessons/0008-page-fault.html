@@ -40,7 +40,7 @@
 <p class="why">La page 0 vient de resservir au troisième accès : la moins récemment utilisée est la page 1.</p>
 </div>
 <div class="quiz">
-<p>Même mémoire, mêmes accès (0, 1, 0, 2), avec FIFO cette fois. Quelle page sort ?</p>
+<p>Mémoire de 2 frames, vide au départ. Accès : 0, 1, 0, 2. Avec FIFO, quelle page sort quand 2 arrive ?</p>
 <button type="button" data-right>La page 0</button>
 <button type="button">La page 1</button>
 <button type="button">La page 2</button>
@@ -52,6 +52,48 @@
 <button type="button">3 hits</button>
 <button type="button" data-right>2 hits</button>
 <p class="why">Miss, miss, hit, miss (la page 1 sort), hit : la page 0 est restée en mémoire.</p>
+</div>
+<div class="quiz">
+<p>3 frames vides. Accès : 4, 5, 6, 4, 7, 4. Combien de hits avec FIFO ?</p>
+<button type="button">2 hits</button>
+<button type="button" data-right>1 hit</button>
+<button type="button">3 hits</button>
+<p class="why">Miss, miss, miss, hit. Puis 7 évince 4, la première entrée, et le dernier accès à 4 est un miss. LRU aurait sorti 5 et fait 2 hits.</p>
+</div>
+<div class="quiz">
+<p>1 accès sur 100 est un miss. Mémoire : 100 ns, disque : 10 ms. Combien coûte l'accès moyen, à peu près ?</p>
+<button type="button" data-right>0,1 ms</button>
+<button type="button">1 ms</button>
+<button type="button">10 ms</button>
+<p class="why">Un accès sur cent paie 10 ms : 10 ÷ 100 = 0,1 ms. Les 100 ns des autres ne pèsent presque rien.</p>
+</div>
+<div class="quiz">
+<p>Pendant que l'OS va chercher la page sur le disque, que devient le process ?</p>
+<button type="button">Prêt, il attend son tour</button>
+<button type="button">Tué, son accès était interdit</button>
+<button type="button" data-right>Bloqué, il attend le disque</button>
+<p class="why">Un page fault n'est pas une faute du programme : la page existe, elle est seulement sur le disque. Le process est bloqué le temps de la charger, puis l'instruction est relancée.</p>
+</div>
+<div class="quiz">
+<p>Page fault, et les 3 frames sont occupés. Que fait l'OS en premier ?</p>
+<button type="button">Il charge la page</button>
+<button type="button" data-right>Il évince une page</button>
+<button type="button">Il relance l'instruction fautive</button>
+<p class="why">Il faut d'abord faire de la place : une page sort vers le swap, puis la page demandée est chargée et l'instruction relancée.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi LRU se trompe-t-il moins souvent que FIFO ?</p>
+<button type="button" data-right>Il garde les pages récemment utilisées</button>
+<button type="button">Il charge les pages plus vite</button>
+<button type="button">Il garde les plus anciennes pages</button>
+<p class="why">Ce qui vient de servir ressert souvent. FIFO, lui, sort la page la plus ancienne même si elle sert encore.</p>
+</div>
+<div class="quiz">
+<p>Une machine à court de mémoire rame alors que son CPU ne calcule presque rien. Pourquoi ?</p>
+<button type="button">Sa page table est trop grande</button>
+<button type="button">Son CPU fait trop de switches</button>
+<button type="button" data-right>Elle échange des pages sans arrêt</button>
+<p class="why">Chaque miss coûte un accès disque, environ 100 000 fois plus lent qu'un accès mémoire : les programmes passent leur temps bloqués à attendre le disque.</p>
 </div>
 </section>
 </div>

@@ -53,6 +53,48 @@
 <button type="button" data-right>Rejeter la chaîne sans attendre</button>
 <p class="why">Il n'y a aucune ouvrante à fermer : la chaîne est déjà fausse, inutile de lire la suite.</p>
 </div>
+<div class="quiz">
+<p>On lit « [(]) » de gauche à droite. À quel moment la chaîne est-elle rejetée ?</p>
+<button type="button">Au quatrième caractère</button>
+<button type="button" data-right>Au troisième caractère</button>
+<button type="button">Au deuxième caractère</button>
+<p class="why">On empile « [ » puis « ( ». Arrive « ] » : le sommet est « ( », pas du même type. On rejette sans lire la suite.</p>
+</div>
+<div class="quiz">
+<p>On lit « (([])) » jusqu'au bout. Quelle est la plus grande taille atteinte par la pile ?</p>
+<button type="button">Deux éléments</button>
+<button type="button">Six éléments</button>
+<button type="button" data-right>Trois éléments</button>
+<p class="why">Trois ouvrantes de suite sont empilées, « ( », « ( », « [ », puis chaque fermante retire le sommet : 3, 2, 1, 0.</p>
+</div>
+<div class="quiz">
+<p>« ())( » a deux ouvrantes et deux fermantes. Pourquoi est-elle rejetée ?</p>
+<button type="button" data-right>Une fermante arrive sur pile vide</button>
+<button type="button">Une ouvrante reste sur la pile</button>
+<button type="button">Le sommet est du mauvais type</button>
+<p class="why">« ( » est empilée puis dépilée par la première « ) ». La seconde « ) » arrive alors que la pile est vide : rejet immédiat, avant même de lire la dernière « ( ».</p>
+</div>
+<div class="quiz">
+<p>Pourquoi ne peut-on pas juger une ouvrante au moment où on la lit ?</p>
+<button type="button">La pile est peut-être déjà trop pleine</button>
+<button type="button">Il faut d'abord lire toute la chaîne</button>
+<button type="button" data-right>On ignore encore ce qui la fermera</button>
+<p class="why">Une ouvrante n'est bonne ou mauvaise que par la fermante qui lui répondra. En attendant, on la garde sur la pile.</p>
+</div>
+<div class="quiz">
+<p>La chaîne à vérifier devient deux fois plus longue. Que devient le temps de la vérification ?</p>
+<button type="button" data-right>Il double à peu près</button>
+<button type="button">Il est multiplié par quatre</button>
+<button type="button">Il ne change presque pas</button>
+<p class="why">Chaque caractère est lu une seule fois : le temps grandit comme la longueur de la chaîne, O(n).</p>
+</div>
+<div class="quiz">
+<p>On vient de lire les quatre caractères « ([]( ». Que contient la pile, du fond vers le sommet ?</p>
+<button type="button">( puis [</button>
+<button type="button" data-right>( puis (</button>
+<button type="button">[ puis (</button>
+<p class="why">« ( » et « [ » sont empilées, « ] » retire « [ », puis la seconde « ( » se pose sur la première.</p>
+</div>
 </section>
 </div>
 

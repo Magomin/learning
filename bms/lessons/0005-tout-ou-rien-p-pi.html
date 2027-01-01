@@ -53,6 +53,48 @@
 <button type="button">Elle garde sa valeur</button>
 <p class="why">Elle additionne l'écart au fil du temps. Elle ne se fige que quand l'écart est nul, c'est-à-dire à la consigne.</p>
 </div>
+<div class="quiz">
+<p>Un régulateur proportionnel est réglé à 20 % de vanne par degré. Il manque 2,5 °C dans la pièce. Quelle ouverture ?</p>
+<button type="button">20 %</button>
+<button type="button">25 %</button>
+<button type="button" data-right>50 %</button>
+<p class="why">La sortie suit l'écart : 2,5 × 20 = 50 %.</p>
+</div>
+<div class="quiz">
+<p>Une pièce est à 15 °C vanne fermée et gagne 0,1 °C par pour cent de vanne. Consigne 21 °C, P seul réglé à 50 % par degré. Où se stabilise-t-elle ?</p>
+<button type="button" data-right>20 °C</button>
+<button type="button">21 °C</button>
+<button type="button">19,5 °C</button>
+<p class="why">À 20 °C l'écart vaut 1 °C, donc 50 % de vanne, et 50 % tiennent justement 15 + 5 = 20 °C. À 21 °C l'écart serait nul et la vanne fermée : l'<i>offset</i> reste.</p>
+</div>
+<div class="quiz">
+<p>Un thermostat tout ou rien coupe à 22,5 °C et rouvre à 21,5 °C. La pièce est à 22,1 °C et monte depuis 21 °C. Où est la vanne ?</p>
+<button type="button">Fermée à 0 %</button>
+<button type="button" data-right>Ouverte à 100 %</button>
+<button type="button">Ouverte à 50 %</button>
+<p class="why">Il a rouvert en grand à 21,5 °C et ne coupera qu'à 22,5 °C. Entre les deux seuils il ne change rien, et il ne connaît pas de position intermédiaire.</p>
+</div>
+<div class="quiz">
+<p>En PI, la pièce est pile à la consigne et la vanne tient à 40 %. Que valent les deux parts ?</p>
+<button type="button" data-right>P 0 %, I 40 %</button>
+<button type="button">P 40 %, I 0 %</button>
+<button type="button">P 20 %, I 20 %</button>
+<p class="why">À la consigne l'écart est nul, donc la part P aussi. Toute l'ouverture vient de la part I, qui a grandi tant qu'il restait un écart.</p>
+</div>
+<div class="quiz">
+<p>Une vanne claque sans arrêt entre 0 et 100 % et la température fait des vagues autour de la consigne. Quelle règle tourne dans l'automate ?</p>
+<button type="button">Une régulation en proportionnel seul</button>
+<button type="button" data-right>Une régulation tout ou rien</button>
+<button type="button">Une régulation proportionnelle et intégrale</button>
+<p class="why">Deux positions seulement et une mesure qui ne se pose jamais : c'est la signature du tout ou rien. Un P ou un PI déplace la vanne en douceur.</p>
+</div>
+<div class="quiz">
+<p>Une pièce reste calée à 20 °C pour une consigne de 21 °C, sans osciller. Que manque-t-il au régulateur ?</p>
+<button type="button">Une part proportionnelle</button>
+<button type="button">Une vanne rapide</button>
+<button type="button" data-right>Une part intégrale</button>
+<p class="why">Une mesure stable à côté de la consigne, c'est l'<i>offset</i> du proportionnel seul. La part intégrale grandirait tant que cet écart dure, jusqu'à l'annuler.</p>
+</div>
 </section>
 </div>
 

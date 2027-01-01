@@ -55,6 +55,48 @@
 <button type="button" data-right>Elle attend son tour, muette</button>
 <p class="why">Un esclave ne prend jamais la parole. Le maître n'apprendra l'alarme qu'en interrogeant le 3 : le temps de réaction dépend de la durée du tour.</p>
 </div>
+<div class="quiz">
+<p>Une trame passe sur la ligne : 07 03 00 00 00 01, puis le CRC. Quel esclave doit répondre ?</p>
+<button type="button">L'esclave 3</button>
+<button type="button" data-right>L'esclave 7</button>
+<button type="button">L'esclave 1</button>
+<p class="why">Le premier octet est l'adresse visée : 07. Le 03 qui suit est la fonction « lire des registres », et le 01 final le nombre de registres demandés.</p>
+</div>
+<div class="quiz">
+<p>Une ligne de 20 esclaves, tous présents, 50 ms par échange. Une sonde détecte une alarme juste après avoir été interrogée. Quand le maître l'apprend-il ?</p>
+<button type="button">Environ 50 ms</button>
+<button type="button">Environ 20 s</button>
+<button type="button" data-right>Environ 1 s</button>
+<p class="why">Elle doit attendre que le maître ait refait tout le tour : 20 × 50 ms = 1 s. Un esclave ne prend jamais la parole de lui-même.</p>
+</div>
+<div class="quiz">
+<p>Une trame Modbus RTU fait 12 octets au total. Combien en reste-t-il entre la fonction et le CRC ?</p>
+<button type="button" data-right>8 octets</button>
+<button type="button">10 octets</button>
+<button type="button">9 octets</button>
+<p class="why">12 − 1 (adresse) − 1 (fonction) − 2 (CRC) = 8. Le CRC prend deux octets, pas un.</p>
+</div>
+<div class="quiz">
+<p>Le maître émet une trame à l'adresse 0 sur une ligne de 12 esclaves. Qui lui répond ?</p>
+<button type="button" data-right>Aucun ne répond</button>
+<button type="button">Les douze répondent</button>
+<button type="button">Le premier répond</button>
+<p class="why">L'adresse 0 parle à tous, et personne n'y répond : douze réponses en même temps sur la même paire se détruiraient.</p>
+</div>
+<div class="quiz">
+<p>Laquelle de ces lignes respecte les règles du câble ?</p>
+<button type="button">Terminaison sur chaque appareil branché</button>
+<button type="button" data-right>Terminaison aux deux bouts seulement</button>
+<button type="button">Terminaison au seul bout maître</button>
+<p class="why">Une résistance de terminaison à chaque extrémité de la ligne, et nulle part ailleurs.</p>
+</div>
+<div class="quiz">
+<p>Tu dois brancher 40 appareils sur une même ligne RS-485. Que te faut-il en plus ?</p>
+<button type="button">Un second maître en renfort</button>
+<button type="button">Une troisième résistance de terminaison</button>
+<button type="button" data-right>Un répéteur sur la ligne</button>
+<p class="why">Une ligne porte 32 appareils sans répéteur. Un second maître casserait la règle du tour de parole, et la terminaison ne va qu'aux deux bouts.</p>
+</div>
 </section>
 </div>
 

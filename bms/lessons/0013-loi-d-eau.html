@@ -55,6 +55,48 @@
 <button type="button">Le radiateur de chaque pièce</button>
 <p class="why">La loi d'eau donne la consigne. Une boucle mesure la température de départ et règle la vanne trois voies jusqu'à l'atteindre.</p>
 </div>
+<div class="quiz">
+<p>Une loi d'eau donne 35 °C d'eau à 15 °C dehors, avec une pente de 1,5. Quelle consigne quand il fait 5 °C dehors ?</p>
+<button type="button">45 °C</button>
+<button type="button">20 °C</button>
+<button type="button" data-right>50 °C</button>
+<p class="why">10 degrés de moins dehors, à 1,5 °C d'eau par degré : 35 + 10 × 1,5 = 50 °C.</p>
+</div>
+<div class="quiz">
+<p>Une loi d'eau passe par 70 °C d'eau à −5 °C dehors et 30 °C d'eau à 15 °C dehors. Quelle est sa pente ?</p>
+<button type="button" data-right>Une pente de 2</button>
+<button type="button">Une pente de 4</button>
+<button type="button">Une pente de 0,5</button>
+<p class="why">(70 − 30) / (15 − (−5)) = 40 / 20 = 2. Entre −5 et 15 °C il y a 20 degrés, pas 10.</p>
+</div>
+<div class="quiz">
+<p>Une loi d'eau donne 80 °C le jour le plus froid et 35 °C au non-chauffage. On la déplace en parallèle de +3 °C. Que donne-t-elle à ces deux points ?</p>
+<button type="button">83 °C et 35 °C</button>
+<button type="button" data-right>83 °C et 38 °C</button>
+<button type="button">80 °C et 38 °C</button>
+<p class="why">Le déplacement parallèle monte toute la droite : les deux bouts prennent 3 °C. C'est la pente qui ne bouge qu'un bout.</p>
+</div>
+<div class="quiz">
+<p>Il fait frais dans les pièces en mi-saison, et tout va bien par grand froid. Que fais-tu ?</p>
+<button type="button" data-right>Monter le décalage, baisser la pente</button>
+<button type="button">Monter la pente, garder le décalage</button>
+<button type="button">Baisser le décalage, monter la pente</button>
+<p class="why">Le décalage remonte la mi-saison, mais l'hiver monte avec : on baisse ensuite la pente pour remettre le bout froid à sa place.</p>
+</div>
+<div class="quiz">
+<p>À 15 °C dehors, la loi d'eau est à son point de non-chauffage. Pourquoi peut-on arrêter de chauffer là ?</p>
+<button type="button">L'eau est déjà assez chaude</button>
+<button type="button" data-right>Gens, éclairage et soleil suffisent</button>
+<button type="button">La pente est devenue nulle</button>
+<p class="why">À cette température dehors, ce que donnent les occupants, l'éclairage et le soleil couvre presque ce que le bâtiment perd.</p>
+</div>
+<div class="quiz">
+<p>La sonde extérieure, déréglée, lit 5 °C de moins que la réalité. Que se passe-t-il ?</p>
+<button type="button">L'eau part trop froide</button>
+<button type="button">Rien, la boucle corrige</button>
+<button type="button" data-right>L'eau part trop chaude</button>
+<p class="why">La loi d'eau croit qu'il fait plus froid et calcule une consigne trop haute. La boucle tient fidèlement cette mauvaise consigne : elle ne peut pas la corriger.</p>
+</div>
 </section>
 </div>
 

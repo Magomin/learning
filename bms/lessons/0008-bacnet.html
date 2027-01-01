@@ -55,6 +55,48 @@
 <button type="button" data-right>Le service ReadProperty</button>
 <p class="why">C'est ce qui garantit qu'on peut toujours lire une propriété, quelle que soit la marque du device.</p>
 </div>
+<div class="quiz">
+<p>Un réseau compte 5 automates BACnet. La supervision envoie un Who-Is. Combien de I-Am reçoit-elle ?</p>
+<button type="button">1 message</button>
+<button type="button" data-right>5 messages</button>
+<button type="button">6 messages</button>
+<p class="why">Who-Is part vers tout le monde, et chaque device répond I-Am avec son numéro d'instance : un par automate.</p>
+</div>
+<div class="quiz">
+<p>Un device a 3 sondes, 2 vannes et 1 contact. Combien d'objets contient-il au moins ?</p>
+<button type="button">3 objets</button>
+<button type="button">6 objets</button>
+<button type="button" data-right>7 objets</button>
+<p class="why">Un objet par point, soit 6, plus l'objet Device qui décrit l'appareil lui-même. C'est lui qu'on oublie.</p>
+</div>
+<div class="quiz">
+<p>Deux automates de deux marques portent le même numéro d'instance, 2001. Est-ce un problème ?</p>
+<button type="button" data-right>Oui, il doit être unique</button>
+<button type="button">Non, les marques sont différentes</button>
+<button type="button">Non, leurs objets sont différents</button>
+<p class="why">Le numéro d'instance d'un device est unique sur tout le réseau du bâtiment, quelle que soit la marque : c'est lui qui dit à qui on parle.</p>
+</div>
+<div class="quiz">
+<p>Que faut-il donner à ReadProperty pour obtenir une valeur ?</p>
+<button type="button" data-right>Un device, un objet, une propriété</button>
+<button type="button">Une adresse, un registre, un nombre</button>
+<button type="button">Un device, un service, une unité</button>
+<p class="why">Un device, un objet de ce device, une propriété de cet objet. L'adresse et le registre, c'est la façon de Modbus.</p>
+</div>
+<div class="quiz">
+<p>La supervision lit 21.5 sur un device d'une marque qu'elle ne connaît pas. Comment sait-elle que ce sont des °C ?</p>
+<button type="button">Par la table de registres fabricant</button>
+<button type="button" data-right>Par la propriété Units de l'objet</button>
+<button type="button">Par le numéro d'instance du device</button>
+<p class="why">En BACnet l'appareil décrit lui-même ses valeurs : l'unité est une propriété de l'objet, à côté de Present_Value. Pas besoin de la documentation du fabricant.</p>
+</div>
+<div class="quiz">
+<p>À qui la supervision envoie-t-elle un ReadProperty ?</p>
+<button type="button">À tous les devices</button>
+<button type="button">À la supervision seule</button>
+<button type="button" data-right>À un seul device</button>
+<p class="why">Who-Is et I-Am partent vers tout le monde. ReadProperty, lui, s'adresse au device dont on veut lire l'objet.</p>
+</div>
 </section>
 </div>
 

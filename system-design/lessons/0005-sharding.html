@@ -54,6 +54,48 @@
 <button type="button">Deux shards</button>
 <p class="why">La requête donne la shard key : l'application recalcule hash(42) % 3 et ne parle qu'à ce shard. Le hash ne coûte cher qu'aux requêtes qui ne donnent pas la clé.</p>
 </div>
+<div class="quiz">
+<p>Quatre shards numérotés de 0 à 3, et on route sur <code>hash(id) % 4</code>, le reste de la division par 4. Pour un id dont le hash vaut 14, quel shard ?</p>
+<button type="button">Le shard 3</button>
+<button type="button">Le shard 0</button>
+<button type="button" data-right>Le shard 2</button>
+<p class="why">14 = 4 × 3 + 2 : le reste est 2. Le 3 est le quotient, pas le reste.</p>
+</div>
+<div class="quiz">
+<p>On coupe par tranches de 50 millions d'id : le shard 1 a les 50 premiers millions, et ainsi de suite. Où vit l'id 120 000 000 ?</p>
+<button type="button" data-right>Le shard 3</button>
+<button type="button">Le shard 2</button>
+<button type="button">Le shard 4</button>
+<p class="why">Shard 1 jusqu'à 50 millions, shard 2 jusqu'à 100, shard 3 jusqu'à 150 : 120 millions tombe dans le troisième.</p>
+</div>
+<div class="quiz">
+<p>Cinq shards par <code>hash(user_id)</code>. Une requête filtre sur la ville, pas sur user_id. Combien de shards faut-il interroger ?</p>
+<button type="button">Un seul</button>
+<button type="button" data-right>Les cinq</button>
+<button type="button">Deux shards</button>
+<p class="why">Sans la shard key, rien ne dit où sont les lignes : il faut interroger tous les shards et fusionner les réponses.</p>
+</div>
+<div class="quiz">
+<p>Ta requête la plus fréquente est « les utilisateurs d'id 5 000 à 6 000 ». Quel découpage la sert avec un seul shard ?</p>
+<button type="button" data-right>Par tranches d'id</button>
+<button type="button">Par hash d'id</button>
+<button type="button">Par hash d'e-mail</button>
+<p class="why">Par tranches, des id voisins vivent dans le même shard. Le hash les éparpille : il faudrait interroger tous les shards.</p>
+</div>
+<div class="quiz">
+<p>La shard key est un id qui monte. Un shard est à 100 %, les autres dorment. Quel remède ?</p>
+<button type="button">Ajouter des followers</button>
+<button type="button" data-right>Hacher la clé</button>
+<button type="button">Ajouter un shard</button>
+<p class="why">Le hash mélange : les nouveaux id se répartissent sur tous les shards. Un shard de plus par tranches recevrait à son tour toutes les insertions.</p>
+</div>
+<div class="quiz">
+<p>Ta base sature en écritures, et les followers n'y changent rien. Qu'apporte le sharding ?</p>
+<button type="button">Plusieurs copies du leader</button>
+<button type="button">Des lectures plus rapides</button>
+<button type="button" data-right>Plusieurs machines qui écrivent</button>
+<p class="why">Chaque shard reçoit les écritures de ses propres lignes. La réplication, elle, laisse toutes les écritures sur le leader.</p>
+</div>
 </section>
 </div>
 

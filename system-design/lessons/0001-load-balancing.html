@@ -54,6 +54,48 @@
 <button type="button" data-right>Il lui renvoie du trafic</button>
 <p class="why">Les vérifications continuent pendant la panne. Dès que C y répond de nouveau, il reprend sa part des requêtes.</p>
 </div>
+<div class="quiz">
+<p>Quatre serveurs derrière un balancer en <i>round robin</i> reçoivent 8 000 requêtes par seconde. Combien pour chacun ?</p>
+<button type="button">8 000 par seconde</button>
+<button type="button" data-right>2 000 par seconde</button>
+<button type="button">4 000 par seconde</button>
+<p class="why">Chacun son tour : 8 000 / 4 = 2 000. Le balancer ne favorise personne.</p>
+</div>
+<div class="quiz">
+<p>Trois serveurs se partagent 9 000 requêtes par seconde en <i>round robin</i>. L'un tombe et le balancer le retire. Combien pour chacun des deux restants ?</p>
+<button type="button">3 000 par seconde</button>
+<button type="button">9 000 par seconde</button>
+<button type="button" data-right>4 500 par seconde</button>
+<p class="why">Le trafic ne disparaît pas : les 9 000 requêtes se partagent entre les deux serveurs qui répondent, 9 000 / 2 = 4 500.</p>
+</div>
+<div class="quiz">
+<p>En <i>round robin</i>, un serveur croule sous les connexions ouvertes pendant qu'un autre est libre. Quel serveur le balancer peut-il choisir à la place ?</p>
+<button type="button" data-right>Le moins chargé en connexions</button>
+<button type="button">Le plus chargé en connexions</button>
+<button type="button">Le premier de sa liste</button>
+<p class="why">Au lieu de distribuer chacun son tour, le balancer peut donner la requête au serveur qui a le moins de connexions ouvertes.</p>
+</div>
+<div class="quiz">
+<p>Dix serveurs derrière un seul load balancer. Quelle panne coupe encore tout le service ?</p>
+<button type="button">Celle d'un seul serveur</button>
+<button type="button" data-right>Celle du load balancer</button>
+<button type="button">Celle de deux serveurs</button>
+<p class="why">Tout passe par lui : il est devenu le point unique de panne. D'où le second balancer, prêt à prendre le relais.</p>
+</div>
+<div class="quiz">
+<p>Un des trois serveurs est tombé depuis une heure, et une requête sur trois échoue toujours. Que manque-t-il au balancer ?</p>
+<button type="button" data-right>Les <i>health checks</i></button>
+<button type="button">Un second balancer</button>
+<button type="button">Le <i>round robin</i></button>
+<p class="why">Une requête sur trois, c'est le round robin qui continue de servir le serveur mort. Avec des vérifications, le balancer l'aurait retiré.</p>
+</div>
+<div class="quiz">
+<p>Tu as deux load balancers. Que fait le second tant que le premier répond ?</p>
+<button type="button">Il prend la moitié</button>
+<button type="button">Il sert de cache</button>
+<button type="button" data-right>Il reste en attente</button>
+<p class="why">Il ne sert qu'à prendre le relais quand le premier ne répond plus.</p>
+</div>
 </section>
 </div>
 

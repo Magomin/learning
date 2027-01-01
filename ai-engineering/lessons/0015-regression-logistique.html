@@ -54,6 +54,48 @@
 <button type="button" data-right>À 5,5 heures</button>
 <p class="why">La frontière est là où z = 0 : 2 × heures = 11, donc 5,5 heures. Baisser b la pousse vers la droite.</p>
 </div>
+<div class="quiz">
+<p>Un autre modèle : z = 0,5 × heures − 1. Pour 6 heures de révision, que vaut p ?</p>
+<button type="button">0,95</button>
+<button type="button" data-right>0,88</button>
+<button type="button">2</button>
+<p class="why">z = 0,5 × 6 − 1 = 2, et σ(2) = 0,88. Le 2 est le score, pas encore une probabilité ; 0,95 est la réponse du modèle de la scène pour 6 heures.</p>
+</div>
+<div class="quiz">
+<p>L'élève à 4 heures (p = 0,27) réussit, y = 1. Que vaut le gradient pour w sur cet exemple ?</p>
+<button type="button" data-right>−2,92</button>
+<button type="button">+2,92</button>
+<button type="button">−0,73</button>
+<p class="why">(p − y) × x = (0,27 − 1) × 4 = −0,73 × 4 = −2,92. Négatif : w va monter. Le −0,73 oublie de multiplier par x.</p>
+</div>
+<div class="quiz">
+<p>L'élève à 6 heures (p = 0,95) échoue, y = 0. Quelle est sa loss ?</p>
+<button type="button">−ln(0,95)</button>
+<button type="button" data-right>−ln(0,05)</button>
+<button type="button">−ln(0,5)</button>
+<p class="why">Pour y = 0 la loss est −ln(1 − p) = −ln(0,05), environ 3 : le modèle était sûr de lui et s'est trompé. −ln(0,95) serait sa loss s'il avait réussi.</p>
+</div>
+<div class="quiz">
+<p>On remplace la sigmoid par une courbe plus raide qui vaut aussi 0,5 en z = 0, sans toucher w ni b. Que fait la frontière ?</p>
+<button type="button">Elle recule vers zéro</button>
+<button type="button">Elle devient une courbe</button>
+<button type="button" data-right>Elle ne bouge pas</button>
+<p class="why">La frontière est l'endroit où z = 0, et z ne dépend que de w et b. La courbe ne fait que graduer la certitude de part et d'autre.</p>
+</div>
+<div class="quiz">
+<p>Modèle : p = σ(2 × heures − 9). Un élève passe de 4 à 5 heures, un autre de 8 à 9 heures. Pour qui p change-t-elle le plus ?</p>
+<button type="button">Celui de 8 à 9</button>
+<button type="button">Pareil pour tous les deux</button>
+<button type="button" data-right>Celui de 4 à 5</button>
+<p class="why">De 4 à 5 heures on traverse la frontière (4,5) : p passe de 0,27 à 0,73. À 8 heures z vaut déjà 7 : la courbe est plate, p reste collée à 1.</p>
+</div>
+<div class="quiz">
+<p>Sur un exemple, le gradient pour w vaut +1,2. Que fait w au prochain pas ?</p>
+<button type="button" data-right>w baisse</button>
+<button type="button">w monte</button>
+<button type="button">w reste</button>
+<p class="why">On va à contre-pente : gradient positif, w baisse. Dans la scène il valait −1,35 et w montait.</p>
+</div>
 </section>
 </div>
 

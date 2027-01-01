@@ -40,18 +40,60 @@
 <p class="why">mid = (0 + 6) / 2 = 3, qui contient 9 : trop petit, lo = 4. Puis mid = (4 + 6) / 2 = 5, qui contient 17.</p>
 </div>
 <div class="quiz">
-<p>Même tableau, on cherche 5. Après combien de comparaisons sait-on qu'il est absent ?</p>
+<p>Tableau [1, 4, 6, 9, 13, 17, 20], indices 0 à 6. On cherche 5. Après combien de comparaisons sait-on qu'il est absent ?</p>
 <button type="button">Sept comparaisons</button>
 <button type="button">Deux comparaisons</button>
 <button type="button" data-right>Trois comparaisons</button>
 <p class="why">9 est trop grand (hi = 2), 4 trop petit (lo = 2), 6 trop grand (hi = 1). lo = 2 dépasse hi = 1 : absent.</p>
 </div>
 <div class="quiz">
-<p>On lance la même recherche sur [8, 3, 12, 5, 1], qui n'est pas trié, pour trouver 5. Que se passe-t-il ?</p>
+<p>On lance la recherche dichotomique sur [8, 3, 12, 5, 1], qui n'est pas trié, pour trouver 5. Que se passe-t-il ?</p>
 <button type="button" data-right>Elle répond absent à tort</button>
 <button type="button">Elle le trouve quand même</button>
 <button type="button">Elle boucle sans jamais finir</button>
 <p class="why">mid = 2 contient 12, trop grand : hi = 1. mid = 0 contient 8, trop grand : hi = −1. Elle conclut « absent » alors que 5 est à l'indice 3.</p>
+</div>
+<div class="quiz">
+<p>lo = 10 et hi = 15. Quelle case regarde-t-on ?</p>
+<button type="button">L'indice 13</button>
+<button type="button">L'indice 12,5</button>
+<button type="button" data-right>L'indice 12</button>
+<p class="why">mid = (10 + 15) / 2 = 25 / 2, et la division est entière : 12, pas 12,5 ni 13.</p>
+</div>
+<div class="quiz">
+<p>lo = 0, hi = 9, et la case mid contient une valeur trop grande. Quel est le nouvel intervalle [lo, hi] ?</p>
+<button type="button" data-right>[0, 3]</button>
+<button type="button">[0, 4]</button>
+<button type="button">[5, 9]</button>
+<p class="why">mid = (0 + 9) / 2 = 4. Trop grand : la cible est à gauche, hi = mid − 1 = 3. La case 4 vient d'être comparée, elle sort aussi.</p>
+</div>
+<div class="quiz">
+<p>On écrit la boucle « tant que lo &lt; hi » au lieu de « tant que lo ≤ hi ». Quel cas n'est plus regardé ?</p>
+<button type="button">L'intervalle de deux cases</button>
+<button type="button" data-right>L'intervalle d'une seule case</button>
+<button type="button">Le tout premier milieu</button>
+<p class="why">Quand lo = hi il reste une case, et elle peut contenir la cible : il faut encore la comparer. Avec « &lt; », la boucle s'arrête juste avant.</p>
+</div>
+<div class="quiz">
+<p>Au milieu d'une recherche, tu arrives à lo = 6 et hi = 5. Que conclus-tu ?</p>
+<button type="button">La cible est à l'indice 5</button>
+<button type="button">Il faut échanger les deux bornes</button>
+<button type="button" data-right>La cible est absente du tableau</button>
+<p class="why">lo a dépassé hi : les bornes se sont croisées, l'intervalle est vide. Il n'y a plus aucune case où la cible pourrait être.</p>
+</div>
+<div class="quiz">
+<p>La case mid est trop petite. Pourquoi pose-t-on lo = mid + 1, et pas lo = mid ?</p>
+<button type="button" data-right>La case mid est déjà comparée</button>
+<button type="button">Les indices commencent toujours à zéro</button>
+<button type="button">La division entière arrondit trop bas</button>
+<p class="why">On sait déjà que mid ne contient pas la cible : elle est jetée avec toutes les cases à sa gauche.</p>
+</div>
+<div class="quiz">
+<p>Tableau trié de 11 cases, indices 0 à 10. La première case comparée est trop petite. Combien de cases reste-t-il à fouiller ?</p>
+<button type="button">Six cases</button>
+<button type="button" data-right>Cinq cases</button>
+<button type="button">Dix cases</button>
+<p class="why">mid = (0 + 10) / 2 = 5, donc lo = 6. Il reste les indices 6 à 10 : cinq cases.</p>
 </div>
 </section>
 </div>

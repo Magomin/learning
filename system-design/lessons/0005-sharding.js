@@ -32,7 +32,7 @@ window.SCENE = {
       show: ['users', 'app', 's1', 's2', 's3'], state: { s3: 'hot' }, badge: { s1: '10 %', s2: '10 %', s3: '80 %' },
       flow: [{ path: ['users', 'app', 's3'], kind: 'écriture' }],
       metrics: { 'Écritures du plus chargé': ['80 %', 'bad'] } },
-    { name: 'Hacher la clé', text: "On route plutôt sur <code>hash(id) % 3</code>. Le hash mélange : deux <code>id</code> voisins partent dans des shards différents, et les nouveaux inscrits se répartissent sur les trois machines.",
+    { name: 'Hacher la clé', text: "On route plutôt sur <code>hash(id) % 3</code>. Le hash mélange : deux <code>id</code> voisins partent le plus souvent dans des shards différents, et les nouveaux inscrits se répartissent sur les trois machines.",
       show: ['users', 'app', 's1', 's2', 's3'], state: { s1: 'ok', s2: 'ok', s3: 'ok' }, badge: { s1: '33 %', s2: '34 %', s3: '33 %' },
       flow: [{ path: ['users', 'app', 's1'], kind: 'écriture' }, { path: ['app', 's2'], kind: 'écriture' }, { path: ['app', 's3'], kind: 'écriture' }],
       metrics: { 'Écritures du plus chargé': ['34 %', 'good'] } },

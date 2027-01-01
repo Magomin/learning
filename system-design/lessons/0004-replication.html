@@ -54,6 +54,48 @@
 <button type="button" data-right>Elle peut être perdue</button>
 <p class="why">Le follower promu ne l'a jamais vue, et c'est lui la référence désormais. Le client a pourtant reçu « écrit ».</p>
 </div>
+<div class="quiz">
+<p>20 000 requêtes par seconde, dont 18 000 lectures réparties également sur trois followers. Combien de lectures reçoit chaque follower ?</p>
+<button type="button" data-right>6 000 par seconde</button>
+<button type="button">5 000 par seconde</button>
+<button type="button">4 500 par seconde</button>
+<p class="why">Les lectures vont aux followers seulement : 18 000 / 3 = 6 000. Le leader garde les 2 000 écritures.</p>
+</div>
+<div class="quiz">
+<p>Un follower a 500 ms de retard. Tu écris sur le leader, puis tu relis sur ce follower 300 ms et 700 ms après ton écriture. Que lis-tu ?</p>
+<button type="button">La nouvelle à chaque fois</button>
+<button type="button">L'ancienne valeur à chaque fois</button>
+<button type="button" data-right>D'abord l'ancienne, puis la nouvelle</button>
+<p class="why">À 300 ms le follower n'a pas encore reçu l'écriture : il répond l'ancienne valeur. À 700 ms il l'a rejouée.</p>
+</div>
+<div class="quiz">
+<p>Pour ne jamais lire de donnée en retard, tu envoies toutes les lectures au leader. Quel est le problème ?</p>
+<button type="button">Le leader refuse les lectures</button>
+<button type="button" data-right>Il reprend toute la charge</button>
+<button type="button">Les followers perdent leurs données</button>
+<p class="why">C'est revenir à une seule machine pour tout. On ne relit sur le leader que ce que le même utilisateur vient d'écrire.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi une seule machine accepte-t-elle les écritures ?</p>
+<button type="button" data-right>Les copies gardent le même ordre</button>
+<button type="button">Les écritures vont ainsi plus vite</button>
+<button type="button">Les lectures n'attendent plus les écritures</button>
+<p class="why">Le leader fixe l'ordre des écritures et les followers les rejouent dans cet ordre : toutes les copies arrivent au même état.</p>
+</div>
+<div class="quiz">
+<p>Un leader et quatre followers. Le disque du leader meurt. Combien de copies des données reste-t-il ?</p>
+<button type="button">Cinq copies</button>
+<button type="button" data-right>Quatre copies</button>
+<button type="button">Aucune copie</button>
+<p class="why">Chaque follower est une copie. Il en reste quatre, et l'une d'elles est promue leader.</p>
+</div>
+<div class="quiz">
+<p>Laquelle de ces phrases est fausse en réplication asynchrone ?</p>
+<button type="button">Un follower peut être en retard</button>
+<button type="button">Une écriture confirmée peut être perdue</button>
+<button type="button" data-right>Le leader attend toujours ses followers</button>
+<p class="why">En asynchrone le leader répond « écrit » sans attendre. C'est ce qui permet le retard d'un follower, et la perte quand le leader tombe.</p>
+</div>
 </section>
 </div>
 

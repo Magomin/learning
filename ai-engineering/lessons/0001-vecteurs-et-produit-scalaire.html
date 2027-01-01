@@ -40,7 +40,7 @@
 <p class="why">2 × 3 + 0 × 5 + 1 × (−2) = 6 + 0 − 2 = 4. Le 5 de b ne compte pas : il est multiplié par 0.</p>
 </div>
 <div class="quiz">
-<p>Dans la scène, a = [1, 2, 3] et b = [4, 5, 6]. On double b : [8, 10, 12]. Que deviennent a · b et le cosinus ?</p>
+<p>a = [1, 2, 3] et b = [4, 5, 6]. On double b : [8, 10, 12]. Que deviennent a · b et le cosinus ?</p>
 <button type="button" data-right>Seul le produit double</button>
 <button type="button">Les deux sont doublés</button>
 <button type="button">Seul le cosinus double</button>
@@ -52,6 +52,48 @@
 <button type="button">Ils pointent en sens opposés</button>
 <button type="button" data-right>Ils sont perpendiculaires entre eux</button>
 <p class="why">1 × 3 + 2 × 0 + 3 × (−1) = 3 + 0 − 3 = 0 : perpendiculaires.</p>
+</div>
+<div class="quiz">
+<p>u = [3, 4] et v = [4, 3] ont chacun une longueur de 5. Que vaut leur <i>cosine similarity</i> ?</p>
+<button type="button">24</button>
+<button type="button">4,8</button>
+<button type="button" data-right>0,96</button>
+<p class="why">u · v = 3 × 4 + 4 × 3 = 24, divisé par les deux longueurs : 24 / (5 × 5) = 0,96. 24 est le produit scalaire, pas le cosinus.</p>
+</div>
+<div class="quiz">
+<p>Un utilisateur a le vecteur [1, 0, 2]. Deux films : F = [3, 5, 1] et G = [2, 0, 2]. Lequel a le plus grand produit scalaire avec lui ?</p>
+<button type="button" data-right>Le film G</button>
+<button type="button">Le film F</button>
+<button type="button">Égalité entre eux</button>
+<p class="why">F : 3 + 0 + 2 = 5. G : 2 + 0 + 4 = 6. Le 5 de F ne compte pas : il est multiplié par 0.</p>
+</div>
+<div class="quiz">
+<p>a = [1, 2, 3] et b = [4, 5, 6] : a · b = 32. On change seulement le dernier nombre de b, de 6 à 8. Que devient a · b ?</p>
+<button type="button">34</button>
+<button type="button" data-right>38</button>
+<button type="button">40</button>
+<p class="why">Seule la troisième paire change : 3 × 8 = 24 au lieu de 18. 4 + 10 + 24 = 38. Chaque position travaille seule.</p>
+</div>
+<div class="quiz">
+<p>On t'annonce une <i>cosine similarity</i> de 1,4 entre deux vecteurs. Qu'en penses-tu ?</p>
+<button type="button">Normal : vecteurs très longs</button>
+<button type="button" data-right>Impossible : elle dépasse 1</button>
+<button type="button">Normal : vecteurs presque identiques</button>
+<p class="why">La cosine similarity reste entre −1 et 1, quelle que soit la longueur des vecteurs : on a justement divisé par les longueurs.</p>
+</div>
+<div class="quiz">
+<p>Deux vecteurs ont un produit scalaire de 0,5 ; deux autres, de 40. Les seconds se ressemblent-ils davantage ?</p>
+<button type="button">Oui, 40 dépasse largement 0,5</button>
+<button type="button">Non, seul le signe compte</button>
+<button type="button" data-right>Impossible à dire sans longueurs</button>
+<p class="why">Le produit scalaire grandit aussi avec la longueur des vecteurs. Pour comparer les directions il faut le diviser par les deux longueurs : c'est la cosine similarity.</p>
+</div>
+<div class="quiz">
+<p>Deux vecteurs ont une <i>cosine similarity</i> de −0,98. Que peux-tu en dire ?</p>
+<button type="button" data-right>Directions presque opposées</button>
+<button type="button">Directions presque perpendiculaires</button>
+<button type="button">Longueurs presque nulles</button>
+<p class="why">Près de −1 : ils pointent dans des sens opposés. Perpendiculaires, ce serait près de 0 ; et le cosinus ne dit rien des longueurs.</p>
 </div>
 </section>
 </div>

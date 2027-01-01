@@ -40,7 +40,7 @@
 <p class="why">6 &lt; 8 : à gauche de la racine, où se trouve 3. 6 &gt; 3 : à droite de 3, place encore vide.</p>
 </div>
 <div class="quiz">
-<p>Dans ce même arbre, on cherche 7, qui n'y est pas. Quels nœuds lui sont comparés ?</p>
+<p>On insère 8, 3, 10, 1, 6, 14 dans cet ordre, dans un arbre vide. Puis on cherche 7, qui n'y est pas. Quels nœuds lui sont comparés ?</p>
 <button type="button" data-right>8, 3 puis 6</button>
 <button type="button">8, 10 puis 14</button>
 <button type="button">8, 3 puis 1</button>
@@ -52,6 +52,48 @@
 <button type="button" data-right>Cinq comparaisons</button>
 <button type="button">Une comparaison</button>
 <p class="why">Chaque clé est plus petite que les précédentes : toujours à gauche. L'arbre est une chaîne de 5 nœuds, et 1 est tout au bout.</p>
+</div>
+<div class="quiz">
+<p>Racine 20, son enfant gauche est 10, et 25 est accroché à droite de 10. La règle est-elle respectée ?</p>
+<button type="button">Oui, 25 dépasse bien 10</button>
+<button type="button" data-right>Non, 25 dépasse la racine</button>
+<button type="button">Non, 10 est trop petit</button>
+<p class="why">La règle vaut à chaque nœud et pour tout ce qui est dessous : 25 est dans la partie gauche de 20, où tout doit être plus petit que 20.</p>
+</div>
+<div class="quiz">
+<p>15 clés. Combien de comparaisons au pire si l'arbre est équilibré, puis s'il a dégénéré en chaîne ?</p>
+<button type="button" data-right>4 puis 15</button>
+<button type="button">4 puis 8</button>
+<button type="button">8 puis 15</button>
+<p class="why">Équilibré : 1 + 2 + 4 + 8 = 15 clés sur 4 niveaux, une comparaison par niveau. En chaîne : un niveau par clé, 15.</p>
+</div>
+<div class="quiz">
+<p>Les clés 10, 20, 30 et 40 arrivent dans un arbre vide. Quel ordre d'arrivée évite la chaîne ?</p>
+<button type="button">10, 20, 30, 40</button>
+<button type="button">40, 30, 20, 10</button>
+<button type="button" data-right>20, 10, 30, 40</button>
+<p class="why">20 à la racine, 10 à gauche, 30 à droite, 40 sous 30 : trois niveaux. Triées, dans un sens ou dans l'autre, les clés partent toutes du même côté : quatre niveaux.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi accroche-t-on le nouveau nœud à la place vide où la descente s'arrête ?</p>
+<button type="button">C'est la place la plus proche</button>
+<button type="button" data-right>Une recherche viendra le chercher là</button>
+<button type="button">Cela rend l'arbre toujours bien équilibré</button>
+<p class="why">Insérer fait la même descente que chercher : la clé se retrouve exactement là où une recherche aboutira. Rien ne garantit l'équilibre, l'ordre d'arrivée en décide.</p>
+</div>
+<div class="quiz">
+<p>Un arbre de 1 000 clés demande près de 1 000 comparaisons par recherche. Quelle est la cause probable ?</p>
+<button type="button" data-right>Les clés sont arrivées triées</button>
+<button type="button">Les clés sont arrivées mélangées</button>
+<button type="button">L'arbre contient trop de clés</button>
+<p class="why">Des clés déjà triées partent toujours du même côté : l'arbre devient une chaîne de hauteur n. Équilibré, il en demanderait une dizaine.</p>
+</div>
+<div class="quiz">
+<p>La racine vaut 50 et tu cherches 35. Quelle partie de l'arbre ne sera jamais regardée ?</p>
+<button type="button">Tout le sous-arbre gauche</button>
+<button type="button">Seulement l'enfant de droite</button>
+<button type="button" data-right>Tout le sous-arbre droit</button>
+<p class="why">35 &lt; 50 : il ne peut être qu'à gauche. Tout ce qui est à droite est plus grand que 50, une seule comparaison l'écarte en entier.</p>
 </div>
 </section>
 </div>

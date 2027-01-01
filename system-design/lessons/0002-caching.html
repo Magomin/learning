@@ -54,6 +54,48 @@
 <button type="button">La base refuse l'écriture</button>
 <p class="why">Rien d'autre n'effacera cette clé : le cache sert l'ancien prix tant qu'elle y reste. Le TTL existe pour ce cas.</p>
 </div>
+<div class="quiz">
+<p>La moitié des lectures sont des hits à 2 ms, l'autre moitié des miss à 100 ms. Quelle est la latence moyenne ?</p>
+<button type="button">2 ms</button>
+<button type="button" data-right>51 ms</button>
+<button type="button">102 ms</button>
+<p class="why">0,5 × 2 ms + 0,5 × 100 ms = 51 ms. Ce sont les miss qui font la moyenne, pas les hits.</p>
+</div>
+<div class="quiz">
+<p>Le cache est vide. Dix clients lisent le même produit l'un après l'autre, sans écriture ni expiration entre-temps. Combien de ces lectures vont jusqu'à la base ?</p>
+<button type="button">Les dix lectures</button>
+<button type="button">Aucune des dix</button>
+<button type="button" data-right>Une seule lecture</button>
+<p class="why">La première est un miss : elle lit la base et range la réponse. Les neuf suivantes sont des hits.</p>
+</div>
+<div class="quiz">
+<p>Une donnée est lue une fois, puis plus jamais. Que lui apporte le cache ?</p>
+<button type="button" data-right>Rien, seulement un surcoût</button>
+<button type="button">Une lecture plus rapide</button>
+<button type="button">Une base moins chargée</button>
+<p class="why">Cette lecture unique est un miss : trois allers-retours au lieu d'un. Le cache ne paie que si la même donnée est relue.</p>
+</div>
+<div class="quiz">
+<p>Une écriture vient d'effacer la clé du cache. Que vaut la toute première lecture qui suit ?</p>
+<button type="button" data-right>Un miss, puis la base</button>
+<button type="button">Un hit sur l'ancienne valeur</button>
+<button type="button">Un hit sur la nouvelle</button>
+<p class="why">Effacer la clé ne met rien à sa place. La lecture suivante ne trouve rien, lit la nouvelle valeur dans la base et la range dans le cache.</p>
+</div>
+<div class="quiz">
+<p>Tes clés ont un TTL de 120 s, mais tu n'effaces rien à l'écriture. Le prix change en base. Que voient les clients ?</p>
+<button type="button">Le nouveau prix, tout de suite</button>
+<button type="button">L'ancien prix, sans limite de durée</button>
+<button type="button" data-right>L'ancien prix, 120 s au plus</button>
+<p class="why">Le cache ne sait pas que la base a changé : il sert l'ancien prix jusqu'à l'expiration de la clé, donc 120 s au plus.</p>
+</div>
+<div class="quiz">
+<p>Sans invalidation ni TTL, un prix passe de 30 € à 35 € dans la base. Comment le cache l'apprend-il ?</p>
+<button type="button">La base le prévient</button>
+<button type="button" data-right>Personne ne le prévient</button>
+<button type="button">Il vérifie chaque lecture</button>
+<p class="why">Le cache ne sait rien de la base. Il garde sa valeur tant que personne n'efface la clé et qu'elle n'expire pas.</p>
+</div>
 </section>
 </div>
 

@@ -40,18 +40,60 @@
 <p class="why">15 est trop grand, et 2 est déjà le plus petit partenaire possible pour 13 : c'est 13 qui sort.</p>
 </div>
 <div class="quiz">
-<p>Même tableau, cible 17. Combien de sommes calcule-t-on jusqu'à trouver la paire ?</p>
+<p>Tableau [2, 5, 7, 10, 13], cible 17. Combien de sommes calcule-t-on jusqu'à trouver la paire ?</p>
 <button type="button" data-right>Quatre sommes</button>
 <button type="button">Deux sommes</button>
 <button type="button">Dix sommes</button>
 <p class="why">2 + 13 = 15 (i avance), 5 + 13 = 18 (j recule), 5 + 10 = 15 (i avance), 7 + 10 = 17. Dix, ce serait toutes les paires.</p>
 </div>
 <div class="quiz">
-<p>On applique la méthode à [13, 2, 10, 7, 5], non trié, cible 12. Trouve-t-elle une paire ?</p>
+<p>On applique les deux pointeurs à [13, 2, 10, 7, 5], non trié, cible 12. La méthode trouve-t-elle une paire ?</p>
 <button type="button">Oui, l'ordre ne compte pas</button>
 <button type="button" data-right>Non, elle rate les paires</button>
 <button type="button">Oui, mais plus lentement qu'avant</button>
 <p class="why">13 + 5, 13 + 7, 13 + 10, 13 + 2 : toujours trop grand, j recule jusqu'à i. Elle n'a vu ni 2 + 10 ni 7 + 5.</p>
+</div>
+<div class="quiz">
+<p>Tableau [1, 4, 6, 9, 12], cible 14 : aucune paire ne convient. Quelle est la dernière somme calculée avant que i rejoigne j ?</p>
+<button type="button" data-right>6 + 9 = 15</button>
+<button type="button">4 + 9 = 13</button>
+<button type="button">9 + 12 = 21</button>
+<p class="why">1 + 12 = 13 (i avance), 4 + 12 = 16 (j recule), 4 + 9 = 13 (i avance), 6 + 9 = 15 (j recule) : j arrive sur 6, où se trouve i.</p>
+</div>
+<div class="quiz">
+<p>Tableau trié de 20 valeurs. Combien de sommes au plus avec deux pointeurs, et combien de paires en tout ?</p>
+<button type="button">20 sommes, 400 paires</button>
+<button type="button">19 sommes, 380 paires</button>
+<button type="button" data-right>19 sommes, 190 paires</button>
+<p class="why">Au plus n − 1 = 19 sommes, une par valeur éliminée. Toutes les paires : n(n − 1)/2 = 20 × 19 / 2 = 190.</p>
+</div>
+<div class="quiz">
+<p>La somme est trop petite. Pourquoi peut-on éliminer pour de bon la valeur sous i ?</p>
+<button type="button">Son plus petit partenaire est trop grand</button>
+<button type="button" data-right>Son plus grand partenaire ne suffit pas</button>
+<button type="button">Elle a déjà servi dans une somme</button>
+<p class="why">La valeur sous j est la plus grande encore en jeu. Si même avec elle la somme est trop petite, elle le sera avec toutes les autres.</p>
+</div>
+<div class="quiz">
+<p>Tableau trié, valeurs toutes différentes. La somme est trop grande et tu fais avancer i par erreur. Que devient la somme ?</p>
+<button type="button">Elle devient plus petite</button>
+<button type="button">Elle ne change pas</button>
+<button type="button" data-right>Elle devient plus grande</button>
+<p class="why">Avancer i, c'est prendre une valeur plus grande à gauche : la somme s'éloigne encore de la cible. Trop grand, c'est j qui recule.</p>
+</div>
+<div class="quiz">
+<p>Tableau [3, 5, 8, 11, 16, 20], cible 24. Où sont les pointeurs après les deux premiers mouvements ?</p>
+<button type="button">i sur 8, j sur 20</button>
+<button type="button" data-right>i sur 5, j sur 16</button>
+<button type="button">i sur 3, j sur 11</button>
+<p class="why">3 + 20 = 23, trop petit : i avance sur 5. 5 + 20 = 25, trop grand : j recule sur 16. Un seul pointeur bouge à chaque somme.</p>
+</div>
+<div class="quiz">
+<p>Une somme vient de rater la cible. Qu'est-ce qui est sûr à ce moment-là ?</p>
+<button type="button" data-right>Une valeur sort du jeu</button>
+<button type="button">Les deux pointeurs bougent ensemble</button>
+<button type="button">La somme diminue d'un cran</button>
+<p class="why">Chaque somme ratée élimine une valeur, celle sous i ou celle sous j. C'est pour cela qu'il n'y a jamais plus de n − 1 sommes.</p>
 </div>
 </section>
 </div>

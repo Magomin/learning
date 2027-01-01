@@ -54,6 +54,48 @@
 <button type="button">Une entrée analogique (AI)</button>
 <p class="why">L'ordre part de l'automate, donc une sortie ; il prend toutes les valeurs d'une plage, donc analogique.</p>
 </div>
+<div class="quiz">
+<p>Une sonde réglée pour 0 V = 0 °C et 10 V = 50 °C envoie 7 V. Quelle température calcule l'automate ?</p>
+<button type="button" data-right>35 °C</button>
+<button type="button">70 °C</button>
+<button type="button">7 °C</button>
+<p class="why">Chaque volt vaut 5 °C (50 °C pour 10 V) : 7 × 5 = 35 °C.</p>
+</div>
+<div class="quiz">
+<p>Une sonde 4-20 mA réglée pour 0 à 50 °C fait circuler 12 mA. Quelle température ?</p>
+<button type="button">12 °C</button>
+<button type="button" data-right>25 °C</button>
+<button type="button">30 °C</button>
+<p class="why">La plage commence à 4 mA : 12 − 4 = 8 mA sur les 16 de la plage, soit la moitié, donc 25 °C. 30 °C, c'est oublier les 4 mA du départ.</p>
+</div>
+<div class="quiz">
+<p>En 0-10 V, plage 0 à 50 °C, le fil de la sonde se coupe. Que lit l'automate ?</p>
+<button type="button">Un défaut de sonde</button>
+<button type="button">La dernière valeur lue</button>
+<button type="button" data-right>Un faux 0 °C</button>
+<p class="why">Fil coupé : 0 V, et 0 V est une mesure valable, le bas de la plage. Seul le 4-20 mA distingue la panne d'une vraie mesure.</p>
+</div>
+<div class="quiz">
+<p>Un contact sec n'a pas d'alimentation à lui. Qui surveille le circuit qu'il ouvre ou ferme ?</p>
+<button type="button" data-right>Une entrée de l'automate</button>
+<button type="button">Une sortie de l'automate</button>
+<button type="button">Le contact sec lui-même</button>
+<p class="why">Le contact n'est qu'un interrupteur. L'information va vers l'automate : c'est son entrée DI qui surveille le circuit et lit 1 ou 0.</p>
+</div>
+<div class="quiz">
+<p>Une sonde 4-20 mA réglée pour 0 à 50 °C fait circuler 4 mA. Que conclut l'automate ?</p>
+<button type="button">Le fil est coupé</button>
+<button type="button" data-right>Il fait 0 °C</button>
+<button type="button">Il fait 4 °C</button>
+<p class="why">4 mA est le bas de la plage, donc 0 °C : une mesure tout à fait normale. La panne, c'est 0 mA.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi ne peut-on pas placer une vanne à 60 % avec une DO ?</p>
+<button type="button">Elle ne fait que lire</button>
+<button type="button">Elle demande un contact sec</button>
+<button type="button" data-right>Elle n'a que deux états</button>
+<p class="why">Une DO est une sortie, mais tout ou rien : circuit ouvert ou fermé. Pour doser dans une plage il faut une sortie analogique, une AO.</p>
+</div>
 </section>
 </div>
 

@@ -48,11 +48,53 @@
 <p class="why">Le nouveau ne prend que la part qui lui revient, à peu près une clé sur 101. Plus l'anneau est grand, moins une arrivée dérange.</p>
 </div>
 <div class="quiz">
-<p>À la dernière étape, chaque serveur a deux positions. D tombe. Où vont ses 4 clés ?</p>
+<p>Anneau avec <i>virtual nodes</i> : D a deux positions de 2 clés chacune, l'une juste avant B, l'autre juste avant A. D tombe. Où vont ses 4 clés ?</p>
 <button type="button">Les quatre vont toutes chez A</button>
 <button type="button">Les quatre vont toutes chez B</button>
 <button type="button" data-right>Moitié chez A, moitié chez B</button>
 <p class="why">Les clés 0 et 1 continuent jusqu'à B, les clés 8 et 9 jusqu'à A : les deux positions de D n'ont pas le même voisin. Sans nœuds virtuels, un seul serveur aurait tout reçu.</p>
+</div>
+<div class="quiz">
+<p>Le hash d'une clé vaut 17. On passe de <code>% 3</code> à <code>% 4</code>. Change-t-elle de serveur ?</p>
+<button type="button">Non, elle reste en 2</button>
+<button type="button" data-right>Oui, de 2 à 1</button>
+<button type="button">Oui, de 1 à 2</button>
+<p class="why">17 % 3 = 2 (17 = 3 × 5 + 2) et 17 % 4 = 1 (17 = 4 × 4 + 1) : la clé quitte le serveur 2 pour le serveur 1.</p>
+</div>
+<div class="quiz">
+<p>Un anneau gradué de 0 à 99 : on tourne vers les positions croissantes, puis on revient à 0. Les serveurs sont en 10, 40 et 70. À qui appartient la clé en position 80 ?</p>
+<button type="button">Au serveur en 70</button>
+<button type="button">Au serveur en 40</button>
+<button type="button" data-right>Au serveur en 10</button>
+<p class="why">Après 80, plus aucun serveur jusqu'à 99 : on repasse par 0 et le premier rencontré est en 10. Le 70 est le plus proche, mais il est derrière.</p>
+</div>
+<div class="quiz">
+<p>Sans <i>virtual nodes</i>, quatre serveurs ont 3 clés chacun sur l'anneau. L'un tombe. Combien de clés porte son voisin ?</p>
+<button type="button" data-right>6 clés</button>
+<button type="button">4 clés</button>
+<button type="button">3 clés</button>
+<p class="why">Les 3 clés du serveur perdu vont toutes au serveur suivant : 3 + 3 = 6. Les deux autres restent à 3.</p>
+</div>
+<div class="quiz">
+<p>Un serveur D arrive sur l'anneau. À qui prend-il ses clés ?</p>
+<button type="button">Un peu à chaque serveur</button>
+<button type="button">Au serveur le plus rempli</button>
+<button type="button" data-right>Au suivant sur l'anneau seulement</button>
+<p class="why">Seules les clés placées juste avant D le rencontrent désormais en premier. Elles allaient au serveur suivant : lui seul en perd.</p>
+</div>
+<div class="quiz">
+<p>Une seule position par serveur sur l'anneau. Quel défaut reste-t-il ?</p>
+<button type="button" data-right>Des parts inégales entre serveurs</button>
+<button type="button">Presque toutes les clés bougent</button>
+<button type="button">Les clés perdent leur position</button>
+<p class="why">L'anneau règle le déplacement massif des clés, pas l'équilibre : les parts sont inégales et un serveur perdu charge un seul voisin. Les <i>virtual nodes</i> corrigent ça.</p>
+</div>
+<div class="quiz">
+<p>Des shards de base routés par <code>hash % N</code> passent de 3 à 4 machines. Que faut-il faire des lignes ?</p>
+<button type="button">Recopier un quart des lignes</button>
+<button type="button" data-right>Recopier presque toutes les lignes</button>
+<button type="button">Ne rien déplacer du tout</button>
+<p class="why">Changer N change le serveur de presque toutes les clés. Pour une base, ce sont des données à recopier ; pour un cache, des miss.</p>
 </div>
 </section>
 </div>

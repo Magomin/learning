@@ -33,7 +33,7 @@
 <section class="panel">
 <h2>Vérifie, sans regarder la scène</h2>
 <div class="quiz">
-<p>Même réseau, mais la cible est y = 0 au lieu de 1. Que vaut ∂L/∂w₂ ?</p>
+<p>Deux couches : a₁ = 0,5, puis a₂ = sigmoid(w₂ × a₁ + b₂) = 0,5, et L = (a₂ − y)². La cible est y = 0. Que vaut ∂L/∂w₂ ?</p>
 <button type="button">−0,125</button>
 <button type="button">0</button>
 <button type="button" data-right>+0,125</button>
@@ -47,11 +47,53 @@
 <p class="why">Chaque sigmoid multiplie par 0,25 au plus : 0,25 × 0,25 × 0,25 ≈ 0,0156.</p>
 </div>
 <div class="quiz">
-<p>Si l'entrée x valait 0, que vaudrait ∂L/∂w₁ ?</p>
+<p>Couche 1 : z₁ = w₁ × x + b₁. Si l'entrée x valait 0, que vaudrait ∂L/∂w₁ ?</p>
 <button type="button" data-right>Zéro : w₁ ne bouge pas</button>
 <button type="button">Le double : w₁ bouge plus</button>
 <button type="button">Identique : x ne compte pas</button>
 <p class="why">∂L/∂w₁ = ∂L/∂z₁ × x. Avec x = 0 le produit est nul : un poids n'apprend rien d'un exemple où son entrée vaut 0.</p>
+</div>
+<div class="quiz">
+<p>Une sigmoid sort a = 0,8. Que vaut sa dérivée locale ?</p>
+<button type="button" data-right>0,16</button>
+<button type="button">0,25</button>
+<button type="button">0,2</button>
+<p class="why">a × (1 − a) = 0,8 × 0,2 = 0,16. 0,25 est le maximum, atteint quand a = 0,5.</p>
+</div>
+<div class="quiz">
+<p>Dans une couche, z = w × a + b avec a = 3, et le gradient reçu est ∂L/∂z = −0,4. Que vaut ∂L/∂w ?</p>
+<button type="button">−0,4</button>
+<button type="button" data-right>−1,2</button>
+<button type="button">−0,13</button>
+<p class="why">Pour un poids, la dérivée locale est ce qu'il multiplie : −0,4 × 3 = −1,2. −0,4 est le gradient du biais.</p>
+</div>
+<div class="quiz">
+<p>w₂ = 2 et ∂L/∂w₂ = −0,125. Avec un learning rate de 2 au lieu de 1, que devient w₂ ?</p>
+<button type="button">1,75</button>
+<button type="button">2,125</button>
+<button type="button" data-right>2,25</button>
+<p class="why">Un pas contre le gradient : 2 − 2 × (−0,125) = 2,25.</p>
+</div>
+<div class="quiz">
+<p>Couche 2 : z₂ = w₂ × a₁ + b₂. Pour passer de ∂L/∂z₂ à ∂L/∂a₁, par quoi multiplie-t-on ?</p>
+<button type="button">Par la sortie a₁</button>
+<button type="button" data-right>Par le poids w₂</button>
+<button type="button">Par le biais b₂</button>
+<p class="why">z₂ = w₂ × a₁ + b₂ : vu depuis a₁, ce qui le multiplie est w₂. Multiplier par a₁ donne le gradient de w₂, pas celui de a₁.</p>
+</div>
+<div class="quiz">
+<p>Dans un réseau profond fait de sigmoids, les premières couches n'apprennent presque rien. Pourquoi ?</p>
+<button type="button">Le gradient y arrive énorme</button>
+<button type="button">Leurs entrées valent toujours zéro</button>
+<button type="button" data-right>Le gradient y arrive minuscule</button>
+<p class="why">Chaque sigmoid traversée multiplie le gradient par 0,25 au plus : c'est le <i>vanishing gradient</i>.</p>
+</div>
+<div class="quiz">
+<p>Un réseau de deux couches a quatre paramètres. Combien de passages de droite à gauche pour ses quatre gradients ?</p>
+<button type="button" data-right>Un</button>
+<button type="button">Deux</button>
+<button type="button">Quatre</button>
+<p class="why">Un seul retour : la couche 1 réutilise le gradient déjà calculé pour la couche 2.</p>
 </div>
 </section>
 </div>

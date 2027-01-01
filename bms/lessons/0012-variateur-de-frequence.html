@@ -54,6 +54,48 @@
 <button type="button">Le registre réagit trop vite</button>
 <p class="why">Avec le registre, le moteur pousse à fond contre un obstacle. Avec le variateur, il ne tourne qu'à la vitesse utile.</p>
 </div>
+<div class="quiz">
+<p>Échelle 0-10 V pour 0-50 Hz, moteur 4 pôles. L'automate envoie 8 V. À quelle vitesse tourne le champ ?</p>
+<button type="button" data-right>Environ 1200 tr/min</button>
+<button type="button">Environ 1500 tr/min</button>
+<button type="button">Environ 800 tr/min</button>
+<p class="why">8 V sur 10, c'est 40 Hz sur 50. Puis 120 × 40 ÷ 4 = 1200 tr/min.</p>
+</div>
+<div class="quiz">
+<p>Un moteur à 2 pôles est branché directement sur le réseau 50 Hz. À quelle vitesse tourne son champ ?</p>
+<button type="button">Environ 1500 tr/min</button>
+<button type="button">Environ 750 tr/min</button>
+<button type="button" data-right>Environ 3000 tr/min</button>
+<p class="why">120 × 50 ÷ 2 = 3000 tr/min : moitié moins de pôles qu'un 4 pôles, vitesse double.</p>
+</div>
+<div class="quiz">
+<p>Un moteur reçoit 400 V à 50 Hz. Le variateur descend à 30 Hz. Quelle tension lui envoie-t-il ?</p>
+<button type="button">Environ 400 V</button>
+<button type="button" data-right>Environ 240 V</button>
+<button type="button">Environ 160 V</button>
+<p class="why">La tension baisse dans la même proportion que la fréquence : 30 Hz, c'est 60 % de 50 Hz, et 60 % de 400 V font 240 V.</p>
+</div>
+<div class="quiz">
+<p>L'automate envoie toujours 7 V au variateur, mais le ventilateur est à l'arrêt. Quelle cause la leçon te fait-elle chercher ?</p>
+<button type="button">La fréquence du réseau a chuté</button>
+<button type="button" data-right>Le variateur s'est mis en défaut</button>
+<button type="button">Le registre d'air s'est entièrement refermé</button>
+<p class="why">Trop de courant ou de tension : le variateur coupe de lui-même. L'ordre est toujours là, c'est pour cela que la GTB doit aussi lire son état.</p>
+</div>
+<div class="quiz">
+<p>Qu'est-ce qui fixe la fréquence du courant envoyé au moteur ?</p>
+<button type="button">Les diodes du redresseur</button>
+<button type="button">Le condensateur du bus</button>
+<button type="button" data-right>Les transistors de l'onduleur</button>
+<p class="why">Le redresseur et le bus ne donnent que du continu. C'est l'onduleur qui y retaille un alternatif, à la fréquence que le variateur choisit.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi faut-il saisir la plaque du moteur dans le variateur ?</p>
+<button type="button" data-right>Pour qu'il sache le protéger</button>
+<button type="button">Pour qu'il choisisse la fréquence</button>
+<button type="button">Pour qu'il règle sa rampe</button>
+<p class="why">Il surveille le courant et la tension qu'il envoie : sans les valeurs de la plaque, il ne sait pas où est la limite de ce moteur.</p>
+</div>
 </section>
 </div>
 

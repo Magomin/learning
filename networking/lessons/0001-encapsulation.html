@@ -54,6 +54,48 @@
 <button type="button" data-right>L'en-tête TCP</button>
 <p class="why">TCP a été posé en premier au départ, donc il est le plus près du message. C'est lui qui porte le port, la dernière chose à savoir : quel programme.</p>
 </div>
+<div class="quiz">
+<p>Un message de 40 octets reçoit son en-tête TCP puis son en-tête IP, sans option. Quelle taille fait le paquet ?</p>
+<button type="button">60 octets</button>
+<button type="button" data-right>80 octets</button>
+<button type="button">98 octets</button>
+<p class="why">40 + 20 (TCP) + 20 (IP) = 80. Le paquet s'arrête à l'en-tête IP ; les 18 octets d'Ethernet viennent après et font la trame, 98 octets.</p>
+</div>
+<div class="quiz">
+<p>Une trame de 118 octets arrive à l'automate : Ethernet, IPv4 et TCP, sans option. Combien d'octets reçoit le programme ?</p>
+<button type="button">78 octets</button>
+<button type="button">64 octets</button>
+<button type="button" data-right>60 octets</button>
+<p class="why">118 − 14 − 4 (Ethernet) − 20 (IP) − 20 (TCP) = 60. Les 4 octets de contrôle à la fin de la trame partent avec l'en-tête Ethernet.</p>
+</div>
+<div class="quiz">
+<p>Une trame arrive à l'automate : la MAC et l'adresse IP sont les siennes. Qu'est-ce qui lui dit à quel programme remettre le message ?</p>
+<button type="button" data-right>Le port, dans l'en-tête TCP</button>
+<button type="button">L'adresse MAC, dans l'en-tête Ethernet</button>
+<button type="button">L'adresse IP, dans l'en-tête IP</button>
+<p class="why">La MAC désigne l'appareil sur le câble et l'IP la machine. Seul le port de l'en-tête TCP désigne le programme.</p>
+</div>
+<div class="quiz">
+<p>La couche réseau reçoit un segment à envoyer. Que lit-elle dans le message qu'il contient ?</p>
+<button type="button">Le port, pour trouver l'adresse</button>
+<button type="button">Le début, pour le vérifier</button>
+<button type="button" data-right>Rien, elle ne l'ouvre pas</button>
+<p class="why">Pour elle, le segment est une charge à livrer : elle colle son en-tête devant sans regarder dedans.</p>
+</div>
+<div class="quiz">
+<p>Laquelle de ces phrases est fausse ?</p>
+<button type="button" data-right>Un segment contient un paquet</button>
+<button type="button">Une trame contient un paquet</button>
+<button type="button">Un paquet contient un segment</button>
+<p class="why">C'est l'inverse : le segment (TCP) est posé en premier, puis enveloppé dans le paquet (IP), lui-même enveloppé dans la trame (Ethernet).</p>
+</div>
+<div class="quiz">
+<p>Une trame a été abîmée sur le câble : ses 4 octets de contrôle ne correspondent plus. Quelle couche de l'automate s'en aperçoit ?</p>
+<button type="button">La couche réseau, IP</button>
+<button type="button" data-right>La couche liaison, Ethernet</button>
+<button type="button">La couche transport, TCP</button>
+<p class="why">Ces 4 octets ont été ajoutés par la carte réseau au départ, avec l'en-tête Ethernet. C'est la carte réseau de l'arrivée qui les vérifie, avant toute autre lecture.</p>
+</div>
 </section>
 </div>
 

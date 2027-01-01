@@ -54,6 +54,48 @@
 <button type="button">Le worker accélère tout seul</button>
 <p class="why">Il entre 10 messages de plus qu'il n'en sort, chaque seconde : 36 000 en attente après une heure, et ça continue. Il faut des workers en plus, ou freiner le producteur.</p>
 </div>
+<div class="quiz">
+<p>Pendant 30 s, il entre 100 messages par seconde et le worker en traite 40. Combien attendent à la fin ?</p>
+<button type="button" data-right>1 800 messages</button>
+<button type="button">3 000 messages</button>
+<button type="button">1 200 messages</button>
+<p class="why">La queue grossit de 100 − 40 = 60 par seconde : 60 × 30 = 1 800.</p>
+</div>
+<div class="quiz">
+<p>1 800 messages attendent. Il n'en arrive plus que 10 par seconde et le worker en traite 40. En combien de temps la queue se vide-t-elle ?</p>
+<button type="button">45 s</button>
+<button type="button">180 s</button>
+<button type="button" data-right>60 s</button>
+<p class="why">Elle se vide de 40 − 10 = 30 par seconde : 1 800 / 30 = 60 s. Les arrivées continuent pendant qu'on vide.</p>
+</div>
+<div class="quiz">
+<p>Il entre 100 messages par seconde en continu, et un worker en traite 25. Combien de workers pour que la queue cesse de grossir ?</p>
+<button type="button">3 workers</button>
+<button type="button" data-right>4 workers</button>
+<button type="button">5 workers</button>
+<p class="why">4 × 25 = 100 : il sort autant qu'il entre. À trois, il en resterait 25 de trop chaque seconde.</p>
+</div>
+<div class="quiz">
+<p>Trois workers sont branchés sur la même queue. Si aucun ne plante, combien traitent un message donné ?</p>
+<button type="button">Les trois workers</button>
+<button type="button">Deux par sécurité</button>
+<button type="button" data-right>Un seul worker</button>
+<p class="why">La queue donne chaque message à un seul worker, chacun son tour. C'est ce qui fait que trois workers traitent trois fois plus.</p>
+</div>
+<div class="quiz">
+<p>À quel moment un message quitte-t-il vraiment la queue ?</p>
+<button type="button" data-right>Quand le worker le confirme</button>
+<button type="button">Quand le worker le reçoit</button>
+<button type="button">Quand le producteur le dépose</button>
+<p class="why">Sans <i>ack</i>, la queue garde le message et le redonne à un autre worker. C'est ce qui évite de le perdre si le worker plante.</p>
+</div>
+<div class="quiz">
+<p>En appel direct, le service e-mail met 3 s à répondre. Que vit le client qui passe commande ?</p>
+<button type="button">Il reçoit OK aussitôt</button>
+<button type="button" data-right>Il attend lui aussi</button>
+<button type="button">Il ne remarque rien</button>
+<p class="why">Le service commandes attend la réponse de l'e-mail avant de répondre : le plus lent impose son rythme.</p>
+</div>
 </section>
 </div>
 

@@ -34,7 +34,7 @@
 <section class="panel">
 <h2>Vérifie, sans regarder la scène</h2>
 <div class="quiz">
-<p>Entrées (0, 1), même réseau. Que sort la hidden layer (h₁, h₂), arrondie ?</p>
+<p>Hidden layer à sigmoid : h₁ a les poids 20 et 20 et le bias −10 ; h₂ les poids −20 et −20 et le bias 30. Entrées (0, 1). Que sort (h₁, h₂), arrondie ?</p>
 <button type="button" data-right>(1, 1)</button>
 <button type="button">(0, 1)</button>
 <button type="button">(1, 0)</button>
@@ -48,11 +48,53 @@
 <p class="why">Hidden layer : 3 neurones × 2 poids + 3 biais = 9. Sortie : 3 poids + 1 biais = 4. Total 13.</p>
 </div>
 <div class="quiz">
-<p>On remplace h₂ (NAND) par une copie de h₁ (OR). Que calcule alors le réseau ?</p>
+<p>Dans le réseau XOR, la sortie fait un AND de h₁ (OR) et de h₂ (NAND). On remplace h₂ par une copie de h₁. Que calcule alors le réseau ?</p>
 <button type="button">Toujours XOR, rien ne change</button>
 <button type="button">Toujours 0, la sortie bloque</button>
 <button type="button" data-right>Un simple OR, XOR perdu</button>
 <p class="why">La sortie reçoit deux fois le OR : z = 20 + 20 − 30 = 10 s'il vaut 1, −30 sinon. Pour (1, 1) elle répond 1 au lieu de 0 : il fallait deux neurones cachés qui regardent des choses différentes.</p>
+</div>
+<div class="quiz">
+<p>Un réseau 3-4-2 : trois entrées, quatre neurones cachés, deux sorties. Combien de paramètres ?</p>
+<button type="button" data-right>26</button>
+<button type="button">20</button>
+<button type="button">24</button>
+<p class="why">Hidden layer : 4 × 3 poids + 4 biais = 16. Sortie : 2 × 4 poids + 2 biais = 10. Total 26 ; le 20 oublie les biais.</p>
+</div>
+<div class="quiz">
+<p>Un neurone a les poids 5 et −3 et le biais 2. Il reçoit (2, 4). Que sort-il après la sigmoid ?</p>
+<button type="button">0</button>
+<button type="button">1</button>
+<button type="button" data-right>0,5</button>
+<p class="why">z = 5 × 2 − 3 × 4 + 2 = 0, et sigmoid(0) = 0,5. Le 0 est z, pas encore la sortie du neurone.</p>
+</div>
+<div class="quiz">
+<p>Dans un réseau 3-4-2, quelle taille a la matrice de poids de la hidden layer ?</p>
+<button type="button">3 × 4</button>
+<button type="button" data-right>4 × 3</button>
+<button type="button">4 × 2</button>
+<p class="why">Une ligne par neurone de la couche, une colonne par entrée : 4 neurones, 3 entrées. 4 × 2 serait l'envers de la couche de sortie, qui fait 2 × 4.</p>
+</div>
+<div class="quiz">
+<p>Le neurone h₁ (sigmoid, poids 20 et 20, bias −10) fait un OR. On passe son bias à −30, poids inchangés. Que calcule alors h₁ ?</p>
+<button type="button">Un OR</button>
+<button type="button" data-right>Un AND</button>
+<button type="button">Un NAND</button>
+<p class="why">Une seule entrée à 1 : z = 20 − 30 = −10, éteint. Les deux : z = 40 − 30 = 10, allumé. C'est le réglage du neurone de sortie, un AND.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi le neurone de sortie réussit-il XOR avec une seule droite, alors qu'un neurone seul échoue ?</p>
+<button type="button" data-right>La hidden layer déplace les points</button>
+<button type="button">Ses poids sont plus grands qu'avant</button>
+<button type="button">La sigmoid courbe sa propre droite</button>
+<p class="why">Il lit (h₁, h₂), pas (x₁, x₂) : là, les deux cas « 1 » tombent au même point (1, 1), et une droite le sépare de (0, 1) et (1, 0).</p>
+</div>
+<div class="quiz">
+<p>Tu fais passer les quatre cas de XOR dans le réseau. Quels paramètres le forward pass a-t-il modifiés ?</p>
+<button type="button">Les neuf paramètres ensemble</button>
+<button type="button">Ceux de la sortie</button>
+<button type="button" data-right>Aucun des neuf paramètres</button>
+<p class="why">Le forward pass ne fait que calculer : sommes, puis activations, couche après couche. Changer les poids, c'est l'apprentissage, et il n'y en a pas ici.</p>
 </div>
 </section>
 </div>

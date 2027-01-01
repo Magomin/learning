@@ -55,6 +55,48 @@
 <button type="button">Le switch a choisi l'adresse</button>
 <p class="why">Cette plage est celle qu'une machine se donne seule, faute de réponse. Cherche du côté du câble, du serveur, ou d'un routeur entre les deux.</p>
 </div>
+<div class="quiz">
+<p>Un appareil obtient à 06:00 un bail de 8 heures et le renouvelle avec succès à la moitié. À quelle heure finit son nouveau bail ?</p>
+<button type="button">14:00</button>
+<button type="button" data-right>18:00</button>
+<button type="button">22:00</button>
+<p class="why">Il redemande à la moitié, 06:00 + 4 h = 10:00, et l'ACK remet le bail à 8 heures entières : 10:00 + 8 h = 18:00.</p>
+</div>
+<div class="quiz">
+<p>Le serveur distribue les adresses de 192.168.1.100 à 192.168.1.150. Quelle adresse fixe peux-tu régler à la main sur un automate ?</p>
+<button type="button">192.168.1.120</button>
+<button type="button">192.168.1.150</button>
+<button type="button" data-right>192.168.1.20</button>
+<p class="why">Une adresse fixe se prend hors de la réserve du serveur, sinon il peut la prêter à un autre appareil. .150 en fait encore partie.</p>
+</div>
+<div class="quiz">
+<p>Le switch diffuse le DISCOVER de l'automate, et le PC le reçoit. Pourquoi ne répond-il rien ?</p>
+<button type="button" data-right>Il n'écoute pas le port 67</button>
+<button type="button">Il a déjà une adresse IP</button>
+<button type="button">Le message vise une autre MAC</button>
+<p class="why">Le DISCOVER est adressé à tout le monde, en UDP vers le port 67. Seul un serveur DHCP écoute ce port ; les autres machines l'ignorent.</p>
+</div>
+<div class="quiz">
+<p>Tu branches un automate sur un réseau dont le seul serveur DHCP est derrière un routeur, sans relais. Qu'obtient-il ?</p>
+<button type="button" data-right>Rien, le routeur arrête son broadcast</button>
+<button type="button">Une adresse, le routeur fait suivre</button>
+<button type="button">Une adresse, mais sans la passerelle</button>
+<p class="why">Le DISCOVER part en broadcast, et un broadcast ne traverse pas un routeur. Il faut le serveur, ou un relais vers lui, sur le même réseau.</p>
+</div>
+<div class="quiz">
+<p>À la moitié du bail, le REQUEST part au serveur seul et plus en broadcast. Pourquoi est-ce possible ?</p>
+<button type="button">Le serveur refuse désormais tout broadcast</button>
+<button type="button" data-right>L'automate a désormais sa propre adresse</button>
+<button type="button">Le switch bloque désormais ses broadcasts</button>
+<p class="why">Au début il parlait depuis 0.0.0.0 et ignorait où était le serveur. Il a maintenant une adresse et connaît celle du serveur : il lui écrit directement.</p>
+</div>
+<div class="quiz">
+<p>L'automate vient de recevoir un OFFER qui propose 192.168.10.50. Cette adresse est-elle à lui ?</p>
+<button type="button">Oui, dès l'OFFER reçu</button>
+<button type="button">Non, seulement à mi-bail</button>
+<button type="button" data-right>Non, pas avant l'ACK</button>
+<p class="why">L'OFFER n'est qu'une proposition : rien n'est encore attribué. Il doit répondre REQUEST, et c'est l'ACK du serveur qui lui donne l'adresse.</p>
+</div>
 </section>
 </div>
 

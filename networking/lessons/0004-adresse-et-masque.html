@@ -55,6 +55,48 @@
 <button type="button" data-right>14 machines</button>
 <p class="why">256 − 240 = 16 adresses par bloc, moins l'adresse du réseau et celle du broadcast : 14.</p>
 </div>
+<div class="quiz">
+<p>Quelle est l'adresse de broadcast du réseau de 172.16.3.100/26 (masque 255.255.255.192) ?</p>
+<button type="button">172.16.3.255</button>
+<button type="button">172.16.3.128</button>
+<button type="button" data-right>172.16.3.127</button>
+<p class="why">256 − 192 = 64 : les blocs commencent à 0, 64, 128, 192. 100 est dans celui de 64, qui finit à 127, sa dernière adresse. 128 est déjà le réseau suivant.</p>
+</div>
+<div class="quiz">
+<p>Un automate a l'adresse 10.1.1.43, masque 255.255.255.248. Laquelle de ces adresses est sur son réseau ?</p>
+<button type="button" data-right>10.1.1.46</button>
+<button type="button">10.1.1.48</button>
+<button type="button">10.1.1.39</button>
+<p class="why">256 − 248 = 8 : 43 tombe dans le bloc qui va de 40 à 47. 39 est dans le bloc d'avant, 48 commence celui d'après.</p>
+</div>
+<div class="quiz">
+<p>Réseau 192.168.5.32, masque 255.255.255.240. Quelle est la dernière adresse que tu peux donner à une machine ?</p>
+<button type="button">192.168.5.47</button>
+<button type="button" data-right>192.168.5.46</button>
+<button type="button">192.168.5.48</button>
+<p class="why">256 − 240 = 16 : le bloc va de 32 à 47. La dernière adresse, .47, est le broadcast ; la dernière pour une machine est .46.</p>
+</div>
+<div class="quiz">
+<p>Le PC 192.168.10.5 est réglé en /24, l'automate A 192.168.10.200 en /26 et sans passerelle. Le PC lui envoie une demande. Que se passe-t-il ?</p>
+<button type="button">A ne reçoit jamais la demande</button>
+<button type="button" data-right>A la reçoit sans pouvoir répondre</button>
+<button type="button">Tout marche, les adresses se ressemblent</button>
+<p class="why">Avec /24 le PC croit A voisin et lui écrit directement : la demande arrive. Avec /26, A calcule que .5 est ailleurs et n'a personne à qui confier sa réponse.</p>
+</div>
+<div class="quiz">
+<p>Tu passes un réseau de /24 à /25. Que deviennent ses blocs d'adresses ?</p>
+<button type="button" data-right>Deux fois plus petits</button>
+<button type="button">Deux fois plus grands</button>
+<button type="button">De la même taille</button>
+<p class="why">Un bit de plus pour le réseau, c'est un bit de moins pour les machines : le bloc de 256 adresses se coupe en deux moitiés de 128.</p>
+</div>
+<div class="quiz">
+<p>Pour décider si A est un voisin, quel masque le PC applique-t-il ?</p>
+<button type="button">Le sien, puis celui de A</button>
+<button type="button">Celui de A, lu dans l'adresse</button>
+<button type="button" data-right>Le sien, pour les deux adresses</button>
+<p class="why">Le PC ne connaît pas le masque de A : une adresse ne le contient pas. Il applique le sien à sa propre adresse et à celle de A, puis compare.</p>
+</div>
 </section>
 </div>
 

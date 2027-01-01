@@ -34,7 +34,7 @@
 <section class="panel">
 <h2>Vérifie, sans regarder la scène</h2>
 <div class="quiz">
-<p>Réseau de la scène, avec ReLU, et x = −1. Que vaut la sortie y ?</p>
+<p>Deux couches : z₁ = 2x + 1, puis y = 3 × ReLU(z₁) − 4. Avec x = −1, que vaut la sortie y ?</p>
 <button type="button">−7</button>
 <button type="button" data-right>−4</button>
 <button type="button">−1</button>
@@ -53,6 +53,48 @@
 <button type="button">10</button>
 <button type="button" data-right>1</button>
 <p class="why">La pente de ReLU vaut 1 pour z &gt; 0 : 1 × 1 × … × 1 = 1. Dix sigmoids l'auraient multiplié par 0,25¹⁰ au mieux, environ un millionième.</p>
+</div>
+<div class="quiz">
+<p>Couche 1 : z = 4x + 2. Couche 2 : y = 2z − 3. Sans activation, quelle couche unique fait pareil ?</p>
+<button type="button">8x − 1</button>
+<button type="button" data-right>8x + 1</button>
+<button type="button">6x − 1</button>
+<p class="why">2 × (4x + 2) − 3 = 8x + 4 − 3 = 8x + 1. Les poids se multiplient, et le biais de la première couche passe lui aussi par le poids de la seconde.</p>
+</div>
+<div class="quiz">
+<p>Une couche calcule z = 2x − 6, puis ReLU. En dessous de quel x sa sortie reste-t-elle à 0 ?</p>
+<button type="button" data-right>3</button>
+<button type="button">−3</button>
+<button type="button">6</button>
+<p class="why">ReLU coupe quand z est négatif : 2x − 6 &lt; 0, donc x &lt; 3. Le coude est là où z passe par 0, comme à x = −0,5 dans la scène.</p>
+</div>
+<div class="quiz">
+<p>Une sigmoid sort a = 0,8. Par combien multiplie-t-elle le gradient au retour ?</p>
+<button type="button">0,8</button>
+<button type="button">0,64</button>
+<button type="button" data-right>0,16</button>
+<p class="why">La pente de sigmoid vaut a × (1 − a) = 0,8 × 0,2 = 0,16. Elle ne dépasse jamais 0,25.</p>
+</div>
+<div class="quiz">
+<p>Deux couches : z₁ = 2x + 1, puis y = 3 × sigmoid(z₁) − 4. x devient énorme. Vers quoi tend y ?</p>
+<button type="button" data-right>−1</button>
+<button type="button">1</button>
+<button type="button">−4</button>
+<p class="why">Sigmoid ne dépasse jamais 1 : y approche 3 × 1 − 4 = −1. Le −4 est l'autre bout, quand x est très négatif et que sigmoid approche 0.</p>
+</div>
+<div class="quiz">
+<p>Un neurone ReLU a un z négatif pour tous les exemples. Que fait l'entraînement de ses poids ?</p>
+<button type="button">Il les corrige très lentement</button>
+<button type="button" data-right>Rien, son gradient vaut 0</button>
+<button type="button">Il finit par les remonter</button>
+<p class="why">Pour z négatif la pente de ReLU vaut 0 : le gradient est multiplié par 0, les poids ne bougent plus. C'est un <i>dead neuron</i>.</p>
+</div>
+<div class="quiz">
+<p>Sigmoid laisse mal passer le gradient. Pourquoi la garde-t-on quand même en sortie d'un réseau ?</p>
+<button type="button">Sa pente laisse passer le gradient</button>
+<button type="button">Elle calcule plus vite que ReLU</button>
+<button type="button" data-right>Sa sortie se lit en probabilité</button>
+<p class="why">Elle écrase tout entre 0 et 1 : en sortie, ce nombre se lit comme une probabilité. ReLU, elle, laisse 300 valoir 300.</p>
 </div>
 </section>
 </div>

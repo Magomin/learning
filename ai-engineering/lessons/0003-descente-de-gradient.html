@@ -33,25 +33,67 @@
 <section class="panel">
 <h2>Vérifie, sans regarder la scène</h2>
 <div class="quiz">
-<p>Même courbe, learning rate 0,25. On est à w = 5. Où est-on après un pas ?</p>
+<p>Loss L(w) = (w − 3)², learning rate 0,25. On est à w = 5. Où est-on après un pas ?</p>
 <button type="button">6</button>
 <button type="button" data-right>4</button>
 <button type="button">4,5</button>
 <p class="why">Pente : 2 × (5 − 3) = 4, positive, donc on recule : 5 − 0,25 × 4 = 4.</p>
 </div>
 <div class="quiz">
-<p>On repart de w = 0 avec un learning rate de 0,5. Où est-on après un seul pas ?</p>
+<p>Loss L(w) = (w − 3)². On part de w = 0 avec un learning rate de 0,5. Où est-on après un seul pas ?</p>
 <button type="button">w = 1,5</button>
 <button type="button">w = 6</button>
 <button type="button" data-right>w = 3</button>
 <p class="why">0 − 0,5 × (−6) = 3 : pile au fond, en un pas. Sur cette courbe 0,5 est le réglage parfait ; sur une autre il ne le serait pas.</p>
 </div>
 <div class="quiz">
-<p>De w = 0 avec un learning rate de 1,1, la loss après un pas est :</p>
+<p>Loss L(w) = (w − 3)². De w = 0 avec un learning rate de 1,1, la loss après un pas est :</p>
 <button type="button" data-right>Plus grande qu'au départ</button>
 <button type="button">Plus petite qu'au départ</button>
 <button type="button">Exactement la même qu'avant</button>
 <p class="why">w = 0 − 1,1 × (−6) = 6,6 et la loss vaut 3,6² = 12,96, plus que 9. Chaque saut ira plus loin : ça diverge.</p>
+</div>
+<div class="quiz">
+<p>Sur une autre courbe, tu es à w = 2 et le gradient y vaut −4. Learning rate 0,1. Où es-tu après un pas ?</p>
+<button type="button" data-right>2,4</button>
+<button type="button">1,6</button>
+<button type="button">6</button>
+<p class="why">2 − 0,1 × (−4) = 2 + 0,4 = 2,4. Gradient négatif : on avance vers la droite.</p>
+</div>
+<div class="quiz">
+<p>Courbe (w − 3)², learning rate 0,25 : la distance au fond est divisée par deux à chaque pas. Parti de w = 11, où es-tu après deux pas ?</p>
+<button type="button">7</button>
+<button type="button">2,75</button>
+<button type="button" data-right>5</button>
+<p class="why">Distance au fond : 8, puis 4, puis 2. Donc w = 7 après un pas et 5 après deux. Le premier, par la règle : 11 − 0,25 × 16 = 7.</p>
+</div>
+<div class="quiz">
+<p>w alterne entre les deux mêmes valeurs, pas après pas, et la loss ne descend pas. Ton diagnostic ?</p>
+<button type="button">Learning rate trop petit</button>
+<button type="button" data-right>Learning rate trop grand</button>
+<button type="button">Le gradient est nul</button>
+<p class="why">Chaque pas saute par-dessus le fond et atterrit aussi haut de l'autre côté. Trop petit, la loss descendrait lentement ; avec un gradient nul, w ne bougerait plus.</p>
+</div>
+<div class="quiz">
+<p>Le learning rate est fixe. Pourquoi le pas rétrécit-il quand même près du fond ?</p>
+<button type="button">La loss devient négative</button>
+<button type="button">Le learning rate diminue</button>
+<button type="button" data-right>La pente s'y aplatit</button>
+<p class="why">Le pas vaut learning rate × gradient. Près du fond la pente est faible, donc le pas aussi.</p>
+</div>
+<div class="quiz">
+<p>Sur la courbe (w − 3)², un learning rate de 0,5 atteint le fond en un pas. Tu le reprends sur une autre courbe. À quoi t'attendre ?</p>
+<button type="button" data-right>Rien de garanti, à tester</button>
+<button type="button">Le fond en un pas</button>
+<button type="button">Une divergence dès le départ</button>
+<p class="why">Il n'y a pas de formule pour le bon learning rate : il dépend de la courbe, on l'essaie.</p>
+</div>
+<div class="quiz">
+<p>Tu es pile à w = 3 sur (w − 3)². Que fait le pas suivant, quel que soit le learning rate ?</p>
+<button type="button">w repart vers zéro</button>
+<button type="button" data-right>w ne bouge plus</button>
+<button type="button">w dépasse le fond</button>
+<p class="why">La pente vaut 2 × (3 − 3) = 0 : le pas, learning rate × 0, est nul.</p>
 </div>
 </section>
 </div>

@@ -34,14 +34,14 @@
 <section class="panel">
 <h2>Vérifie, sans regarder la scène</h2>
 <div class="quiz">
-<p>On remplace b = 1 par b = −10 (x₁ = 2, x₂ = 3). Que vaut ∂y/∂x₁ ?</p>
+<p>y = relu(x₁ × x₂ + b), avec x₁ = 2, x₂ = 3 et b = −10. Que vaut ∂y/∂x₁ ?</p>
 <button type="button">3</button>
 <button type="button">−3</button>
 <button type="button" data-right>0</button>
 <p class="why">c = 6 − 10 = −4, négatif : relu renvoie 0 et sa dérivée locale vaut 0. Tout gradient qui la traverse est multiplié par 0.</p>
 </div>
 <div class="quiz">
-<p>On garde b = 1 mais x₂ passe à 5. Que vaut ∂y/∂x₁ ?</p>
+<p>y = relu(x₁ × x₂ + b), avec x₁ = 2, x₂ = 5 et b = 1. Que vaut ∂y/∂x₁ ?</p>
 <button type="button" data-right>5</button>
 <button type="button">2</button>
 <button type="button">3</button>
@@ -53,6 +53,48 @@
 <button type="button" data-right>4</button>
 <button type="button">8</button>
 <p class="why">x₁ reçoit un gradient par chaque chemin, 2 et 2, et les additionne : 4. C'est bien la dérivée de x², 2x.</p>
+</div>
+<div class="quiz">
+<p>y = relu(x₁ × x₂ + b), avec x₁ = 4, x₂ = −2 et b = 10. Que vaut ∂y/∂x₂ ?</p>
+<button type="button">−2</button>
+<button type="button" data-right>4</button>
+<button type="button">0</button>
+<p class="why">c = 4 × (−2) + 10 = 2, positif : relu laisse passer le gradient. À travers ×, la dérivée locale par rapport à x₂ est l'autre entrée, x₁ = 4.</p>
+</div>
+<div class="quiz">
+<p>Dans un autre graphe, ∂y/∂x = 5. x augmente de 0,02. De combien bouge y, à peu près ?</p>
+<button type="button">5,02</button>
+<button type="button">0,004</button>
+<button type="button" data-right>0,1</button>
+<p class="why">La dérivée dit de combien y bouge quand x bouge un peu : 5 × 0,02 = 0,1.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi chaque nœud garde-t-il sa valeur pendant l'aller ?</p>
+<button type="button" data-right>Les dérivées locales s'en servent</button>
+<button type="button">Pour afficher le résultat final</button>
+<button type="button">Pour éviter un second aller</button>
+<p class="why">Au retour, × a besoin de la valeur de l'autre entrée, et relu du signe de la sienne.</p>
+</div>
+<div class="quiz">
+<p>y = relu(x₁ × x₂ + b). Tant que l'entrée de relu est positive, que vaut ∂y/∂b, quels que soient x₁ et x₂ ?</p>
+<button type="button" data-right>Toujours 1</button>
+<button type="button">Toujours 0</button>
+<button type="button">Toujours b</button>
+<p class="why">relu passe 1, et l'addition passe le gradient tel quel à chacune de ses entrées : 1 × 1 = 1.</p>
+</div>
+<div class="quiz">
+<p>Un réseau a un million de poids et une seule loss. Combien d'allers et de retours pour le gradient de tous les poids ?</p>
+<button type="button">Un million de chaque</button>
+<button type="button" data-right>Un seul de chaque</button>
+<button type="button">Deux millions en tout</button>
+<p class="why">Le retour part de la sortie et distribue le gradient à toutes les entrées en un passage : c'est le <i>reverse mode</i>.</p>
+</div>
+<div class="quiz">
+<p>y = relu(x₁ × x₂ + b). Après le retour, tous les gradients valent 0, même celui de b. Quelle en est la cause ?</p>
+<button type="button">Le biais b valait zéro</button>
+<button type="button">L'addition a bloqué le gradient</button>
+<button type="button" data-right>L'entrée de relu était négative</button>
+<p class="why">Une entrée négative donne à relu une dérivée locale de 0 : tout gradient qui la traverse est multiplié par 0. L'addition, elle, passe le gradient tel quel.</p>
 </div>
 </section>
 </div>

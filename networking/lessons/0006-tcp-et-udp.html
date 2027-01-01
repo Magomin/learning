@@ -55,6 +55,48 @@
 <button type="button" data-right>L'application seule, si elle veut</button>
 <p class="why">UDP n'a ni ACK ni minuteur, et un routeur ne garde aucune copie. Seul le programme peut remarquer qu'aucune réponse n'est venue et redemander.</p>
 </div>
+<div class="quiz">
+<p>Le client envoie 40 octets à partir du numéro 2001, puis 60 octets de plus. Le serveur a tout reçu. Quel ACK renvoie-t-il en dernier ?</p>
+<button type="button">ack=2041</button>
+<button type="button">ack=2100</button>
+<button type="button" data-right>ack=2101</button>
+<p class="why">Les octets vont de 2001 à 2100. L'ACK annonce le prochain attendu : 2001 + 40 + 60 = 2101. (2041 confirmait seulement le premier segment.)</p>
+</div>
+<div class="quiz">
+<p>Le PC envoie 50 octets avec seq=7001. Son minuteur expire sans ACK. Quel numéro porte le segment qu'il renvoie ?</p>
+<button type="button" data-right>seq=7001</button>
+<button type="button">seq=7051</button>
+<button type="button">seq=7002</button>
+<p class="why">Il renvoie le même segment, avec le même numéro. 7051 est le numéro que l'ACK portera quand ces 50 octets seront enfin reçus.</p>
+</div>
+<div class="quiz">
+<p>Le PC a envoyé un segment qui commence à seq=3001. Il reçoit ack=3041. Combien d'octets sont confirmés ?</p>
+<button type="button">41 octets</button>
+<button type="button" data-right>40 octets</button>
+<button type="button">39 octets</button>
+<p class="why">L'ACK désigne le prochain octet attendu : tout est reçu de 3001 à 3040, soit 3041 − 3001 = 40 octets.</p>
+</div>
+<div class="quiz">
+<p>Le segment du PC arrive bien, mais c'est l'ACK de l'automate qui se perd en route. Que fait le PC ?</p>
+<button type="button" data-right>Il renvoie le même segment</button>
+<button type="button">Il passe au segment suivant</button>
+<button type="button">Il rouvre une connexion neuve</button>
+<p class="why">Le PC ne peut pas savoir lequel des deux s'est perdu. Pas d'ACK avant la fin du minuteur : il renvoie sa copie.</p>
+</div>
+<div class="quiz">
+<p>Qu'est-ce qu'UDP gagne à ne rien garantir ?</p>
+<button type="button">Des octets toujours dans l'ordre</button>
+<button type="button" data-right>Aucun délai d'ouverture, en-tête court</button>
+<button type="button">Un renvoi bien plus rapide</button>
+<p class="why">Pas de poignée de main avant d'envoyer, et un en-tête de 8 octets contre 20 pour TCP. L'ordre et le renvoi, eux, sont justement ce qu'il abandonne.</p>
+</div>
+<div class="quiz">
+<p>Un segment se perd puis est retransmis. Que reçoit le programme de l'automate ?</p>
+<button type="button">Les mêmes douze octets, deux fois</button>
+<button type="button">Une erreur, puis les bons octets</button>
+<button type="button" data-right>Ses octets complets, une seule fois</button>
+<p class="why">TCP rattrape la perte sous le programme : celui-ci reçoit ses octets complets et dans l'ordre, sans rien voir de l'incident.</p>
+</div>
 </section>
 </div>
 

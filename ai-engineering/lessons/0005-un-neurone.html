@@ -41,7 +41,7 @@
 <p class="why">2 × 1 + (−1) × 1 − 0,5 = 0,5, et 0,5 ≥ 0 : sortie 1.</p>
 </div>
 <div class="quiz">
-<p>Après la correction de la dernière étape (w₁ = 0,9 ; w₂ = 1 ; b = −0,6), on redonne (1, 0). Sortie ?</p>
+<p>Un neurone step (1 si z ≥ 0) doit faire AND. Après une correction, w₁ = 0,9 ; w₂ = 1 ; b = −0,6. On lui redonne (1, 0). Sortie ?</p>
 <button type="button" data-right>Toujours 1 : encore faux</button>
 <button type="button">Enfin 0 : c'est corrigé</button>
 <button type="button">Aucune sortie : neurone bloqué</button>
@@ -53,6 +53,48 @@
 <button type="button">Oui, après assez d'essais répétés</button>
 <button type="button" data-right>Non, une droite ne suffit</button>
 <p class="why">(0, 1) et (1, 0) doivent donner 1, (0, 0) et (1, 1) donner 0 : aucune droite ne sépare ces deux paires.</p>
+</div>
+<div class="quiz">
+<p>w₁ = 0,4 ; entrée x₁ = 1 ; attendu 1, prédit 0 ; learning rate 0,2. Que devient w₁ ?</p>
+<button type="button">0,2</button>
+<button type="button" data-right>0,6</button>
+<button type="button">0,4</button>
+<p class="why">Erreur = attendu − prédit = 1 − 0 = 1. w₁ = 0,4 + 0,2 × 1 × 1 = 0,6.</p>
+</div>
+<div class="quiz">
+<p>Un neurone a les poids 2 et 2, le biais −3 et l'activation step. Quelle porte est-ce ?</p>
+<button type="button" data-right>La porte AND</button>
+<button type="button">La porte OR</button>
+<button type="button">La porte XOR</button>
+<p class="why">(1, 1) : z = 2 + 2 − 3 = 1, sortie 1. (1, 0) : z = 2 − 3 = −1, sortie 0. Il faut les deux entrées pour dépasser le biais : AND.</p>
+</div>
+<div class="quiz">
+<p>La somme donne z = 0 exactement. Que répond la fonction step ?</p>
+<button type="button">0</button>
+<button type="button">0,5</button>
+<button type="button" data-right>1</button>
+<p class="why">Step répond 1 si z ≥ 0 : zéro est du côté du 1.</p>
+</div>
+<div class="quiz">
+<p>Un exemple est mal classé, avec x₁ = 0 et x₂ = 1. Qu'est-ce qui bouge ?</p>
+<button type="button">w₁ et w₂ ensemble</button>
+<button type="button">w₁ et le biais</button>
+<button type="button" data-right>w₂ et le biais</button>
+<p class="why">Chaque poids bouge de learning rate × erreur × son entrée : w₁, dont l'entrée vaut 0, reste en place. Le biais, lui, bouge à chaque erreur.</p>
+</div>
+<div class="quiz">
+<p>On rend le biais plus négatif sans toucher aux poids. Quel effet ?</p>
+<button type="button" data-right>Le neurone s'allume plus difficilement</button>
+<button type="button">Le neurone s'allume plus facilement</button>
+<button type="button">Les entrées comptent moins qu'avant</button>
+<p class="why">Le biais règle le seuil : plus il est négatif, plus il faut d'entrée pour que z atteigne 0. C'est ce qui sépare AND (−1,5) de OR (−0,5).</p>
+</div>
+<div class="quiz">
+<p>La réponse du neurone est juste. Que fait la règle d'apprentissage ?</p>
+<button type="button">Elle renforce les deux poids</button>
+<button type="button" data-right>Rien : l'erreur vaut 0</button>
+<button type="button">Elle baisse seulement le biais</button>
+<p class="why">Erreur = attendu − prédit = 0, et chaque correction est multipliée par l'erreur : rien ne bouge.</p>
 </div>
 </section>
 </div>

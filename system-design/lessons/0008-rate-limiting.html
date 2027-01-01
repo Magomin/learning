@@ -41,7 +41,7 @@
 <p class="why">Le seau ne déborde pas : il s'arrête à sa taille. Un long silence ne donne jamais droit à plus qu'une rafale de 5.</p>
 </div>
 <div class="quiz">
-<p>Même seau. Un client envoie exactement une requête par seconde, sans jamais s'arrêter. Combien sont refusées ?</p>
+<p>Seau de 5 jetons, 1 jeton par seconde. Un client envoie exactement une requête par seconde, sans jamais s'arrêter. Combien sont refusées ?</p>
 <button type="button" data-right>Aucune requête refusée</button>
 <button type="button">La moitié refusée</button>
 <button type="button">Toutes sont refusées</button>
@@ -53,6 +53,48 @@
 <button type="button" data-right>La capacité du seau</button>
 <button type="button">Le code de refus</button>
 <p class="why">La taille du seau règle la rafale, la recharge règle la moyenne. Un seau de 20 jetons rechargé à 1 par seconde fait exactement ça.</p>
+</div>
+<div class="quiz">
+<p>Seau plein de 10 jetons, rechargé à 2 jetons par seconde. 15 requêtes arrivent au même instant. Combien passent ?</p>
+<button type="button">15 requêtes</button>
+<button type="button" data-right>10 requêtes</button>
+<button type="button">12 requêtes</button>
+<p class="why">Une requête coûte un jeton et il y en a 10 : dix passent, cinq reçoivent un 429. La recharge n'a pas eu le temps de jouer.</p>
+</div>
+<div class="quiz">
+<p>Seau de 10 jetons, vide, rechargé à 2 jetons par seconde. Le client attend 3 s. Combien de jetons trouve-t-il ?</p>
+<button type="button" data-right>6 jetons</button>
+<button type="button">3 jetons</button>
+<button type="button">10 jetons</button>
+<p class="why">2 jetons par seconde pendant 3 s : 6 jetons, sous la limite de 10.</p>
+</div>
+<div class="quiz">
+<p>Un script envoie 30 requêtes par seconde sur un seau déjà vide, rechargé à 3 jetons par seconde. Combien de 429 chaque seconde ?</p>
+<button type="button">30 refus</button>
+<button type="button">3 refus</button>
+<button type="button" data-right>27 refus</button>
+<p class="why">Chaque jeton est pris dès qu'il tombe : 3 requêtes passent, les 27 autres sont refusées.</p>
+</div>
+<div class="quiz">
+<p>Une requête refusée par un 429 : quelle charge pour l'API ?</p>
+<button type="button" data-right>Aucune, elle ne l'atteint pas</button>
+<button type="button">La même qu'une requête normale</button>
+<button type="button">La moitié d'une requête normale</button>
+<p class="why">Le limiter est placé devant l'API et refuse tout de suite : la requête s'arrête chez lui.</p>
+</div>
+<div class="quiz">
+<p>Un client reçoit un 429 et réessaie aussitôt, sans attendre. Que se passe-t-il ?</p>
+<button type="button">Le limiter finit par céder</button>
+<button type="button">Sa recharge devient plus lente</button>
+<button type="button" data-right>Ses essais immédiats sont refusés</button>
+<p class="why">Le seau est toujours vide : il faut attendre qu'un jeton retombe. Réessayer tout de suite ne fait qu'ajouter des refus.</p>
+</div>
+<div class="quiz">
+<p>Le client A a vidé son seau. Le client B, qui n'a rien envoyé, fait une requête. Que devient-elle ?</p>
+<button type="button">Elle reçoit 429</button>
+<button type="button" data-right>Elle passe normalement</button>
+<button type="button">Elle attend A</button>
+<p class="why">Il y a un seau par client. Celui de B est plein : les excès de A ne coûtent rien à B.</p>
 </div>
 </section>
 </div>

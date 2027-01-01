@@ -54,6 +54,48 @@
 <button type="button">Aucun effet sur l'affichage</button>
 <p class="why">Chaque NTC a sa courbe. L'automate convertit toujours les ohms avec l'ancienne : les degrés affichés ne correspondent plus.</p>
 </div>
+<div class="quiz">
+<p>Une PT100 est à 40 °C. Avec 0,385 Ω par degré, quelle résistance ?</p>
+<button type="button">15,4 Ω</button>
+<button type="button">140 Ω</button>
+<button type="button" data-right>115,4 Ω</button>
+<p class="why">Elle part de 100 Ω à 0 °C et gagne 0,385 Ω par degré : 100 + 40 × 0,385 = 115,4 Ω.</p>
+</div>
+<div class="quiz">
+<p>L'automate mesure 1038,5 Ω sur une PT1000, fil négligé. Quelle température ?</p>
+<button type="button" data-right>10 °C</button>
+<button type="button">38,5 °C</button>
+<button type="button">100 °C</button>
+<p class="why">Elle vaut 1000 Ω à 0 °C et gagne 3,85 Ω par degré : 38,5 ÷ 3,85 = 10 °C. Diviser par 0,385 serait la traiter comme une PT100.</p>
+</div>
+<div class="quiz">
+<p>Un câble ajoute 4 Ω à une PT1000. Quelle erreur de température, à peu près ?</p>
+<button type="button">Environ 4 °C</button>
+<button type="button" data-right>Environ 1 °C</button>
+<button type="button">Environ 10 °C</button>
+<p class="why">Une PT1000 change de 3,85 Ω par degré : 4 ÷ 3,85, soit environ 1 °C. Les 10 °C seraient l'erreur sur une PT100.</p>
+</div>
+<div class="quiz">
+<p>L'automate voit la résistance d'une NTC baisser. Que s'est-il passé ?</p>
+<button type="button" data-right>La température a monté</button>
+<button type="button">La température a baissé</button>
+<button type="button">Le fil s'est coupé</button>
+<p class="why">Une NTC va à l'envers du platine : sa résistance baisse quand la température monte.</p>
+</div>
+<div class="quiz">
+<p>Une sonde d'ambiance affiche 27 °C chaque après-midi alors que la pièce reste fraîche. Quelle cause chercher d'abord ?</p>
+<button type="button">Son câble est trop long</button>
+<button type="button" data-right>Elle reçoit le soleil direct</button>
+<button type="button">Elle est posée trop bas</button>
+<p class="why">Une erreur qui revient à heure fixe vient de ce que la sonde reçoit, pas du câble, dont la résistance ne change pas dans la journée. Au soleil, elle mesure autre chose que la pièce.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi une sonde à tige trompe-t-elle juste après une batterie ?</p>
+<button type="button">L'air y est trop rapide</button>
+<button type="button">La batterie fausse sa résistance</button>
+<button type="button" data-right>L'air y circule en couches</button>
+<p class="why">Juste après une batterie, l'air n'est pas mélangé : la tige ne lit qu'une couche. On y pose une sonde moyenne, un capillaire tendu en travers de la gaine.</p>
+</div>
 </section>
 </div>
 

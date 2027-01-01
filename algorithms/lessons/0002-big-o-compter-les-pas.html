@@ -53,6 +53,48 @@
 <button type="button">32 comparaisons</button>
 <p class="why">64 → 32 → 16 → 8 → 4 → 2 → 1 : six comparaisons pour n'avoir plus qu'une case, et une septième pour la regarder.</p>
 </div>
+<div class="quiz">
+<p>Un parcours linéaire cherche une valeur dans 300 cases. Dans quel cas fait-il 300 comparaisons ?</p>
+<button type="button">Valeur dans la première case</button>
+<button type="button">Valeur au milieu du tableau</button>
+<button type="button" data-right>Valeur dans la dernière case</button>
+<p class="why">Il regarde chaque case depuis la gauche : la valeur tout au bout est le pire cas, et c'est ce pire cas que l'on compte.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi compte-t-on les comparaisons au lieu de chronométrer le programme ?</p>
+<button type="button" data-right>Le temps dépend de la machine</button>
+<button type="button">Le chronomètre est trop peu précis</button>
+<button type="button">Le temps ne change presque jamais</button>
+<p class="why">Le même code va plus ou moins vite selon la machine. Le nombre de comparaisons, lui, ne dépend que de l'algorithme et de la taille de l'entrée.</p>
+</div>
+<div class="quiz">
+<p>Un code fait au pire 12 pas pour 1 000 entrées, 13 pour 2 000, 14 pour 4 000. Et pour 32 000 ?</p>
+<button type="button">18 pas</button>
+<button type="button" data-right>17 pas</button>
+<button type="button">112 pas</button>
+<p class="why">Un pas de plus à chaque doublement : c'est O(log n). De 4 000 à 32 000 il y a trois doublements, donc 14 + 3 = 17.</p>
+</div>
+<div class="quiz">
+<p>Tableau trié de 100 cases, recherche par moitiés. Combien de comparaisons au pire ?</p>
+<button type="button">6 comparaisons</button>
+<button type="button">50 comparaisons</button>
+<button type="button" data-right>7 comparaisons</button>
+<p class="why">100 → 50 → 25 → 12 → 6 → 3 → 1 : six coupes, plus une comparaison pour la case qui reste. C'est ⌊log₂ 100⌋ + 1 = 6 + 1.</p>
+</div>
+<div class="quiz">
+<p>Dans un tableau trié, la case du milieu contient 18 et tu cherches 52. Pourquoi peux-tu écarter les cases de gauche sans les regarder ?</p>
+<button type="button">Elles ont déjà été comparées avant</button>
+<button type="button" data-right>Elles sont toutes plus petites encore</button>
+<button type="button">La cible est toujours à droite</button>
+<p class="why">Le tableau est trié : tout ce qui est à gauche de 18 est plus petit que 18, donc plus petit que 52 aussi.</p>
+</div>
+<div class="quiz">
+<p>Sur 8 cases, le parcours linéaire coûte 8 comparaisons et les moitiés 4. Que devient cet écart quand le tableau grandit ?</p>
+<button type="button" data-right>Il se creuse sans cesse</button>
+<button type="button">Il reste toujours de moitié</button>
+<button type="button">Il finit par se refermer</button>
+<p class="why">Le premier compte double à chaque doublement, le second ne gagne que 1 : 16 contre 5, 32 contre 6, et 1 000 000 contre 20.</p>
+</div>
 </section>
 </div>
 

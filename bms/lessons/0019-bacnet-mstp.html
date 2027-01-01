@@ -57,6 +57,48 @@
 <button type="button">Oui, avec un Who-Is en diffusion</button>
 <p class="why">Un esclave n'a jamais le jeton et n'émet que pour répondre. Il faut donc le déclarer à la main chez le maître qui l'interroge.</p>
 </div>
+<div class="quiz">
+<p>Sur un segment : maîtres aux MAC 3, 7, 12 et 20, et un esclave au MAC 15. Le 12 a fini son échange. À qui passe-t-il le jeton ?</p>
+<button type="button" data-right>Au MAC 20</button>
+<button type="button">Au MAC 15</button>
+<button type="button">Au MAC 3</button>
+<p class="why">Au maître d'adresse suivante. Le 15 est un esclave : il ne fait pas partie de l'anneau et ne reçoit jamais le jeton.</p>
+</div>
+<div class="quiz">
+<p>Six maîtres occupent les adresses 0 à 5, sans trou. Quel Max_Master supprime les appels inutiles ?</p>
+<button type="button">La valeur 6</button>
+<button type="button" data-right>La valeur 5</button>
+<button type="button">La valeur 127</button>
+<p class="why">Max_Master se règle sur la plus haute adresse utilisée, ici 5 : six appareils, mais numérotés à partir de 0.</p>
+</div>
+<div class="quiz">
+<p>Un régulateur a Max_Info_Frames à 1 et trois questions à poser. Combien de fois doit-il recevoir le jeton ?</p>
+<button type="button">Une fois</button>
+<button type="button" data-right>Trois fois</button>
+<button type="button">Deux fois</button>
+<p class="why">Une seule trame par détention du jeton : après chaque question il doit le passer, et attendre qu'il refasse le tour.</p>
+</div>
+<div class="quiz">
+<p>Un régulateur qui doit être maître reçoit l'adresse MAC 140. Qu'est-ce qui cloche ?</p>
+<button type="button">L'adresse 140 sert de diffusion</button>
+<button type="button">Les maîtres commencent à 128</button>
+<button type="button" data-right>Un maître va jusqu'à 127</button>
+<p class="why">Les maîtres prennent les adresses 0 à 127. Au-dessus, seul un esclave peut s'installer ; la diffusion, c'est 255.</p>
+</div>
+<div class="quiz">
+<p>Un nouveau maître est mis sous tension. Comment entre-t-il dans le tour du jeton ?</p>
+<button type="button">Il prend le jeton au premier silence</button>
+<button type="button">Il lance un Who-Is sur le bus</button>
+<button type="button" data-right>Il répond à un Poll For Master</button>
+<p class="why">Sans jeton il ne peut rien commencer. Il attend qu'un maître cherche son successeur par un Poll For Master, et il y répond.</p>
+</div>
+<div class="quiz">
+<p>Le câble relie, dans l'ordre, les maîtres MAC 4, 1, 3 et 2. Dans quel ordre le jeton circule-t-il ?</p>
+<button type="button" data-right>1, 2, 3, 4</button>
+<button type="button">4, 1, 3, 2</button>
+<button type="button">4, 3, 2, 1</button>
+<p class="why">Le jeton suit l'ordre croissant des adresses MAC, puis revient au premier. La place sur le câble n'y change rien.</p>
+</div>
 </section>
 </div>
 

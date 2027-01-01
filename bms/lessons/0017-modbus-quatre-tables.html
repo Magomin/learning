@@ -57,6 +57,48 @@
 <button type="button" data-right>L'adresse n'existe pas dans la table</button>
 <p class="why">83, c'est 03 + 80 : une exception. Le code 02 dit que l'adresse demandée n'est pas dans cette table. Un CRC faux ou un esclave lent ne donnent aucune réponse.</p>
 </div>
+<div class="quiz">
+<p>La table du fabricant liste « alarme filtre encrassé » : un bit que le maître ne peut que lire. Quel code fonction le lit ?</p>
+<button type="button" data-right>Le code 02</button>
+<button type="button">Le code 01</button>
+<button type="button">Le code 04</button>
+<p class="why">Un bit en lecture seule est dans les Discrete Inputs, lus par 02. 01 lit les coils, 04 des mots de 16 bits.</p>
+</div>
+<div class="quiz">
+<p>Le maître écrit un registre avec le code 06, à une adresse que la table ne contient pas. Que répond l'esclave ?</p>
+<button type="button">06 puis 80</button>
+<button type="button" data-right>86 puis 02</button>
+<button type="button">80 puis 06</button>
+<p class="why">Une exception : le code fonction augmenté de 80 en hexadécimal, donc 86, puis le code d'exception 02, adresse inconnue.</p>
+</div>
+<div class="quiz">
+<p>Tu veux écrire trois consignes d'un seul message. Quel code fonction ?</p>
+<button type="button">Le code 06</button>
+<button type="button">Le code 15</button>
+<button type="button" data-right>Le code 16</button>
+<p class="why">Une consigne est un Holding Register : 16 en écrit plusieurs d'un coup. 06 n'en écrit qu'un, et 15 écrit des coils, des bits.</p>
+</div>
+<div class="quiz">
+<p>Le maître lit l'adresse 0 avec le code 03 et obtient 220, puis avec le code 04 et obtient 215. Y a-t-il une erreur ?</p>
+<button type="button">Oui, l'esclave est en défaut</button>
+<button type="button" data-right>Non, ce sont deux tables</button>
+<button type="button">Oui, le bus est perturbé</button>
+<p class="why">Chaque table a sa numérotation : l'adresse 0 des Holding Registers et l'adresse 0 des Input Registers sont deux cases différentes.</p>
+</div>
+<div class="quiz">
+<p>Un appareil rend la même valeur à la même adresse avec 03 et avec 04. Est-ce contraire à Modbus ?</p>
+<button type="button">Oui, chaque table a sa mémoire</button>
+<button type="button">Oui, 04 doit lever une exception</button>
+<button type="button" data-right>Non, les tables peuvent se recouvrir</button>
+<p class="why">La spécification admet que les quatre tables recouvrent la même mémoire. Seule la table du fabricant dit ce qu'il a fait.</p>
+</div>
+<div class="quiz">
+<p>Le maître reçoit une exception 02 à chaque lecture d'un point. Où cherches-tu ?</p>
+<button type="button" data-right>Dans l'adresse ou le code</button>
+<button type="button">Dans le câblage du bus</button>
+<button type="button">Dans la vitesse de transmission</button>
+<p class="why">L'esclave a répondu : le bus marche. C'est la question qui vise la mauvaise case, par son adresse ou par son code fonction, donc sa table.</p>
+</div>
 </section>
 </div>
 

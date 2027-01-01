@@ -55,6 +55,48 @@
 <button type="button">Il garde sa longueur</button>
 <p class="why">Chaque passage multiplie la part du vecteur qui suit chaque eigenvector par son eigenvalue, 0,5 ou 0,9. Après 50 passages : 0,9⁵⁰ ≈ 0,005, et 0,5⁵⁰ est encore bien plus petit.</p>
 </div>
+<div class="quiz">
+<p>Une matrice envoie e₁ sur (3, 1) et e₂ sur (0, 2). Laquelle est-ce ?</p>
+<button type="button">[[3, 1], [0, 2]]</button>
+<button type="button" data-right>[[3, 0], [1, 2]]</button>
+<button type="button">[[0, 3], [2, 1]]</button>
+<p class="why">Les images de e₁ et e₂ sont les colonnes : première colonne (3, 1), deuxième (0, 2). Les écrire en lignes est le piège.</p>
+</div>
+<div class="quiz">
+<p>Une matrice 2 × 2 a pour eigenvalues 4 et 0,5. Par combien multiplie-t-elle l'aire ?</p>
+<button type="button" data-right>2</button>
+<button type="button">4,5</button>
+<button type="button">4</button>
+<p class="why">Le determinant est le produit des eigenvalues : 4 × 0,5 = 2.</p>
+</div>
+<div class="quiz">
+<p>A = [[2, 1], [1, 2]] et A @ (1, 2) = (4, 5). (1, 2) est-il un eigenvector de A ?</p>
+<button type="button">Oui, avec λ = 4</button>
+<button type="button">Oui, avec λ = 2,5</button>
+<button type="button" data-right>Non, sa direction a tourné</button>
+<p class="why">(4, 5) n'est pas un multiple de (1, 2) : il faudrait × 4 pour le premier nombre et × 2,5 pour le second. Un eigenvector garde sa direction.</p>
+</div>
+<div class="quiz">
+<p>v = (1, 1) est un eigenvector de A, d'eigenvalue 3. Que vaut A appliquée quatre fois à v ?</p>
+<button type="button">(12, 12)</button>
+<button type="button" data-right>(81, 81)</button>
+<button type="button">(27, 27)</button>
+<p class="why">Appliquée n fois, A multiplie v par λⁿ : 3⁴ = 81. 12 serait 3 × 4, et 27 s'arrête à trois fois.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi une rotation de 90° n'a-t-elle aucun eigenvector ?</p>
+<button type="button" data-right>Elle fait tourner chaque vecteur</button>
+<button type="button">Son determinant est exactement zéro</button>
+<button type="button">Elle écrase le plan entier</button>
+<p class="why">Un eigenvector est une direction que la matrice ne fait pas tourner. Une rotation de 90° les fait toutes tourner.</p>
+</div>
+<div class="quiz">
+<p>Une matrice a un determinant de 0,5. Que fait-elle aux aires ?</p>
+<button type="button">Elle les multiplie par deux</button>
+<button type="button">Elle les laisse telles quelles</button>
+<button type="button" data-right>Elle les divise par deux</button>
+<p class="why">Le determinant dit par combien l'aire est multipliée : × 0,5, donc divisée par deux.</p>
+</div>
 </section>
 </div>
 

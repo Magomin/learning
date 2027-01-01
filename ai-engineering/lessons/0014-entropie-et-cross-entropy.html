@@ -54,6 +54,48 @@
 <button type="button" data-right>2 fois</button>
 <p class="why">A : 2 bits. B : 4 bits. La probabilité est quatre fois plus petite, la loss seulement deux fois plus grande : le logarithme compte les divisions par deux.</p>
 </div>
+<div class="quiz">
+<p>Un dé à quatre faces, chacune de probabilité 1/4. Quelle est son entropy ?</p>
+<button type="button">4 bits</button>
+<button type="button">1 bit</button>
+<button type="button" data-right>2 bits</button>
+<p class="why">Chaque face surprend de −log2(1/4) = 2 bits, et la moyenne pesée fait 4 × 1/4 × 2 = 2 bits.</p>
+</div>
+<div class="quiz">
+<p>Un batch de trois photos : le modèle donne 1/2, 1/2 et 1/16 à la vraie classe. Quelle est la loss du batch ?</p>
+<button type="button" data-right>2 bits</button>
+<button type="button">6 bits</button>
+<button type="button">4 bits</button>
+<p class="why">Les trois loss valent 1, 1 et 4 bits. La loss du batch est leur moyenne : 6 / 3 = 2 bits, pas leur somme ni la pire des trois.</p>
+</div>
+<div class="quiz">
+<p>Une pièce : pile 1/2, face 1/2. Un modèle donne 1/4 à pile, 1/4 à face et 1/2 à « tranche ». Combien vaut la KL divergence ?</p>
+<button type="button">2 bits</button>
+<button type="button" data-right>1 bit</button>
+<button type="button">0 bit</button>
+<p class="why">Entropy de la pièce : 1 bit. Cross-entropy : 1/2 × 2 + 1/2 × 2 = 2 bits. La KL divergence est ce qu'il y a en trop : 2 − 1 = 1 bit.</p>
+</div>
+<div class="quiz">
+<p>Photo de chat. Deux modèles donnent 1/2 au chat ; l'un met le reste sur chien, l'autre le partage entre chien et oiseau. Qui a la plus grande loss ?</p>
+<button type="button">Celui qui mise sur chien</button>
+<button type="button">Celui qui partage le reste</button>
+<button type="button" data-right>Aucun, la loss est égale</button>
+<p class="why">Avec une vérité one-hot, la loss est −log2(q(chat)) = 1 bit pour les deux. Ce qui est réparti sur les mauvaises classes ne compte pas.</p>
+</div>
+<div class="quiz">
+<p>Tu calcules une cross-entropy de 1,2 bit pour une source dont l'entropy vaut 1,5 bit. Qu'en conclure ?</p>
+<button type="button">Le modèle est très bon</button>
+<button type="button" data-right>Le calcul contient une erreur</button>
+<button type="button">La KL divergence vaut 0,3</button>
+<p class="why">La cross-entropy vaut l'entropy plus la KL divergence : elle ne descend jamais sous l'entropy. Un modèle parfait ferait 1,5 bit, pas moins.</p>
+</div>
+<div class="quiz">
+<p>À la main tu trouves une loss de 2 bits. Que doit afficher le code, qui compte en nats ?</p>
+<button type="button" data-right>1,386</button>
+<button type="button">2,693</button>
+<button type="button">2,886</button>
+<p class="why">1 bit = 0,693 nat, donc 2 × 0,693 = 1,386. Diviser par 0,693 (2,886) ferait le chemin inverse, des nats vers les bits.</p>
+</div>
 </section>
 </div>
 

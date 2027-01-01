@@ -54,6 +54,48 @@
 <button type="button" data-right>La vanne n'a pas suivi</button>
 <p class="why">L'ordre dit 80 %, la mesure dit 30 % : la tige est bloquée ou le servomoteur en défaut.</p>
 </div>
+<div class="quiz">
+<p>Un servomoteur 3 points a une course complète de 150 s. Vanne fermée, l'automate alimente Y1 pendant 60 s. Où la croit-il ?</p>
+<button type="button">À 60 %</button>
+<button type="button">À 90 %</button>
+<button type="button" data-right>À 40 %</button>
+<p class="why">60 s sur 150 s, c'est 60 ÷ 150 = 40 % de la course. Les secondes ne sont pas des pour-cent.</p>
+</div>
+<div class="quiz">
+<p>L'automate veut une vanne modulante 0-10 V ouverte à 35 %. Quelle tension envoie-t-il ?</p>
+<button type="button" data-right>3,5 V</button>
+<button type="button">6,5 V</button>
+<button type="button">0,35 V</button>
+<p class="why">La tension suit la course en ligne droite : 35 % de 10 V, soit 3,5 V.</p>
+</div>
+<div class="quiz">
+<p>Course complète de 120 s. La vanne 3 points est à 75 % et l'automate alimente Y2 pendant 30 s. Où la croit-il ensuite ?</p>
+<button type="button">À 100 %</button>
+<button type="button" data-right>À 50 %</button>
+<button type="button">À 45 %</button>
+<p class="why">30 s sur 120 s font 25 % de course, et Y2 referme : 75 − 25 = 50 %.</p>
+</div>
+<div class="quiz">
+<p>Un servomoteur modulant avec retour de position : quels points occupe-t-il sur l'automate ?</p>
+<button type="button">Deux DO et une AI</button>
+<button type="button">Une AO et une DI</button>
+<button type="button" data-right>Une AO et une AI</button>
+<p class="why">L'ordre 0-10 V part d'une AO, et le retour U, une tension lui aussi, se lit sur une AI.</p>
+</div>
+<div class="quiz">
+<p>Après des centaines de petits mouvements, la position que l'automate donne pour une vanne 3 points est fausse. Pourquoi ?</p>
+<button type="button">Le temps de course a doublé</button>
+<button type="button" data-right>Les petits écarts se sont ajoutés</button>
+<button type="button">La tension 0-10 V a baissé</button>
+<p class="why">L'automate ne fait que compter le temps d'alimentation. Chaque mouvement ajoute un petit écart, et rien ne mesure la tige.</p>
+</div>
+<div class="quiz">
+<p>Un servomoteur tout ou rien, sans contact de fin de course. La GTB affiche « ouvert ». D'où le tient-elle ?</p>
+<button type="button" data-right>De l'ordre qu'elle a donné</button>
+<button type="button">D'une mesure de la tige</button>
+<button type="button">Du temps de course écoulé</button>
+<p class="why">Sans fin de course ni retour, l'automate ne sait que ce qu'il a ordonné : la vanne peut être restée fermée.</p>
+</div>
 </section>
 </div>
 

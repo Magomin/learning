@@ -41,18 +41,60 @@
 <p class="why">Il ne connaît pas encore la MAC de B, c'est justement ce qu'il demande. Il s'adresse donc à tout le monde avec l'adresse de broadcast.</p>
 </div>
 <div class="quiz">
-<p>B répond à cette requête. Qui reçoit sa réponse ARP ?</p>
+<p>Le PC a envoyé une requête ARP pour trouver la MAC de l'automate B. B répond. Qui reçoit sa réponse ARP ?</p>
 <button type="button">Toutes les machines branchées</button>
 <button type="button">Seulement le switch central</button>
 <button type="button" data-right>Seulement le PC demandeur</button>
 <p class="why">La requête contenait la MAC du PC : B lui répond directement, en unicast, et le switch ne sort la trame que par le port du PC.</p>
 </div>
 <div class="quiz">
-<p>Le PC a « .20 = …:0A » dans son cache. Tu remplaces l'automate A par un neuf : même IP, autre MAC, et il n'a encore rien émis. Le PC lui écrit tout de suite. Que se passe-t-il ?</p>
+<p>Le cache ARP du PC garde « .20 = …:0A » pour l'automate A. Tu remplaces A par un neuf : même IP, autre MAC, et il n'a encore rien émis. Le PC lui écrit tout de suite. Que se passe-t-il ?</p>
 <button type="button">Le PC redemande aussitôt la MAC</button>
 <button type="button" data-right>Les trames partent vers l'ancienne MAC</button>
 <button type="button">Le switch corrige l'adresse tout seul</button>
 <p class="why">Le PC fait confiance à son cache tant que l'entrée existe. Ses trames visent une MAC que plus personne ne porte, jusqu'à ce que l'entrée expire ou soit mise à jour.</p>
+</div>
+<div class="quiz">
+<p>Le cache ARP du PC est vide. Il envoie coup sur coup 3 trames à A puis 2 trames à B, et chacun répond. Combien de requêtes ARP a-t-il émises ?</p>
+<button type="button">Cinq requêtes</button>
+<button type="button" data-right>Deux requêtes</button>
+<button type="button">Une requête</button>
+<p class="why">Une requête par adresse IP inconnue : une pour A, une pour B. Les trames suivantes trouvent la MAC dans le cache.</p>
+</div>
+<div class="quiz">
+<p>Un switch relie le PC et 5 automates. Le PC envoie une requête ARP pour l'adresse de l'un d'eux. Combien la reçoivent, combien répondent ?</p>
+<button type="button" data-right>Cinq reçoivent, un répond</button>
+<button type="button">Un reçoit, un répond</button>
+<button type="button">Cinq reçoivent, cinq répondent</button>
+<p class="why">La requête part en broadcast : les cinq la reçoivent. Un seul reconnaît son adresse IP et répond, les autres se taisent.</p>
+</div>
+<div class="quiz">
+<p>A vient de répondre à la requête ARP du PC. Que contient maintenant le cache ARP de A ?</p>
+<button type="button">Rien : seul le demandeur apprend</button>
+<button type="button">L'IP et la MAC de B</button>
+<button type="button" data-right>L'IP et la MAC du PC</button>
+<p class="why">La requête contenait l'IP et la MAC du PC : A les a notées au passage. Il pourra écrire au PC sans poser de question à son tour.</p>
+</div>
+<div class="quiz">
+<p>Le ping vers une adresse IP de ton propre réseau affiche « hôte de destination inaccessible ». Qu'est-ce qui a manqué ?</p>
+<button type="button" data-right>La réponse ARP de l'appareil</button>
+<button type="button">La requête ARP du PC</button>
+<button type="button">La table MAC du switch</button>
+<p class="why">La requête est bien partie, à tous, mais personne ne s'est reconnu. Sans MAC de destination, le PC ne peut construire aucune trame.</p>
+</div>
+<div class="quiz">
+<p>L'entrée de A a expiré dans le cache ARP du PC. Il veut lui écrire de nouveau. Que fait-il d'abord ?</p>
+<button type="button">Il garde quand même l'ancienne MAC</button>
+<button type="button" data-right>Il repose la question à tous</button>
+<button type="button">Il demande la MAC au switch</button>
+<p class="why">Une entrée oubliée, c'est comme un cache vide : nouvelle requête ARP en broadcast, puis la trame. Le switch ne connaît aucune adresse IP.</p>
+</div>
+<div class="quiz">
+<p>Le switch connaît déjà le port de A. Pourquoi B reçoit-il quand même la requête ARP du PC, qui cherche la MAC de A ?</p>
+<button type="button">Le switch diffuse toute trame du PC</button>
+<button type="button">B porte lui aussi cette adresse IP</button>
+<button type="button" data-right>Un broadcast sort par tous les ports</button>
+<p class="why">La requête est adressée à FF:FF:FF:FF:FF:FF, pas à la MAC de A : le PC ne la connaît pas encore. Un broadcast sort partout, même table pleine.</p>
 </div>
 </section>
 </div>

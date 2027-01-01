@@ -54,6 +54,48 @@
 <button type="button" data-right>0,25</button>
 <p class="why">(0,5 − 1)² = (0,5 − 0)² = 0,25 pour chaque exemple. Une note correcte en apparence pour un modèle qui ne distingue rien : un chiffre de loss seul ne dit pas que le modèle est utile.</p>
 </div>
+<div class="quiz">
+<p>Cible y = 1, p = 0,9, derrière une sigmoid. Que vaut la pente de la MSE par rapport à z ?</p>
+<button type="button">−0,2</button>
+<button type="button">−0,1</button>
+<button type="button" data-right>−0,018</button>
+<p class="why">2 × (p − y) × p × (1 − p) = 2 × (−0,1) × 0,9 × 0,1 = −0,018. Le −0,2 oublie le facteur de la sigmoid ; le −0,1 est la pente de la cross-entropy, p − y.</p>
+</div>
+<div class="quiz">
+<p>Cible y = 0 (« pas un spam »), le modèle répond p = 0,9. Que vaut la cross-entropy ?</p>
+<button type="button" data-right>2,303</button>
+<button type="button">0,105</button>
+<button type="button">0,81</button>
+<p class="why">Pour une cible 0 : −ln(1 − p) = −ln(0,1) = 2,303. Le 0,105 est −ln(0,9), la note si la cible était 1 ; le 0,81 est la MSE.</p>
+</div>
+<div class="quiz">
+<p>Cible 1. Le modèle passe de p = 0,01 à p = 0,001. Que devient sa cross-entropy, qui valait 4,605 ?</p>
+<button type="button">Environ 9,2</button>
+<button type="button" data-right>Environ 6,9</button>
+<button type="button">Environ 46</button>
+<p class="why">Chaque division de p par 10 ajoute 2,3 : 4,605 + 2,303 = 6,908. La loss ne double pas et n'est pas multipliée par 10, elle monte d'un cran.</p>
+</div>
+<div class="quiz">
+<p>Avec la MSE, pourquoi un modèle à p = 0,01 pour une cible 1 bouge-t-il si peu ?</p>
+<button type="button" data-right>La sigmoid écrase la pente</button>
+<button type="button">L'erreur est déjà très petite</button>
+<button type="button">Son learning rate est minuscule</button>
+<p class="why">Le facteur p × (1 − p) de la sigmoid vaut 0,01 × 0,99 : il réduit la pente à −0,02 alors que l'erreur est presque la pire possible.</p>
+</div>
+<div class="quiz">
+<p>Tu entraînes un modèle à prédire la température d'une pièce. Quelle loss prends-tu ?</p>
+<button type="button">La cross-entropy</button>
+<button type="button" data-right>La MSE</button>
+<button type="button">La sigmoid</button>
+<p class="why">Une température est un nombre à approcher : c'est de la régression, donc MSE. La cross-entropy note une probabilité donnée à une classe.</p>
+</div>
+<div class="quiz">
+<p>Cible y = 1. Sur cet exemple la cross-entropy vaut exactement 0. Qu'a répondu le modèle ?</p>
+<button type="button">p = 0,5</button>
+<button type="button">p = 0</button>
+<button type="button" data-right>p = 1</button>
+<p class="why">−ln(1) = 0 : aucune surprise quand le modèle donne toute la probabilité à la bonne réponse. À p = 0,5 elle vaut 0,693, et vers p = 0 elle grimpe sans plafond.</p>
+</div>
 </section>
 </div>
 

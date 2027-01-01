@@ -41,7 +41,7 @@
 <p class="why">Deux pour la racine (inode, contenu), deux pour a, deux pour b, puis l'inode de c : 2 + 2 + 2 + 1 = 7.</p>
 </div>
 <div class="quiz">
-<p>Où le nom « bar » est-il écrit sur le disque ?</p>
+<p>Pour le fichier /foo/bar, où le nom « bar » est-il écrit sur le disque ?</p>
 <button type="button">Dans l'inode de bar</button>
 <button type="button" data-right>Dans le dossier foo</button>
 <button type="button">Dans le premier bloc</button>
@@ -53,6 +53,48 @@
 <button type="button">4 blocs</button>
 <button type="button">20 blocs</button>
 <p class="why">20 ÷ 4 = 5. Le fichier de la scène, 12 KB, en occupait 3.</p>
+</div>
+<div class="quiz">
+<p>Le fichier /docs/a.txt fait 8 KB, les blocs 4 KB. open(), puis lecture de tout le fichier : combien de lectures sur le disque ?</p>
+<button type="button" data-right>9 lectures</button>
+<button type="button">7 lectures</button>
+<button type="button">5 lectures</button>
+<p class="why">open() : 2 pour la racine, 2 pour docs, 1 pour l'inode du fichier, soit 5. Puis 2 blocs, à 2 lectures chacun (l'inode, puis le bloc) : 5 + 4 = 9.</p>
+</div>
+<div class="quiz">
+<p>Ouvrir /notes.txt, un fichier posé directement dans la racine : combien de lectures sur le disque ?</p>
+<button type="button">2 lectures</button>
+<button type="button">5 lectures</button>
+<button type="button" data-right>3 lectures</button>
+<p class="why">L'inode de la racine, le contenu de la racine, puis l'inode de notes.txt.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi rouvrir le même fichier juste après ne demande-t-il presque rien au disque ?</p>
+<button type="button">Le chemin est écrit dans l'inode</button>
+<button type="button" data-right>Les blocs lus restent en mémoire</button>
+<button type="button">Le file descriptor reste toujours ouvert</button>
+<p class="why">Le système garde en mémoire les blocs lus récemment : les inodes et les contenus de dossiers du chemin y sont déjà.</p>
+</div>
+<div class="quiz">
+<p>Comment le file system trouve-t-il l'inode de la racine ?</p>
+<button type="button">Le programme fournit ce numéro</button>
+<button type="button">Il lit tout le disque</button>
+<button type="button" data-right>Son numéro est connu d'avance</button>
+<p class="why">Tout chemin part de là : le numéro d'inode de « / » est connu d'avance (2 dans l'exemple). Les autres numéros se lisent dans les dossiers.</p>
+</div>
+<div class="quiz">
+<p>open("/foo/bar") vient de finir. Combien d'octets du contenu de bar ont été lus ?</p>
+<button type="button" data-right>Aucun octet</button>
+<button type="button">4 KB</button>
+<button type="button">12 KB</button>
+<p class="why">open() ne lit que des inodes et des contenus de dossiers. Les données de bar ne sont lues qu'avec read().</p>
+</div>
+<div class="quiz">
+<p>Le file system vient de lire l'inode du dossier foo. Que doit-il lire ensuite pour trouver bar ?</p>
+<button type="button">L'inode numéro 61 de bar</button>
+<button type="button" data-right>Le contenu du dossier foo</button>
+<button type="button">Le premier bloc de bar</button>
+<p class="why">Il ne connaît pas encore le numéro d'inode de bar : c'est la liste de foo qui associe « bar » à ce numéro.</p>
 </div>
 </section>
 </div>

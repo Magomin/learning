@@ -34,7 +34,7 @@
 <section class="panel">
 <h2>Vérifie, sans regarder la scène</h2>
 <div class="quiz">
-<p>La table passe de 1 à 2 millions de lignes. Avec l'index en arbre de la scène, combien de lectures en plus ?</p>
+<p>La table passe de 1 à 2 millions de lignes. Avec un index en arbre où chaque niveau écarte la moitié, combien de lectures en plus ?</p>
 <button type="button" data-right>Une seule en plus</button>
 <button type="button">Un million en plus</button>
 <button type="button">Vingt de plus environ</button>
@@ -53,6 +53,48 @@
 <button type="button" data-right>Les écritures ralentissent nettement</button>
 <button type="button">Les INSERT accélèrent aussi</button>
 <p class="why">Chaque INSERT doit mettre à jour la table et les six index. Tu paies sept écritures pour des lectures qui n'ont presque jamais lieu.</p>
+</div>
+<div class="quiz">
+<p>Avec un arbre où chaque niveau écarte la moitié, combien de lectures pour trouver une ligne parmi 1 024 (2<sup>10</sup> = 1 024) ?</p>
+<button type="button">10 lectures</button>
+<button type="button">512 lectures</button>
+<button type="button" data-right>11 lectures</button>
+<p class="why">10 niveaux suffisent pour 1 024 lignes : 10 nœuds, puis la ligne elle-même, soit 11 lectures.</p>
+</div>
+<div class="quiz">
+<p>Une table porte quatre index. Combien d'écritures coûte un seul INSERT ?</p>
+<button type="button">4 écritures</button>
+<button type="button" data-right>5 écritures</button>
+<button type="button">2 écritures</button>
+<p class="why">Une écriture dans la table, plus une dans chacun des quatre index : 1 + 4 = 5.</p>
+</div>
+<div class="quiz">
+<p>Une requête répondait vite quand la table était petite et rame depuis qu'elle a grossi. Que fait sans doute la base ?</p>
+<button type="button" data-right>Elle lit chaque ligne</button>
+<button type="button">Elle descend un arbre</button>
+<button type="button">Elle retrie son index</button>
+<p class="why">Le coût d'un <i>sequential scan</i> suit la taille de la table. Avec un index, doubler la table n'ajoute qu'une lecture.</p>
+</div>
+<div class="quiz">
+<p>L'arbre a été descendu jusqu'à l'id cherché. Pourquoi reste-t-il encore une lecture à faire ?</p>
+<button type="button">L'arbre se retrie après lecture</button>
+<button type="button" data-right>L'entrée donne seulement une adresse</button>
+<button type="button">Un nœud est toujours relu</button>
+<p class="why">L'index ne contient que les id triés, chacun avec l'adresse de sa ligne. Il faut encore aller lire cette ligne dans la table.</p>
+</div>
+<div class="quiz">
+<p>Plus aucune requête ne filtre sur la colonne d'un de tes index. Que fais-tu de lui ?</p>
+<button type="button" data-right>Tu le supprimes</button>
+<button type="button">Tu le gardes</button>
+<button type="button">Tu le retries</button>
+<p class="why">Il ne sert plus aucune lecture, mais chaque écriture continue de le mettre à jour. Un index que personne n'utilise se supprime.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi la base ne peut-elle pas aller droit à la ligne id = 23 dans la table elle-même ?</p>
+<button type="button">Ses lignes sont triées par id</button>
+<button type="button">Ses lignes changent souvent de place</button>
+<button type="button" data-right>Ses lignes suivent leur ordre d'arrivée</button>
+<p class="why">La table range ses lignes dans l'ordre où elles sont arrivées : rien n'y dit où se trouve un id donné.</p>
 </div>
 </section>
 </div>

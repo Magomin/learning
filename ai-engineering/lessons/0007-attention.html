@@ -40,18 +40,60 @@
 <p class="why">Trois scores égaux donnent trois parts égales, et leur somme doit faire 1 : un tiers chacun.</p>
 </div>
 <div class="quiz">
-<p>La key de « le » devient [3, 3], les autres ne changent pas. Quel token reçoit le plus gros poids ?</p>
+<p>« dort » pose la question q = [1, 1]. Keys : « le » [3, 3], « chat » [2, 1], « dort » [1, 1]. Quel token reçoit le plus gros poids ?</p>
 <button type="button" data-right>« le »</button>
 <button type="button">« chat »</button>
 <button type="button">« dort »</button>
 <p class="why">q · k = 1 × 3 + 1 × 3 = 6, plus que le 3 de « chat ». Le plus gros score reçoit le plus gros poids.</p>
 </div>
 <div class="quiz">
-<p>Sans la division par √2 les scores restent 1, 3 et 2. Le poids de « chat », 0,58 avec la division, devient :</p>
+<p>Scores de « le », « chat » et « dort » : 1, 3 et 2. Divisés par √2, softmax donne 0,58 à « chat ». Sans la division, son poids devient :</p>
 <button type="button">0,33</button>
 <button type="button">0,58</button>
 <button type="button" data-right>0,67</button>
 <p class="why">Des scores plus écartés donnent des poids plus tranchés : softmax(1, 3, 2) ≈ 0,09 ; 0,67 ; 0,24. Diviser adoucit la répartition.</p>
+</div>
+<div class="quiz">
+<p>Poids 0,5 ; 0,5 ; 0 et values [4, 0], [0, 2], [6, 6]. Quelle est la sortie ?</p>
+<button type="button">[4, 2]</button>
+<button type="button">[10, 8]</button>
+<button type="button" data-right>[2, 1]</button>
+<p class="why">0,5 × [4, 0] + 0,5 × [0, 2] + 0 × [6, 6] = [2, 0] + [0, 1] = [2, 1]. La troisième value, de poids 0, n'apporte rien.</p>
+</div>
+<div class="quiz">
+<p>Des keys à 16 dimensions et un score q · k de 8. Que vaut-il après la division ?</p>
+<button type="button" data-right>2</button>
+<button type="button">0,5</button>
+<button type="button">4</button>
+<p class="why">On divise par √d<sub>k</sub> = √16 = 4, pas par 16 : 8 / 4 = 2.</p>
+</div>
+<div class="quiz">
+<p>Softmax donne 0,2 au premier token et 0,5 au deuxième. Combien au troisième et dernier ?</p>
+<button type="button">0,7</button>
+<button type="button" data-right>0,3</button>
+<button type="button">0,35</button>
+<p class="why">Les poids sont positifs et leur somme fait 1 : 1 − 0,2 − 0,5 = 0,3.</p>
+</div>
+<div class="quiz">
+<p>Dans « le chat dort », c'est « dort » qui pose la question. Peut-il se donner du poids à lui-même ?</p>
+<button type="button" data-right>Oui, sa key compte aussi</button>
+<button type="button">Non, seulement aux autres tokens</button>
+<button type="button">Non, seulement à ses voisins</button>
+<p class="why">Chaque token expose une key, celui qui pose la question compris : dans la scène « dort » se donne 28 %.</p>
+</div>
+<div class="quiz">
+<p>Quel vecteur d'un token finit mélangé dans la sortie ?</p>
+<button type="button">Sa key</button>
+<button type="button" data-right>Sa value</button>
+<button type="button">Sa query</button>
+<p class="why">La query et la key ne servent qu'à calculer les poids. Ce qui est mélangé, pesé par ces poids, ce sont les values.</p>
+</div>
+<div class="quiz">
+<p>Un token est à 200 mots de celui qui pose la question. Est-il plus dur à atteindre qu'un voisin ?</p>
+<button type="button">Oui, son poids est divisé</button>
+<button type="button">Oui, il arrive plus tard</button>
+<button type="button" data-right>Non, aussi accessible qu'un voisin</button>
+<p class="why">Son poids ne dépend que de q · k, pas de la distance : rien n'est lu mot après mot.</p>
 </div>
 </section>
 </div>

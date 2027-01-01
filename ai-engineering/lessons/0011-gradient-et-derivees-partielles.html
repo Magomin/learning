@@ -54,6 +54,48 @@
 <button type="button">Il baisse de 8</button>
 <p class="why">x ← x − 0,1 × 8 : il recule de 0,8. On va à contre-pente, et le learning rate règle la taille du pas.</p>
 </div>
+<div class="quiz">
+<p>f(x, y) = x² + 3xy + y². Au point (3, 1), tu fais un pas avec un learning rate de 0,1. Où arrive x ?</p>
+<button type="button">3,9</button>
+<button type="button" data-right>2,1</button>
+<button type="button">1,9</button>
+<p class="why">∂f/∂x = 2 × 3 + 3 × 1 = 9, donc x = 3 − 0,1 × 9 = 2,1. Le 1,9 vient de la pente en y (11), le 3,9 d'un pas dans le sens de la montée.</p>
+</div>
+<div class="quiz">
+<p>Pour une fonction g, tu mesures g(2,1) = 9,3 et g(1,9) = 8,1. Quelle pente donne la mesure des deux côtés au point 2 ?</p>
+<button type="button">12</button>
+<button type="button">1,2</button>
+<button type="button" data-right>6</button>
+<p class="why">(g(x + h) − g(x − h)) / 2h avec h = 0,1 : (9,3 − 8,1) / 0,2 = 6. On divise par 2h, pas par h : les deux points sont écartés de 0,2.</p>
+</div>
+<div class="quiz">
+<p>Avec un coup de pouce de 0,1 sur x, tu trouves une pente de 8,1 et non 8. Pourquoi ?</p>
+<button type="button" data-right>Le coup de pouce reste trop grand</button>
+<button type="button">L'autre entrée a bougé en même temps</button>
+<button type="button">La formule 2x + 3y est fausse</button>
+<p class="why">Avec 0,01 on trouve 8,01 : plus le coup de pouce rétrécit, plus la pente mesurée approche de 8. La dérivée partielle est cette limite.</p>
+</div>
+<div class="quiz">
+<p>Une loss dépend de 50 weights. Combien de nombres contient son gradient ?</p>
+<button type="button">1</button>
+<button type="button" data-right>50</button>
+<button type="button">2500</button>
+<p class="why">Une pente par entrée : 50 weights, 50 dérivées partielles. La loss est un seul nombre, mais son gradient en a autant que d'entrées.</p>
+</div>
+<div class="quiz">
+<p>h(x, y) = 4x + y². Que vaut ∂h/∂x au point (3, 5) ?</p>
+<button type="button">12</button>
+<button type="button">14</button>
+<button type="button" data-right>4</button>
+<p class="why">On gèle y : y² ne bouge pas. Pousser x de 0,1 fait monter 4x de 0,4 : pente 0,4 / 0,1 = 4, où que soit le point. 12 est la valeur de 4x, pas sa pente.</p>
+</div>
+<div class="quiz">
+<p>Au point (1, 2), où ∇f = [8, 7], tu n'as droit qu'à un seul geste. Lequel fait le plus baisser f ?</p>
+<button type="button" data-right>Baisser x de 0,01</button>
+<button type="button">Baisser y de 0,01</button>
+<button type="button">Monter x de 0,01</button>
+<p class="why">La pente en x (8) est plus forte que celle en y (7) : reculer x de 0,01 fait perdre environ 0,08 à f, contre 0,07 pour y. Monter x ferait monter f.</p>
+</div>
 </section>
 </div>
 

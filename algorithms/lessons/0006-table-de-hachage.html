@@ -40,18 +40,60 @@
 <p class="why">10 = 7 + 3, 24 = 21 + 3 et 3 ont tous le reste 3. 15 = 14 + 1 va seul dans la case 1.</p>
 </div>
 <div class="quiz">
-<p>Dans cette même table, on cherche 17, qui n'y est pas. À combien de clés est-il comparé ?</p>
+<p>Table de 7 cases, case = clé mod 7, où l'on a inséré 10, 24, 15 et 3. On cherche 17, qui n'y est pas. À combien de clés est-il comparé ?</p>
 <button type="button" data-right>Trois clés</button>
 <button type="button">Quatre clés</button>
 <button type="button">Aucune clé</button>
 <p class="why">17 = 14 + 3 : case 3. On parcourt toute sa chaîne (10, 24, 3) avant de conclure. La clé 15 n'est jamais regardée.</p>
 </div>
 <div class="quiz">
-<p>Toutes les clés qu'on insère dans cette table sont des multiples de 7. Que devient une recherche ?</p>
+<p>Table de 7 cases, case = clé mod 7. Toutes les clés qu'on y insère sont des multiples de 7. Que devient une recherche ?</p>
 <button type="button">Elle reste toujours aussi rapide qu'avant</button>
 <button type="button" data-right>Elle parcourt une seule longue chaîne</button>
 <button type="button">Elle échoue car la table déborde</button>
 <p class="why">Un multiple de 7 a toujours le reste 0 : tout va dans la case 0. La table est devenue une liste.</p>
+</div>
+<div class="quiz">
+<p>Table de 6 cases, case = clé mod 6. Où va la clé 44 ?</p>
+<button type="button">Case 4</button>
+<button type="button" data-right>Case 2</button>
+<button type="button">Case 7</button>
+<p class="why">44 = 7 × 6 + 2 : le reste est 2. Le 7 est le quotient, il ne sert à rien ici.</p>
+</div>
+<div class="quiz">
+<p>Table de 4 cases, case = clé mod 4. On insère 9, 14, 21, 7 puis 13. Combien de comparaisons pour retrouver 13 ?</p>
+<button type="button">Une comparaison</button>
+<button type="button">Cinq comparaisons</button>
+<button type="button" data-right>Trois comparaisons</button>
+<p class="why">9, 21 et 13 ont le reste 1 : même case, et 13 s'est accrochée en dernier. On suit la chaîne : 9, 21, puis 13. Les clés 14 et 7 ne sont pas regardées.</p>
+</div>
+<div class="quiz">
+<p>Table de 5 cases, clés entières quelconques. Une meilleure fonction de hachage peut-elle supprimer toutes les collisions ?</p>
+<button type="button" data-right>Non, trop de clés possibles</button>
+<button type="button">Oui, avec un meilleur calcul</button>
+<button type="button">Oui, en triant les clés</button>
+<p class="why">Dès qu'il y a plus de clés possibles que de cases, deux clés finissent forcément dans la même. On ne l'évite pas, on la règle : c'est le rôle du chaînage.</p>
+</div>
+<div class="quiz">
+<p>Par erreur, on insère avec clé mod 5 et on cherche avec clé mod 7. Que risque-t-on ?</p>
+<button type="button">Parcourir une chaîne plus longue</button>
+<button type="button" data-right>Chercher dans la mauvaise case</button>
+<button type="button">Créer encore plus de collisions</button>
+<p class="why">Chercher marche parce qu'on refait le même calcul qu'à l'insertion. 12 est rangée en case 2 (12 mod 5), mais 12 mod 7 envoie la chercher en case 5.</p>
+</div>
+<div class="quiz">
+<p>Une table répond de plus en plus lentement à mesure qu'on y ajoute des clés. Quelle est la cause probable ?</p>
+<button type="button">Un calcul de case ralenti</button>
+<button type="button">Des clés rangées sans tri</button>
+<button type="button" data-right>Des chaînes devenues trop longues</button>
+<p class="why">Le coût d'une recherche est la longueur de la chaîne à parcourir. Pas assez de cases, ou une fonction qui répartit mal, et les chaînes s'allongent.</p>
+</div>
+<div class="quiz">
+<p>Table A : 1 000 clés, chaînes de 2 clés. Table B : 50 clés, dont 10 dans la case de la clé cherchée. Laquelle répond le plus vite ?</p>
+<button type="button" data-right>La table A</button>
+<button type="button">La table B</button>
+<button type="button">Les deux pareil</button>
+<p class="why">Les comparaisons ne dépendent que de la longueur de la chaîne, pas du nombre total de clés : 2 au plus dans A, jusqu'à 10 dans B.</p>
 </div>
 </section>
 </div>

@@ -33,7 +33,7 @@
 <section class="panel">
 <h2>Vérifie, sans regarder la scène</h2>
 <div class="quiz">
-<p>Avec FIFO, pourquoi la moyenne est-elle si mauvaise ici ?</p>
+<p>En FIFO, A (100 s) passe avant B et C (10 s chacun). Pourquoi le temps de rotation moyen est-il si mauvais ?</p>
 <button type="button" data-right>Les courts attendent le long</button>
 <button type="button">Le CPU change trop souvent</button>
 <button type="button">Le long job est interrompu</button>
@@ -47,11 +47,53 @@
 <p class="why">Toujours le plus court de ceux qui attendent.</p>
 </div>
 <div class="quiz">
-<p>Dans cet ordre, quel est le temps de rotation moyen ?</p>
+<p>Trois jobs arrivés ensemble passent dans l'ordre 6 s, 12 s, 30 s. Quel est le temps de rotation moyen ?</p>
 <button type="button">16 s</button>
 <button type="button">48 s</button>
 <button type="button" data-right>24 s</button>
 <p class="why">Ils finissent à 6 s, 18 s et 48 s : (6 + 18 + 48) / 3 = 24 s.</p>
+</div>
+<div class="quiz">
+<p>Trois jobs de 20 s, 5 s et 5 s arrivent dans cet ordre. Avec FIFO, quel est le temps de rotation moyen ?</p>
+<button type="button">15 s</button>
+<button type="button" data-right>25 s</button>
+<button type="button">30 s</button>
+<p class="why">Ils finissent à 20 s, 25 s et 30 s : (20 + 25 + 30) / 3 = 25 s. 15 s, c'est ce que donnerait SJF.</p>
+</div>
+<div class="quiz">
+<p>Quatre jobs de 8 s, 2 s, 4 s et 2 s arrivent ensemble. Avec SJF, à quel instant celui de 8 s finit-il ?</p>
+<button type="button">8 s</button>
+<button type="button">14 s</button>
+<button type="button" data-right>16 s</button>
+<p class="why">SJF le passe en dernier : 2 + 2 + 4 = 8 s d'attente, puis ses 8 s. Il finit à 16 s.</p>
+</div>
+<div class="quiz">
+<p>Un job arrive à 10 s et finit à 45 s. Quel est son temps de rotation ?</p>
+<button type="button" data-right>35 s</button>
+<button type="button">45 s</button>
+<button type="button">55 s</button>
+<p class="why">Fin − arrivée : 45 − 10 = 35 s. Le temps écoulé avant son arrivée ne compte pas.</p>
+</div>
+<div class="quiz">
+<p>SJF a lancé un job de 100 s. Dix secondes plus tard arrivent deux jobs de 10 s. Que se passe-t-il ?</p>
+<button type="button" data-right>Ils attendent la fin du long</button>
+<button type="button">Ils passent devant le long aussitôt</button>
+<button type="button">Le long recommence depuis le début</button>
+<p class="why">SJF n'interrompt pas un job en cours : il ne choisit le plus court que parmi ceux qui attendent.</p>
+</div>
+<div class="quiz">
+<p>A (100 s), B et C (10 s chacun) passent en FIFO, puis en SJF. Qu'est-ce qui ne change pas de l'un à l'autre ?</p>
+<button type="button">Le temps de rotation moyen</button>
+<button type="button">L'instant où B se termine</button>
+<button type="button" data-right>La durée totale du travail</button>
+<p class="why">Dans les deux cas le CPU a fini les trois jobs à 120 s. Seul l'ordre change, et avec lui la moyenne : 110 s puis 50 s.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi ne peut-on pas toujours appliquer SJF ?</p>
+<button type="button">Il interrompt trop les jobs</button>
+<button type="button" data-right>Il faut connaître les durées</button>
+<button type="button">Il fait attendre les courts</button>
+<p class="why">SJF suppose qu'on connaît la durée de chaque job à l'avance. Et il n'interrompt pas un job en cours : c'est son autre limite.</p>
 </div>
 </section>
 </div>

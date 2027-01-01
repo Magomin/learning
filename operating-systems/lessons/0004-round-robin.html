@@ -54,6 +54,48 @@
 <button type="button">Réponse pire, plus de temps perdu</button>
 <p class="why">Chaque job attend moins avant son premier passage, mais le CPU fait dix fois plus de context switches.</p>
 </div>
+<div class="quiz">
+<p>Trois jobs de 20 s, 5 s et 5 s arrivent dans cet ordre. Avec FIFO, quel est le temps de réponse moyen ?</p>
+<button type="button">25 s</button>
+<button type="button">10 s</button>
+<button type="button" data-right>15 s</button>
+<p class="why">Ils commencent à 0, 20 et 25 s : (0 + 20 + 25) / 3 = 15 s. 25 s, c'est leur temps de rotation moyen.</p>
+</div>
+<div class="quiz">
+<p>A (8 s), B (2 s) et C (2 s) arrivent ensemble, dans cet ordre. Round robin, tranche de 2 s. À quel instant C finit-il ?</p>
+<button type="button" data-right>6 s</button>
+<button type="button">4 s</button>
+<button type="button">12 s</button>
+<p class="why">A prend de 0 à 2 s, B de 2 à 4 s et sort, C de 4 à 6 s et sort. Avec FIFO, C aurait fini à 12 s.</p>
+</div>
+<div class="quiz">
+<p>Tranche de 50 ms, context switch de 1 ms. Quelle part du temps est perdue en switches ?</p>
+<button type="button">Environ 20 %</button>
+<button type="button" data-right>Environ 2 %</button>
+<button type="button">Environ 5 %</button>
+<p class="why">1 ms perdue pour 50 ms de travail : environ 2 %. Avec une tranche de 10 ms, c'est environ 10 %.</p>
+</div>
+<div class="quiz">
+<p>Trois jobs égaux passent en round robin au lieu de passer l'un après l'autre. Pourquoi le temps de rotation moyen est-il pire ?</p>
+<button type="button">Chacun commence bien plus tard</button>
+<button type="button" data-right>Tous finissent vers la fin</button>
+<button type="button">Les switches doublent la durée</button>
+<p class="why">Chacun avance un peu à tour de rôle, donc aucun ne sort tôt : 13, 14 et 15 s au lieu de 5, 10 et 15 s pour trois jobs de 5 s.</p>
+</div>
+<div class="quiz">
+<p>De quoi SJF a-t-il besoin, dont round robin se passe ?</p>
+<button type="button">Un timer pour les interrompre</button>
+<button type="button">Une file de jobs prêts</button>
+<button type="button" data-right>La durée de chaque job</button>
+<p class="why">RR donne une tranche à chacun sans rien savoir des jobs. Le timer, c'est RR qui en a besoin, pour couper à la fin de la tranche.</p>
+</div>
+<div class="quiz">
+<p>Un job a besoin de 30 s, la tranche est de 10 s, d'autres jobs attendent. Que lui arrive-t-il après sa première tranche ?</p>
+<button type="button" data-right>Il repart en queue de file</button>
+<button type="button">Il continue jusqu'au bout sans pause</button>
+<button type="button">Il recommence depuis le tout début</button>
+<p class="why">Le timer l'interrompt : context switch. Il retourne au bout de la file avec 20 s de travail restant, rien n'est perdu.</p>
+</div>
 </section>
 </div>
 

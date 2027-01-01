@@ -56,6 +56,48 @@
 <button type="button">Il écrit NULL en priorité 16</button>
 <p class="why">NULL vide la case 8. Zéro est une valeur comme une autre : la case resterait occupée et l'horaire resterait bloqué dessous.</p>
 </div>
+<div class="quiz">
+<p>Case 5 : 40 %. Case 12 : 70 %. Case 16 : 20 %. Les autres sont à NULL. Que vaut la sortie ?</p>
+<button type="button">70 %</button>
+<button type="button" data-right>40 %</button>
+<button type="button">20 %</button>
+<p class="why">La sortie suit la case occupée la plus prioritaire, donc celle au plus petit numéro : la 5.</p>
+</div>
+<div class="quiz">
+<p>Case 2 : 0 %. Case 8 : 100 %. Case 16 : 60 %. L'opérateur écrit NULL en priorité 8. Que vaut la sortie ?</p>
+<button type="button">60 %</button>
+<button type="button">100 %</button>
+<button type="button" data-right>0 %</button>
+<p class="why">Vider la case 8 ne change rien tant que la case 2 est occupée : c'est elle qui commandait déjà, et elle commande toujours.</p>
+</div>
+<div class="quiz">
+<p>La case 10 contient 80 %. Un programme écrit 45 % sans préciser de priorité. Que vaut la sortie ?</p>
+<button type="button" data-right>80 %, la case 10 gagne</button>
+<button type="button">45 %, la dernière écriture gagne</button>
+<button type="button">45 %, écrit en case 1</button>
+<p class="why">Une écriture sans priorité va dans la case 16, la moins prioritaire. La case 10 est au-dessus : la sortie reste à 80 %.</p>
+</div>
+<div class="quiz">
+<p>Ton programme écrit 50 % en priorité 10 et la sortie reste à 100 %. Où regardes-tu d'abord ?</p>
+<button type="button" data-right>Les cases 1 à 9</button>
+<button type="button">Les cases 11 à 16</button>
+<button type="button">La propriété Relinquish_Default du point</button>
+<p class="why">Une sortie qui n'obéit pas : une case plus prioritaire que la tienne est occupée. Celles en dessous ne peuvent pas te bloquer.</p>
+</div>
+<div class="quiz">
+<p>L'alarme incendie tient la case 2. L'opérateur écrit alors 100 % en priorité 8. Que fait la sortie ?</p>
+<button type="button">Elle prend la dernière écriture</button>
+<button type="button" data-right>Elle suit toujours la sécurité</button>
+<button type="button">Elle passe à Relinquish_Default aussitôt</button>
+<p class="why">La valeur de l'opérateur est enregistrée en case 8, mais la case 2 est au-dessus. Elle ne comptera que quand la sécurité écrira NULL.</p>
+</div>
+<div class="quiz">
+<p>Si la dernière écriture gagnait, qu'arriverait-il au forçage de l'opérateur ?</p>
+<button type="button">Il bloquerait l'alarme incendie</button>
+<button type="button">Il resterait jusqu'au NULL</button>
+<button type="button" data-right>L'horaire l'effacerait en réécrivant</button>
+<p class="why">Au prochain passage de l'horaire, sa valeur remplacerait celle de l'opérateur. Le tableau garde les deux, chacune dans sa case.</p>
+</div>
 </section>
 </div>
 

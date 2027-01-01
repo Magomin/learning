@@ -48,11 +48,53 @@
 <p class="why">Moyenne pesée par la taille : 0,8 × 0,5 + 0,2 × 0 = 0,4. Le petit groupe pur pèse peu.</p>
 </div>
 <div class="quiz">
-<p>Un animal de 9 kg arrive dans l'arbre de la scène, arrêté après son premier split (poids ≤ 7). Que répond l'arbre ?</p>
+<p>Un arbre s'arrête après un seul split, poids ≤ 7 kg : à gauche 5 chats, à droite 1 chat et 4 chiens. Un animal de 9 kg arrive. Que répond l'arbre ?</p>
 <button type="button">Chat, à 100 %</button>
 <button type="button" data-right>Chien, à 80 %</button>
 <button type="button">Chien, à 100 %</button>
 <p class="why">9 > 7 : feuille de droite, 4 chiens sur 5. L'arbre se trompera sur un chat de 9 kg, c'est le prix de ne pas apprendre par cœur.</p>
+</div>
+<div class="quiz">
+<p>Un groupe contient 9 chats et 1 chien. Que vaut son Gini ?</p>
+<button type="button">0,1</button>
+<button type="button">0,82</button>
+<button type="button" data-right>0,18</button>
+<p class="why">1 − (0,9² + 0,1²) = 1 − (0,81 + 0,01) = 0,18. Le 0,82 est la somme des carrés, avant de la retirer de 1.</p>
+</div>
+<div class="quiz">
+<p>20 animaux, 10 chats et 10 chiens. Un split donne deux groupes de 10, chacun de Gini 0,32. Quel est son gain ?</p>
+<button type="button" data-right>0,18</button>
+<button type="button">0,32</button>
+<button type="button">0,34</button>
+<p class="why">Avant : 0,5. Après : 0,5 × 0,32 + 0,5 × 0,32 = 0,32. Gain : 0,5 − 0,32 = 0,18. Le 0,32 est le Gini d'après, pas ce qu'on a gagné.</p>
+</div>
+<div class="quiz">
+<p>Dans un groupe, les poids triés sont 3, 5 et 8 kg. Quels seuils l'arbre essaie-t-il ?</p>
+<button type="button">3 et 5</button>
+<button type="button" data-right>4 et 6,5</button>
+<button type="button">5 et 8</button>
+<p class="why">Un seuil est le milieu entre deux valeurs voisines : (3 + 5) / 2 = 4 et (5 + 8) / 2 = 6,5.</p>
+</div>
+<div class="quiz">
+<p>Un arbre ne fait aucune erreur sur ses données, et se trompe souvent sur des animaux jamais vus. Cause la plus probable ?</p>
+<button type="button">Il n'est pas assez profond</button>
+<button type="button" data-right>Il a poussé sans limite</button>
+<button type="button">Son premier split est mauvais</button>
+<p class="why">Sans profondeur maximale ni taille minimale de feuille, il finit par faire une feuille par cas particulier : il a appris les données par cœur, pas la règle.</p>
+</div>
+<div class="quiz">
+<p>Deux splits possibles : l'un gagne 0,10, l'autre 0,25. Le premier ouvrirait pourtant un meilleur arbre plus bas. Lequel l'arbre prend-il ?</p>
+<button type="button">Le gain de 0,10</button>
+<button type="button">Les deux, puis compare</button>
+<button type="button" data-right>Le gain de 0,25</button>
+<p class="why">Il garde le plus grand gain sur le moment et ne revient jamais en arrière : il ne regarde pas ce que le split permettrait ensuite.</p>
+</div>
+<div class="quiz">
+<p>Un split a un gain de 0. Que dit ce chiffre ?</p>
+<button type="button" data-right>Les groupes sont aussi mélangés qu'avant</button>
+<button type="button">Les deux groupes sont devenus purs</button>
+<button type="button">Le split a mélangé encore plus</button>
+<p class="why">Gain = Gini d'avant − Gini d'après. À 0, les deux groupes ont en moyenne le même mélange que le groupe de départ, comme « âge ≤ 4 ans » dans la scène.</p>
 </div>
 </section>
 </div>

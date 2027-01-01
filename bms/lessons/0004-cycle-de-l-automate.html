@@ -53,6 +53,48 @@
 <button type="button">La sonde garde la valeur</button>
 <p class="why">Une pièce met des minutes à gagner un degré : entre deux cycles, la température n'a presque pas bougé.</p>
 </div>
+<div class="quiz">
+<p>Règle du programme : consigne 21 °C, 30 % de vanne par degré d'écart. L'automate lit 19,8 °C. Que calcule le programme ?</p>
+<button type="button">12 %</button>
+<button type="button">30 %</button>
+<button type="button" data-right>36 %</button>
+<p class="why">Écart : 21 − 19,8 = 1,2 °C. Puis 1,2 × 30 = 36 %.</p>
+</div>
+<div class="quiz">
+<p>Règle du programme : consigne 21 °C, 30 % de vanne par degré d'écart. Au début du cycle l'automate lit 20,5 °C ; pendant le programme, la sonde tombe à 19,5 °C. Quelle ouverture écrit-il à la fin de ce cycle ?</p>
+<button type="button" data-right>15 %</button>
+<button type="button">30 %</button>
+<button type="button">45 %</button>
+<p class="why">Il calcule sur la photo du début : 21 − 20,5 = 0,5 °C, fois 30, soit 15 %. Les 45 % qui correspondent à 19,5 °C viendront au cycle suivant.</p>
+</div>
+<div class="quiz">
+<p>Un cycle dure 100 ms. La sonde change juste après la lecture des entrées. Quand la vanne reçoit-elle un ordre qui en tient compte ?</p>
+<button type="button">Environ 100 ms plus tard</button>
+<button type="button" data-right>Environ 200 ms plus tard</button>
+<button type="button">Environ 300 ms plus tard</button>
+<p class="why">Ce cycle se termine sur l'ancienne photo. Le suivant lit la nouvelle valeur, et n'écrit sa sortie qu'à sa fin : presque deux cycles en tout.</p>
+</div>
+<div class="quiz">
+<p>À un instant donné la sonde est à 18 °C, mais la vanne est encore à l'ouverture calculée pour 19 °C. Quelle est l'explication normale ?</p>
+<button type="button" data-right>Le cycle suivant la lira</button>
+<button type="button">La sonde est en panne</button>
+<button type="button">Le programme a une erreur</button>
+<p class="why">La sonde a bougé après la photo des entrées. La sortie reste celle des entrées lues au début du cycle, jusqu'à l'écriture du cycle suivant.</p>
+</div>
+<div class="quiz">
+<p>Un automate a vingt entrées. Quand les lit-il ?</p>
+<button type="button">Chacune, quand le programme l'utilise</button>
+<button type="button" data-right>Toutes, au début du cycle</button>
+<button type="button">Chacune, aussitôt qu'elle a changé</button>
+<p class="why">Le premier geste lit toutes les entrées d'un coup et les range en mémoire. Le programme ne regarde ensuite que cette copie.</p>
+</div>
+<div class="quiz">
+<p>Le programme vient de calculer 60 %, mais l'écriture n'a pas encore eu lieu. Où se trouve ce 60 % ?</p>
+<button type="button">Sur la borne de sortie</button>
+<button type="button">Dans la mémoire des entrées</button>
+<button type="button" data-right>Dans la mémoire des sorties</button>
+<p class="why">Le résultat du programme est rangé dans la mémoire des sorties. La borne, elle, garde l'ancienne valeur jusqu'au troisième geste.</p>
+</div>
 </section>
 </div>
 

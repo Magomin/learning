@@ -55,6 +55,48 @@
 <button type="button" data-right>Aucun des deux</button>
 <p class="why">C'est le code de l'OS qui tourne. Voilà le coût d'un context switch.</p>
 </div>
+<div class="quiz">
+<p>Sur une machine, un context switch coûte 2 microsecondes et l'OS en fait 300 en une seconde. Pendant combien de temps aucun programme n'a-t-il avancé ?</p>
+<button type="button">150 microsecondes</button>
+<button type="button">300 microsecondes</button>
+<button type="button" data-right>600 microsecondes</button>
+<p class="why">300 × 2 = 600 microsecondes : pendant chaque switch, c'est le code de l'OS qui tourne. Ces deux chiffres sont un exemple inventé.</p>
+</div>
+<div class="quiz">
+<p>A est sur le CPU, B attend une réponse du disque, C attend son tour. Quels sont leurs états, dans cet ordre ?</p>
+<button type="button">running, ready, blocked</button>
+<button type="button" data-right>running, blocked, ready</button>
+<button type="button">running, ready, ready</button>
+<p class="why">Blocked : il attend autre chose que le CPU, ici le disque. Ready : il ne lui manque que le CPU.</p>
+</div>
+<div class="quiz">
+<p>Un programme boucle sans fin et ne demande jamais rien à l'OS. Comment l'OS reprend-il le CPU ?</p>
+<button type="button" data-right>Le timer interrompt le CPU</button>
+<button type="button">Il attend un system call</button>
+<button type="button">Le programme finit par céder</button>
+<p class="why">Le timer, armé par l'OS, interrompt le CPU toutes les quelques millisecondes : le matériel saute alors dans le code de l'OS, que le programme le veuille ou non.</p>
+</div>
+<div class="quiz">
+<p>Si l'OS chargeait les registres de B sans avoir sauvé ceux de A, que perdrait A ?</p>
+<button type="button">Le contenu de sa mémoire</button>
+<button type="button">Son tour dans la file</button>
+<button type="button" data-right>L'endroit où il en était</button>
+<p class="why">Le CPU n'a qu'un jeu de registres : ceux de B écraseraient le PC et les registres de A, qui ne saurait plus où reprendre.</p>
+</div>
+<div class="quiz">
+<p>Le timer interrompt A et l'OS passe à B. Dans quel état est A maintenant ?</p>
+<button type="button">Blocked</button>
+<button type="button" data-right>Ready</button>
+<button type="button">Running</button>
+<p class="why">A n'attend rien d'autre que son tour sur le CPU : il est ready. Blocked, ce serait attendre autre chose, comme une réponse du disque.</p>
+</div>
+<div class="quiz">
+<p>Après un switch, B retrouve son PC et ses registres intacts. Qu'est-ce qui est encore rempli des données de A ?</p>
+<button type="button" data-right>Les caches du CPU</button>
+<button type="button">Le PCB de B</button>
+<button type="button">Les registres du CPU</button>
+<p class="why">C'est le coût caché d'un switch : les caches du CPU sont remplis des données de l'ancien process.</p>
+</div>
 </section>
 </div>
 

@@ -47,11 +47,53 @@
 <p class="why">Thread 2 lit 51, la valeur déjà écrite par Thread 1. Sans entremêlement, rien ne se perd.</p>
 </div>
 <div class="quiz">
-<p>Tu lances dix fois ce programme à deux threads. Que vois-tu ?</p>
+<p>Deux threads font chacun +1 sur le même counter, sans protection. Tu lances ce programme dix fois. Que vois-tu ?</p>
 <button type="button">Toujours le bon résultat</button>
 <button type="button" data-right>Un résultat qui varie</button>
 <button type="button">Toujours le même faux</button>
 <p class="why">Tout dépend de l'endroit où tombent les interruptions, qui change à chaque exécution. C'est ce qui rend ces bugs si difficiles à reproduire.</p>
+</div>
+<div class="quiz">
+<p>counter vaut 7. Thread 1 lit et ajoute, puis est interrompu. Thread 2 fait deux fois +1 en entier. Thread 1 reprend et écrit. Valeur finale ?</p>
+<button type="button">10</button>
+<button type="button">9</button>
+<button type="button" data-right>8</button>
+<p class="why">Thread 1 a 8 dans son registre. Thread 2 amène counter à 9, puis Thread 1 écrit son 8 par-dessus : deux additions sont perdues.</p>
+</div>
+<div class="quiz">
+<p>counter vaut 30. Thread 1 a lu et ajouté, mais pas encore écrit. Que valent son registre et counter ?</p>
+<button type="button">Registre 31, counter 31</button>
+<button type="button" data-right>Registre 31, counter 30</button>
+<button type="button">Registre 30, counter 31</button>
+<p class="why">L'addition se fait dans le registre. Tant que la troisième instruction n'a pas tourné, la mémoire contient toujours 30.</p>
+</div>
+<div class="quiz">
+<p>Thread 1 a calculé 51 mais n'a pas encore écrit. Pourquoi Thread 2 ne peut-il pas voir ce 51 ?</p>
+<button type="button" data-right>Il n'existe que dans un registre</button>
+<button type="button">La mémoire est privée par thread</button>
+<button type="button">Le switch a effacé ce registre</button>
+<p class="why">Chaque thread a ses propres registres ; seule la mémoire est partagée, et elle contient encore 50.</p>
+</div>
+<div class="quiz">
+<p>Deux threads font chacun +1, mais chacun sur son propre compteur. Une mise à jour peut-elle se perdre ?</p>
+<button type="button">Oui, dès qu'on interrompt</button>
+<button type="button">Oui, mais très rarement</button>
+<button type="button" data-right>Non, aucune donnée partagée</button>
+<p class="why">Une race condition demande une donnée que les deux threads touchent. Ici aucun ne lit ni n'écrit le compteur de l'autre.</p>
+</div>
+<div class="quiz">
+<p>counter vaut 0. Deux threads font chacun +1, sans aucune protection. Quelles valeurs finales sont possibles ?</p>
+<button type="button" data-right>1 ou 2</button>
+<button type="button">0 ou 2</button>
+<button type="button">2 ou 3</button>
+<p class="why">2 si l'un écrit avant que l'autre lise, 1 si les deux lisent 0 avant qu'aucun n'écrive.</p>
+</div>
+<div class="quiz">
+<p>À quel moment interrompre Thread 1 ne peut-il plus faire perdre de mise à jour ?</p>
+<button type="button">Après sa lecture</button>
+<button type="button" data-right>Après son écriture</button>
+<button type="button">Après son addition</button>
+<p class="why">Une fois counter écrit, l'autre thread lit la nouvelle valeur. Avant, il repart de l'ancienne, et l'une des deux écritures écrase l'autre.</p>
 </div>
 </section>
 </div>

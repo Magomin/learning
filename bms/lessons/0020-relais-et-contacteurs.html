@@ -56,6 +56,48 @@
 <button type="button">La sortie DO, qui retombe seule</button>
 <p class="why">Le thermique n'est pas un fusible : il ouvre seulement un petit contact dans le circuit de la bobine. C'est le contacteur qui ouvre la puissance.</p>
 </div>
+<div class="quiz">
+<p>Commande à 1, retour à 0. Le relais a collé et le thermique n'a pas déclenché. Que reste-t-il à vérifier ?</p>
+<button type="button">La sortie de l'automate</button>
+<button type="button" data-right>La bobine du contacteur</button>
+<button type="button">Le contact auxiliaire seul</button>
+<p class="why">Dans l'ordre : relais, bobine du contacteur, thermique. Le premier et le dernier sont écartés : reste la bobine, ou le fil qui l'alimente.</p>
+</div>
+<div class="quiz">
+<p>Commande à 1, retour à 0, et pourtant tu vois le ventilateur tourner. Que soupçonnes-tu ?</p>
+<button type="button" data-right>Le contact auxiliaire ou son câblage</button>
+<button type="button">Le relais thermique du moteur déclenché</button>
+<button type="button">La bobine du contacteur est coupée</button>
+<p class="why">Si le moteur tourne, le contacteur a collé. Le retour vient du contact auxiliaire câblé sur la DI : c'est cette chaîne qui ne dit pas la vérité.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi ne branche-t-on pas la sortie DO directement sur le moteur ?</p>
+<button type="button">Elle fournit du 230 V alternatif</button>
+<button type="button">Elle ne commute pas assez vite</button>
+<button type="button" data-right>Elle fournit trop peu de courant</button>
+<p class="why">La sortie donne un petit courant en 24 V, le moteur demande du 400 V triphasé sous plusieurs ampères. D'où le relais, puis le contacteur.</p>
+</div>
+<div class="quiz">
+<p>Un relais a sa bobine en 24 V continu et son contact sur du 230 V alternatif. Pourquoi est-ce possible ?</p>
+<button type="button">Le relais transforme la tension</button>
+<button type="button">Le contact redresse le courant</button>
+<button type="button" data-right>Bobine et contact sont isolés</button>
+<p class="why">Ils ne se touchent pas électriquement : la bobine attire une pièce mobile, c'est tout. Ce sont deux circuits distincts.</p>
+</div>
+<div class="quiz">
+<p>Le relais thermique vient de déclencher. Que lit-on sur la supervision ?</p>
+<button type="button">DO à 0, retour à 0</button>
+<button type="button" data-right>DO à 1, retour à 0</button>
+<button type="button">DO à 1, retour à 1</button>
+<p class="why">L'automate n'a rien changé à son ordre, mais le contacteur est retombé, et le contact auxiliaire avec lui : commande sans retour.</p>
+</div>
+<div class="quiz">
+<p>Si les contacts de puissance étaient normalement fermés, que ferait le moteur quand l'automate s'éteint ?</p>
+<button type="button" data-right>Il tournerait sans arrêt</button>
+<button type="button">Il s'arrêterait de lui-même</button>
+<button type="button">Il déclencherait le thermique</button>
+<p class="why">Bobine non alimentée, un contact normalement fermé laisse passer le courant. C'est pour que la panne arrête le moteur qu'on les prend normalement ouverts.</p>
+</div>
 </section>
 </div>
 

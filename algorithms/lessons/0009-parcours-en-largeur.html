@@ -41,18 +41,60 @@
 <p class="why">S enfile T et U. T enfile V, derrière U. U ne trouve rien de nouveau. V enfile W.</p>
 </div>
 <div class="quiz">
-<p>Même graphe, même départ. À quel niveau se trouve W ?</p>
+<p>Arêtes : S–T, S–U, T–V, U–V, V–W. Parcours en largeur depuis S, qui est au niveau 0. À quel niveau se trouve W ?</p>
 <button type="button" data-right>Au niveau 3</button>
 <button type="button">Au niveau 2</button>
 <button type="button">Au niveau 4</button>
 <p class="why">S est au niveau 0, T et U au niveau 1, V au niveau 2, et W, découvert par V, au niveau 3.</p>
 </div>
 <div class="quiz">
-<p>On remplace la file par une pile, sans rien changer d'autre. Que perd-on ?</p>
+<p>Dans un parcours en largeur, on remplace la file par une pile, sans rien changer d'autre. Que perd-on ?</p>
 <button type="button">La visite de certains sommets</button>
 <button type="button">Rien, le résultat est identique</button>
 <button type="button" data-right>Les distances les plus courtes</button>
 <p class="why">Tous les sommets sont encore visités, mais la pile plonge d'abord au plus loin : un sommet peut être atteint par un détour avant de l'être par son plus court chemin.</p>
+</div>
+<div class="quiz">
+<p>Arêtes : K–L, K–M, L–N, M–N, N–O, M–P. On part de K, voisins pris dans l'ordre alphabétique. Quel sommet découvre N ?</p>
+<button type="button">Le sommet M</button>
+<button type="button">Le sommet K</button>
+<button type="button" data-right>Le sommet L</button>
+<p class="why">K enfile L puis M. L sort le premier et trouve N, qu'il marque. Quand M sort à son tour, N est déjà marqué : il l'ignore.</p>
+</div>
+<div class="quiz">
+<p>Arêtes : K–L, K–M, L–N, M–N, N–O, M–P. On part de K, voisins pris dans l'ordre alphabétique. Juste après avoir défilé L, que contient la file, tête en premier ?</p>
+<button type="button" data-right>M puis N</button>
+<button type="button">N puis M</button>
+<button type="button">N puis P</button>
+<p class="why">K a enfilé L et M. L sort, et son seul voisin nouveau, N, entre derrière M. P n'entrera que lorsque M sera défilé.</p>
+</div>
+<div class="quiz">
+<p>On marque un sommet seulement quand on le défile, au lieu de le marquer quand on l'enfile. Que risque-t-on ?</p>
+<button type="button">Il ne sera jamais visité du tout</button>
+<button type="button" data-right>Il entre deux fois dans la file</button>
+<button type="button">Il sort de la file trop tôt</button>
+<p class="why">Tant qu'il attend dans la file sans être marqué, un autre voisin peut le croire nouveau et l'enfiler encore.</p>
+</div>
+<div class="quiz">
+<p>Un graphe de 10 sommets, tous atteints depuis le départ, et 15 arêtes. Combien de sommets défilés, puis combien de regards sur une arête en tout ?</p>
+<button type="button">10 puis 15</button>
+<button type="button">15 puis 30</button>
+<button type="button" data-right>10 puis 30</button>
+<p class="why">Chaque sommet est défilé une fois : 10. Chaque arête est regardée depuis ses deux bouts : 2 × 15 = 30.</p>
+</div>
+<div class="quiz">
+<p>Le sommet défilé a un voisin déjà marqué. Que fait-on de ce voisin ?</p>
+<button type="button" data-right>On l'ignore, il garde son niveau</button>
+<button type="button">On l'enfile encore, derrière les autres</button>
+<button type="button">On lui donne le nouveau niveau</button>
+<p class="why">Marqué veut dire déjà découvert, par un chemin au moins aussi court. Son niveau est le bon et il n'entre pas une seconde fois dans la file.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi le premier chemin qui atteint un sommet est-il le plus court ?</p>
+<button type="button">Les voisins sont pris par ordre alphabétique</button>
+<button type="button" data-right>La file sert les niveaux dans l'ordre</button>
+<button type="button">Chaque arête est regardée une seule fois</button>
+<p class="why">Un nouveau sommet entre derrière tous ceux de son niveau et du précédent : tout le niveau 1 passe avant le niveau 2. Un sommet est donc découvert par le moins de sauts possible.</p>
 </div>
 </section>
 </div>

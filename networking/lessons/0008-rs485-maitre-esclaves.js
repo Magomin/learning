@@ -34,7 +34,7 @@
       { name: 'Chacun lit l\'adresse', text: 'Le compteur et la sonde lisent « 02 » : ce n\'est pas leur adresse, ils restent muets. Le variateur reconnaît la sienne, vérifie le CRC, et prépare sa réponse.',
         show: BASE, state: { s1: 'off', s2: 'on', s3: 'off' }, badge: { s1: 'pas moi', s2: 'c\'est moi', s3: 'pas moi' },
         metrics: { 'Qui parle': 'personne' } },
-      { name: 'Le 2 répond', text: 'Le variateur émet : <b>02</b> 03 04 00 D7 00 00 79 0B. Son adresse, la fonction, 4 octets de données (le premier registre vaut 00 D7, soit 215), le CRC. La réponse parcourt toute la paire : le maître la prend, les deux autres l\'entendent et l\'ignorent.',
+      { name: 'Le 2 répond', text: 'Le variateur émet : <b>02</b> 03 04 00 D7 00 00 79 0B. Son adresse, la fonction, le nombre d\'octets qui suivent (04), ces 4 octets de données (le premier registre vaut 00 D7 en hexadécimal, soit 13 × 16 + 7 = 215), le CRC. La réponse parcourt toute la paire : le maître la prend, les deux autres l\'entendent et l\'ignorent.',
         show: BASE, state: { s2: 'on', m: 'ok' }, badge: { s2: 'registre = 215' },
         flow: [{ path: ['s2', 's1', 'm'], kind: 'réponse de l\'esclave' }, { path: ['s2', 's3'], kind: 'réponse de l\'esclave' }],
         metrics: { 'Qui parle': 'l\'esclave 2' } },

@@ -54,6 +54,48 @@
 <button type="button" data-right>Un</button>
 <p class="why">Le CPU n'exécute qu'un programme à la fois. L'OS passe de l'un à l'autre assez vite pour donner l'impression des cinq.</p>
 </div>
+<div class="quiz">
+<p>Un programme en user mode exécute une instruction qui écrit directement sur le disque. Que fait le processeur ?</p>
+<button type="button">Il passe en kernel mode</button>
+<button type="button">Il écrit puis prévient l'OS</button>
+<button type="button" data-right>Il refuse et prévient l'OS</button>
+<p class="why">En user mode, le processeur refuse l'accès direct au matériel et prévient l'OS, qui en général tue le programme.</p>
+</div>
+<div class="quiz">
+<p>A, B et C tournent. C tente d'écrire sur le disque sans passer par l'OS, qui le tue. Que deviennent A et B ?</p>
+<button type="button" data-right>Ils continuent sans rien voir</button>
+<button type="button">Ils sont tués eux aussi</button>
+<button type="button">Ils attendent qu'il soit relancé</button>
+<p class="why">L'OS protège chaque programme des autres : la faute de C ne touche que C.</p>
+</div>
+<div class="quiz">
+<p>Un programme appelle write(). Dans quel mode est le processeur pendant que l'OS écrit, puis juste après ?</p>
+<button type="button">User, puis retour en kernel</button>
+<button type="button" data-right>Kernel, puis retour en user</button>
+<button type="button">Kernel, et il y reste</button>
+<p class="why">Le trap passe en kernel mode pour que l'OS fasse le travail, puis l'OS rend la main au programme en user mode.</p>
+</div>
+<div class="quiz">
+<p>L'OS donne à chaque programme une mémoire privée. Pourquoi pas un disque privé à chacun ?</p>
+<button type="button">Le disque est trop lent</button>
+<button type="button" data-right>Les fichiers servent à plusieurs</button>
+<button type="button">Le disque est trop petit</button>
+<p class="why">Un fichier doit survivre à l'extinction et pouvoir servir à plusieurs programmes : le file system range ceux de tous et décide qui a le droit de les lire.</p>
+</div>
+<div class="quiz">
+<p>Laquelle de ces phrases est fausse ?</p>
+<button type="button" data-right>Un programme change de mode seul</button>
+<button type="button">Un system call passe par l'OS</button>
+<button type="button">L'OS, lui, tourne en kernel mode</button>
+<p class="why">Un programme ne choisit pas son mode : c'est le trap d'un system call qui fait passer en kernel mode, et c'est alors le code de l'OS qui tourne.</p>
+</div>
+<div class="quiz">
+<p>Sans OS, rien n'empêche A de garder le CPU pour toujours. Avec un OS, que se passe-t-il ?</p>
+<button type="button">A le rend de lui-même</button>
+<button type="button">L'OS le tue sans attendre</button>
+<button type="button" data-right>L'OS l'arrête après un instant</button>
+<p class="why">L'OS fait tourner A un court instant, l'arrête, passe à B puis à C, et recommence : A retrouve le CPU à son tour.</p>
+</div>
 </section>
 </div>
 

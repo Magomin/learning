@@ -54,6 +54,48 @@
 <button type="button">Peu importe : les deux structures conviennent</button>
 <p class="why">Avec une pile, la plus ancienne alarme resterait au fond tant qu'il en arrive de nouvelles.</p>
 </div>
+<div class="quiz">
+<p>Pile vide. On fait : empiler A, empiler B, dépiler, empiler C, empiler D, dépiler, dépiler. Dans quel ordre sortent les éléments ?</p>
+<button type="button">A, B, C</button>
+<button type="button">D, C, B</button>
+<button type="button" data-right>B, D, C</button>
+<p class="why">Le premier « dépiler » rend le sommet du moment, B. Puis C et D se posent sur A : D sort, puis C. A reste au fond.</p>
+</div>
+<div class="quiz">
+<p>File vide. On enfile 4, 7, 9, on défile une fois, on enfile 2, on défile une fois. Que reste-t-il, de la tête vers l'arrière ?</p>
+<button type="button" data-right>9 puis 2</button>
+<button type="button">2 puis 9</button>
+<button type="button">4 puis 7</button>
+<p class="why">Le premier « défiler » sort 4, le second 7. 2 est entré par l'arrière, derrière 9.</p>
+</div>
+<div class="quiz">
+<p>En Python, pourquoi <code>list.pop(0)</code> coûte-t-il cher sur une longue liste ?</p>
+<button type="button">Il parcourt la liste jusqu'au bout</button>
+<button type="button" data-right>Il décale tous les autres éléments</button>
+<button type="button">Il trie la liste après coup</button>
+<p class="why">Retirer le premier oblige à décaler tout le reste d'une place : O(n). <code>collections.deque</code> et <code>popleft()</code> le font en temps constant.</p>
+</div>
+<div class="quiz">
+<p>Un éditeur doit annuler les actions une par une, la plus récente d'abord. Où les ranger ?</p>
+<button type="button">Une file, elle rend la dernière</button>
+<button type="button">Une file, elle rend la première</button>
+<button type="button" data-right>Une pile, elle rend la dernière</button>
+<p class="why">Dernier entré, premier sorti : c'est la pile. Une file rendrait la plus ancienne action d'abord.</p>
+</div>
+<div class="quiz">
+<p>Une pile et une file rangent les mêmes éléments, aux mêmes coûts. Qu'est-ce qui les distingue vraiment ?</p>
+<button type="button" data-right>Le bout par où l'on sort</button>
+<button type="button">Le bout par où l'on entre</button>
+<button type="button">Le temps que prend un retrait</button>
+<p class="why">Dans les deux on ajoute à un bout, en temps constant. La pile ressort par ce même bout, la file par l'autre : de là l'ordre inverse ou l'ordre d'arrivée.</p>
+</div>
+<div class="quiz">
+<p>On empile A, B, C. Puis on dépile tout, en enfilant chaque élément sorti dans une file. Dans quel ordre la file les rend-elle ?</p>
+<button type="button">A, B, C</button>
+<button type="button" data-right>C, B, A</button>
+<button type="button">C, A, B</button>
+<p class="why">La pile rend C, B, A : l'ordre inversé. La file rend ses arrivées dans l'ordre, donc C, B, A encore. Elle ne remet rien à l'endroit.</p>
+</div>
 </section>
 </div>
 

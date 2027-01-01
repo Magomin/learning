@@ -53,6 +53,48 @@
 <button type="button">Automate, puis capteur, puis supervision</button>
 <p class="why">Le capteur envoie son signal à l'automate ; l'automate en fait une alarme et l'envoie à la supervision par le réseau.</p>
 </div>
+<div class="quiz">
+<p>Le réseau du bâtiment tombe en panne alors qu'une salle est à 18 °C pour une consigne de 21 °C. Que fait la vanne de chauffage ?</p>
+<button type="button" data-right>Son automate continue de l'ouvrir</button>
+<button type="button">Elle se ferme faute d'ordre</button>
+<button type="button">Elle reste figée sans bouger</button>
+<p class="why">L'automate lit la sonde et commande la vanne par des fils, pas par le réseau. La panne ne coupe que ce qui monte vers la supervision et les réglages qui en descendent.</p>
+</div>
+<div class="quiz">
+<p>Une installation compte 4 sondes, 2 vannes, 1 ventilateur, 2 automates et 1 écran de supervision. Combien d'appareils sont au niveau terrain ?</p>
+<button type="button">4 appareils</button>
+<button type="button" data-right>7 appareils</button>
+<button type="button">9 appareils</button>
+<p class="why">Le terrain, ce sont les capteurs et les actionneurs : 4 sondes, 2 vannes et 1 ventilateur. Les automates sont un niveau au-dessus.</p>
+</div>
+<div class="quiz">
+<p>Un message BACnet passe sur le réseau du bâtiment. Entre quels appareils ?</p>
+<button type="button">Une sonde et son automate</button>
+<button type="button">Un automate et sa vanne</button>
+<button type="button" data-right>Un automate et la supervision</button>
+<p class="why">Entre le terrain et l'automate il n'y a que des signaux électriques. Les messages, dans un langage commun comme BACnet, voyagent entre les automates et la supervision.</p>
+</div>
+<div class="quiz">
+<p>L'exploitant baisse la consigne d'une salle de 21 à 19 °C depuis son écran. Par où ce réglage part-il ?</p>
+<button type="button" data-right>Par le réseau, vers un automate</button>
+<button type="button">Par un fil, vers la vanne</button>
+<button type="button">Par le réseau, vers la sonde</button>
+<p class="why">La supervision ne parle qu'aux automates, par le réseau. C'est ensuite l'automate qui applique la consigne sur sa vanne.</p>
+</div>
+<div class="quiz">
+<p>Une sonde et une vanne ne font pas le même travail, et pourtant elles sont au même niveau. Pourquoi ?</p>
+<button type="button">Toutes deux mesurent la salle</button>
+<button type="button" data-right>Aucune des deux ne décide</button>
+<button type="button">Toutes deux parlent en réseau</button>
+<p class="why">L'une mesure, l'autre agit, mais ni l'une ni l'autre ne décide : c'est ce qui fait le niveau terrain. La décision est dans l'automate.</p>
+</div>
+<div class="quiz">
+<p>Un automate lit 3 sondes et commande 2 vannes. Combien de signaux électriques le relient au terrain ?</p>
+<button type="button">1 signal</button>
+<button type="button">3 signaux</button>
+<button type="button" data-right>5 signaux</button>
+<p class="why">Un fil par mesure ou par ordre : 3 mesures qui montent et 2 ordres qui descendent. Le lien unique, c'est le réseau, de l'autre côté de l'automate.</p>
+</div>
 </section>
 </div>
 

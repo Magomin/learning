@@ -41,7 +41,7 @@
 <p class="why">m = 0,9 × 0 + 1 = 1, puis m = 0,9 × 1 − 1 = −0,1. SGD aurait fait un pas entier dans chaque sens ; momentum annule presque le second : c'est le zigzag qui s'éteint.</p>
 </div>
 <div class="quiz">
-<p>Cinquième pas de momentum sur le plateau de la scène (m = −0,344 ; w = 0,905). Nouveau w ?</p>
+<p>Momentum (m ← 0,9 × m + gradient, puis w ← w − lr × m), lr = 1, sur un plateau de pente −0,1. Après quatre pas, m = −0,344 et w = 0,905. Que vaut w après le cinquième ?</p>
 <button type="button" data-right>1,31</button>
 <button type="button">1,01</button>
 <button type="button">1,25</button>
@@ -53,6 +53,48 @@
 <button type="button">−0,5</button>
 <button type="button" data-right>−0,001</button>
 <p class="why">m̂ = 500 et √v̂ = 500 : le rapport vaut 1, le pas vaut lr. SGD avec le même lr aurait sauté de 0,5.</p>
+</div>
+<div class="quiz">
+<p>SGD : w = 2, learning rate 0,1, gradient +3. Que vaut w après le pas ?</p>
+<button type="button">2,3</button>
+<button type="button" data-right>1,7</button>
+<button type="button">−1</button>
+<p class="why">w ← w − lr × gradient = 2 − 0,1 × 3 = 1,7. Le 2,3 avance dans le sens de la pente, le −1 oublie le learning rate.</p>
+</div>
+<div class="quiz">
+<p>Momentum, β = 0,9, m part de 0. Deux gradients de suite valent +2. Que vaut m après le second ?</p>
+<button type="button">4</button>
+<button type="button">2</button>
+<button type="button" data-right>3,8</button>
+<p class="why">m = 0,9 × 0 + 2 = 2, puis m = 0,9 × 2 + 2 = 3,8. Il reste 90 % de l'ancienne vitesse, pas toute : ce n'est pas une simple somme.</p>
+</div>
+<div class="quiz">
+<p>Momentum avec β = 0,5, et un gradient qui vaut toujours 1. Vers quoi tend m ?</p>
+<button type="button" data-right>2</button>
+<button type="button">10</button>
+<button type="button">1,5</button>
+<p class="why">m tend vers gradient / (1 − β) = 1 / 0,5 = 2. Le 10 est la limite pour β = 0,9 ; 1,5 n'est que la valeur au deuxième pas.</p>
+</div>
+<div class="quiz">
+<p>Premier pas d'Adam (β₁ = 0,9), gradient +4. Que vaut m avant la bias correction ?</p>
+<button type="button">4</button>
+<button type="button">3,6</button>
+<button type="button" data-right>0,4</button>
+<p class="why">m = 0,9 × 0 + 0,1 × 4 = 0,4 : dix fois trop petit, parce que m part de 0. La bias correction le redresse : 0,4 / (1 − 0,9) = 4.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi le learning rate par défaut d'Adam est-il si petit, 0,001 ?</p>
+<button type="button" data-right>Chaque pas vaut toujours environ lr</button>
+<button type="button">Ses gradients sont toujours très grands</button>
+<button type="button">La bias correction double chaque pas</button>
+<p class="why">Adam divise par √v̂ : la taille du gradient s'annule et le pas vaut environ lr, quelle que soit la pente. Avec lr = 1, chaque paramètre sauterait de 1 à chaque pas.</p>
+</div>
+<div class="quiz">
+<p>La pente devient 1000 fois plus forte. Par combien le pas de SGD est-il multiplié, et celui d'Adam ?</p>
+<button type="button">SGD 1, Adam 1000</button>
+<button type="button" data-right>SGD 1000, Adam 1</button>
+<button type="button">SGD 1000, Adam 1000</button>
+<p class="why">Le pas de SGD est lr × gradient : il suit la pente. Adam divise par √v̂, qui grandit autant que le gradient : son pas reste à peu près lr.</p>
 </div>
 </section>
 </div>

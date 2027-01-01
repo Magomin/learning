@@ -53,6 +53,48 @@
 <button type="button">Cinq flèches, cinq nœuds</button>
 <p class="why">Chaque nœud voit sa flèche réécrite une fois, y compris le premier, qui pointe désormais vers null. Tout se fait sur place.</p>
 </div>
+<div class="quiz">
+<p>Liste P → Q → R → S → null. Après deux tours de boucle complets, vers quoi pointe la flèche de Q ?</p>
+<button type="button">Vers R</button>
+<button type="button">Vers null</button>
+<button type="button" data-right>Vers P</button>
+<p class="why">Le premier tour retourne la flèche de P vers null, le deuxième celle de Q vers P. R et S n'ont pas encore été touchés.</p>
+</div>
+<div class="quiz">
+<p>On inverse une liste de 6 nœuds. Combien de tours de boucle, et dans quel état s'arrête-t-elle ?</p>
+<button type="button">Cinq tours, puis cur null</button>
+<button type="button" data-right>Six tours, puis cur null</button>
+<button type="button">Six tours, puis prev null</button>
+<p class="why">Un tour par nœud, le dernier compris. La boucle s'arrête quand cur vaut null ; prev, lui, est sur le dernier nœud, la nouvelle tête.</p>
+</div>
+<div class="quiz">
+<p>La boucle est finie et tu renvoies <code>cur</code> comme nouvelle tête, au lieu de <code>prev</code>. Qu'obtiens-tu ?</p>
+<button type="button" data-right>Une liste vide, null</button>
+<button type="button">La liste d'origine intacte</button>
+<button type="button">Le seul dernier nœud</button>
+<p class="why">La boucle s'arrête justement parce que cur vaut null. La liste inversée commence à prev.</p>
+</div>
+<div class="quiz">
+<p>À la fin d'un tour, tu écris <code>cur = next</code> avant <code>prev = cur</code>. Sur quoi se retrouve prev ?</p>
+<button type="button">Le nœud juste avant cur</button>
+<button type="button">Toujours null, comme au départ</button>
+<button type="button" data-right>Le même nœud que cur</button>
+<p class="why">cur a déjà avancé quand prev le copie : les deux pointent le même nœud, et celui qu'on vient de retourner n'est plus tenu par personne. L'ordre des lignes compte.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi prev vaut-il <i>null</i> au départ ?</p>
+<button type="button">La liste est vide au départ</button>
+<button type="button" data-right>La tête deviendra le dernier nœud</button>
+<button type="button">cur n'a pas encore de suivant</button>
+<p class="why">prev est ce vers quoi la flèche de cur va pointer. Le premier nœud sera le dernier de la liste inversée : sa flèche doit mener à null.</p>
+</div>
+<div class="quiz">
+<p>Un nœud existe encore en mémoire, mais plus aucune flèche ne pointe vers lui. Pourquoi est-il perdu ?</p>
+<button type="button" data-right>On n'avance que par les flèches</button>
+<button type="button">La mémoire l'efface tout de suite</button>
+<button type="button">Son propre pointeur vaut alors null</button>
+<p class="why">On n'entre dans la liste que par la tête, et on ne passe d'un nœud au suivant que par sa flèche. Sans flèche qui y mène, aucun chemin.</p>
+</div>
 </section>
 </div>
 

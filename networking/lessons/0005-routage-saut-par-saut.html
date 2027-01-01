@@ -55,6 +55,48 @@
 <button type="button" data-right>Par 10.0.0.2 seulement</button>
 <p class="why">Les deux lignes conviennent, mais /24 est plus précise que /0. La route par défaut ne sert que lorsque rien d'autre ne convient.</p>
 </div>
+<div class="quiz">
+<p>Un paquet parti avec un TTL de 64 arrive à destination avec un TTL de 59. Combien de routeurs a-t-il traversés ?</p>
+<button type="button">Six routeurs</button>
+<button type="button" data-right>Cinq routeurs</button>
+<button type="button">Quatre routeurs</button>
+<p class="why">Chaque routeur retire 1 : 64 − 59 = 5. La machine d'arrivée et les switchs ne retirent rien.</p>
+</div>
+<div class="quiz">
+<p>Un paquet part avec un TTL de 2 vers une machine située derrière quatre routeurs. Que lui arrive-t-il ?</p>
+<button type="button">Il arrive, TTL à zéro</button>
+<button type="button">Jeté par le troisième routeur</button>
+<button type="button" data-right>Jeté par le deuxième routeur</button>
+<p class="why">Le premier routeur passe le TTL de 2 à 1 et fait suivre. Le deuxième le passe à 0 : le paquet est jeté là.</p>
+</div>
+<div class="quiz">
+<p>La table d'un routeur n'a que « 192.168.20.0/24 : via 10.0.0.2 » et « 192.168.30.0/24 : via 10.0.0.6 ». Un paquet arrive pour 192.168.40.8. Qu'en fait-il ?</p>
+<button type="button" data-right>Le routeur le jette aussitôt</button>
+<button type="button">Le routeur l'envoie à 10.0.0.2</button>
+<button type="button">Le routeur l'envoie à 10.0.0.6</button>
+<p class="why">Aucune ligne ne convient et il n'y a pas de route par défaut : le routeur jette le paquet et renvoie à l'émetteur un message ICMP « destination inaccessible ».</p>
+</div>
+<div class="quiz">
+<p>Un paquet du PC pour l'automate traverse R1 puis R2. Il est entre les deux routeurs. Quelles destinations portent le paquet et sa trame ?</p>
+<button type="button" data-right>IP de l'automate, MAC de R2</button>
+<button type="button">IP de R2, MAC de R2</button>
+<button type="button">IP de l'automate, MAC de l'automate</button>
+<p class="why">L'IP de destination ne change jamais en route. La trame, elle, est refaite à chaque saut et vise seulement le prochain appareil : ici R2.</p>
+</div>
+<div class="quiz">
+<p>Un automate répond à ses voisins de réseau, mais jamais au PC de supervision, placé sur un autre réseau. Que vérifies-tu d'abord sur l'automate ?</p>
+<button type="button">Son câble jusqu'au switch</button>
+<button type="button" data-right>Sa passerelle par défaut</button>
+<button type="button">Son cache ARP local</button>
+<p class="why">Les demandes arrivent, puisque les routeurs savent le joindre. Sans passerelle, l'automate n'a aucune ligne pour « tout le reste » : sa réponse ne part pas.</p>
+</div>
+<div class="quiz">
+<p>L'automate 192.168.20.30/24 doit répondre au PC 192.168.10.5. Laquelle de ces passerelles peut marcher ?</p>
+<button type="button">192.168.10.1</button>
+<button type="button">10.0.0.2</button>
+<button type="button" data-right>192.168.20.1</button>
+<p class="why">La passerelle doit être une adresse de son propre réseau, 192.168.20.0/24 : il lui remet la trame directement, grâce à sa MAC. Les deux autres sont hors de portée.</p>
+</div>
 </section>
 </div>
 

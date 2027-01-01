@@ -42,7 +42,7 @@
 <p class="why">Un esclave ne parle jamais sans qu'on lui demande. Le maître ne verra le défaut qu'en venant lire le registre qui le contient.</p>
 </div>
 <div class="quiz">
-<p>Dans le message, la première case demandée vaut 00 63, soit 99. Quel registre le maître lit-il ?</p>
+<p>Dans un message Modbus, la première case demandée vaut 00 63, soit 99. Quel registre le maître lit-il ?</p>
 <button type="button">Le registre numéro 99</button>
 <button type="button" data-right>Le registre numéro 100</button>
 <button type="button">Le registre numéro 63</button>
@@ -54,6 +54,48 @@
 <button type="button">Par un octet du message</button>
 <button type="button">Par le CRC du message</button>
 <p class="why">Le message ne porte ni unité ni virgule. Seule la documentation de l'appareil dit ce que vaut chaque registre.</p>
+</div>
+<div class="quiz">
+<p>La table du fabricant place une température au registre n° 50. Que doit écrire le maître comme première case, en hexadécimal ?</p>
+<button type="button" data-right>00 31</button>
+<button type="button">00 32</button>
+<button type="button">00 50</button>
+<p class="why">Le message compte à partir de 0 : le registre n° 50 est la case 49, et 49 s'écrit 31 en hexadécimal (3 × 16 + 1). 00 32 vaut 50 : ce serait le registre n° 51.</p>
+</div>
+<div class="quiz">
+<p>Le maître demande 3 registres avec le code 03. Combien d'octets de valeurs l'esclave renvoie-t-il ?</p>
+<button type="button">3 octets</button>
+<button type="button" data-right>6 octets</button>
+<button type="button">48 octets</button>
+<p class="why">Un registre fait 16 bits, soit deux octets : 3 × 2 = 6. Les 48, ce sont des bits.</p>
+</div>
+<div class="quiz">
+<p>Un esclave répond 00 C8, et la table du fabricant dit « dixièmes de degré ». Quelle température ?</p>
+<button type="button">200 °C</button>
+<button type="button">12,8 °C</button>
+<button type="button" data-right>20 °C</button>
+<p class="why">En hexadécimal C vaut 12 : 12 × 16 + 8 = 200. En dixièmes de degré, 200 fait 20 °C.</p>
+</div>
+<div class="quiz">
+<p>Le maître envoie un ordre à l'adresse 0. Qui lui répond ?</p>
+<button type="button" data-right>Aucun esclave ne répond</button>
+<button type="button">Tous les esclaves répondent</button>
+<button type="button">Seul le premier répond</button>
+<p class="why">L'adresse 0 s'adresse à tous à la fois (<i>broadcast</i>) et personne n'y répond : si tous répondaient ensemble, les messages se mélangeraient.</p>
+</div>
+<div class="quiz">
+<p>Un esclave refait le calcul du CRC et ne trouve pas celui du message. Qu'en conclut-il ?</p>
+<button type="button">L'adresse n'est pas la sienne</button>
+<button type="button">Le registre demandé n'existe pas</button>
+<button type="button" data-right>Le message a été abîmé</button>
+<p class="why">Le CRC est calculé à partir de tout le message. Un résultat différent veut dire qu'un octet a changé en route.</p>
+</div>
+<div class="quiz">
+<p>Le maître Modbus interroge à tour de rôle un compteur, un variateur et une sonde. Le compteur est débranché. Que devient la tournée du maître ?</p>
+<button type="button">Il s'arrête jusqu'au retour du compteur</button>
+<button type="button" data-right>Il attend le délai, puis continue</button>
+<button type="button">La sonde répond à sa place</button>
+<p class="why">Sans réponse avant le <i>time-out</i>, le maître note l'erreur et interroge le suivant. Un esclave muet ne bloque pas les autres.</p>
 </div>
 </section>
 </div>
