@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Systèmes linéaires : éliminer, puis least squares · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Systèmes linéaires : éliminer, puis least squares</h1>
+<p class="lede">Ce que tu gagnes : résoudre à la main un système de deux équations par élimination, t'en servir pour trouver la droite qui passe au plus près de quatre points, et reconnaître un système dont la réponse ne vaut rien.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un système linéaire, noté Ax = b : A le tableau des coefficients, x les inconnues, b les côtés droits. Chaque équation est une droite (un plan, avec plus d'inconnues) ; la solution est leur croisement.</li>
+<li>Élimination de Gauss : retirer de chaque ligne le bon multiple de la ligne au-dessus pour faire des zéros sous la diagonale, puis remonter de la dernière ligne à la première.</li>
+<li>Plus d'équations que d'inconnues : pas de solution exacte. <i>Least squares</i> prend celle dont la somme des écarts au carré est la plus petite ; elle vérifie les <i>normal equations</i>, AᵀA x = Aᵀb, un petit système carré qu'on résout par élimination. C'est la régression linéaire.</li>
+<li>Deux équations presque parallèles : un rien de bruit déplace toute la solution. Le <i>condition number</i> mesure ce risque ; <i>ridge</i> (ajouter λ sur la diagonale) le réduit.</li>
+<li>À connaître de nom, dans la leçon du dépôt : échanger les lignes pour diviser par le plus grand nombre (<i>partial pivoting</i>), les factorisations LU, QR et Cholesky (faire l'élimination une fois, la réutiliser pour chaque nouveau côté droit), la <i>pseudoinverse</i>, le <i>conjugate gradient</i> pour les très grands systèmes.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/17-linear-systems">AI Engineering from Scratch, « Linear Systems »</a> (phase 01, leçon 17). Le système 2x + y = 5, x − y = 1 (ici avec a et b), les quatre points et leurs <i>normal equations</i> en viennent. Tout est recalculé ici : la pente vaut 1,6 (la page du dépôt écrit 1,7 ; 8 ÷ 5 = 1,6). Le système presque parallèle et ses <i>condition numbers</i> (42 et 1,8) sont un exemple inventé.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Système : a + 2b = 8 et 3a + b = 9. Pour éliminer a, tu retires 3 fois la ligne 1 de la ligne 2. Que devient la ligne 2 ?</p>
+<button type="button">−5b = 1</button>
+<button type="button" data-right>−5b = −15</button>
+<button type="button">7b = 33</button>
+<p class="why">b : 1 − 3 × 2 = −5. Côté droit : 9 − 3 × 8 = −15. Donc −5b = −15, soit b = 3. Le « = 1 » oublie de multiplier le côté droit par 3 ; le 7b = 33 ajoute au lieu de retirer.</p>
+</div>
+<div class="quiz">
+<p>Après élimination il reste deux lignes : 2a + 3b = 12 et 4b = 8. Que vaut a ?</p>
+<button type="button">a = 6</button>
+<button type="button">a = 2</button>
+<button type="button" data-right>a = 3</button>
+<p class="why">On remonte : b = 8 ÷ 4 = 2, puis 2a + 3 × 2 = 12, donc 2a = 6 et a = 3. Le 6 oublie la dernière division par 2 ; le 2 est la valeur de b.</p>
+</div>
+<div class="quiz">
+<p>Trois points (x, y) : (0, 1), (1, 3), (2, 4). Tu cherches la droite y = a + b × x. La première équation normale s'écrit : nombre de points × a + somme des x × b = somme des y. Laquelle est-ce ?</p>
+<button type="button" data-right>3a + 3b = 8</button>
+<button type="button">3a + 5b = 8</button>
+<button type="button">2a + 3b = 8</button>
+<p class="why">Trois points, somme des x = 0 + 1 + 2 = 3, somme des y = 1 + 3 + 4 = 8. Le 5 est la somme des x², qui va dans la deuxième équation ; le 2 compte mal les points.</p>
+</div>
+<div class="quiz">
+<p>Une droite trouvée par least squares : y = 1,5 + 1,6 × x. Un point mesuré vaut y = 6 en x = 3. Que vaut l'écart, prédiction − mesure ?</p>
+<button type="button">−0,3</button>
+<button type="button">+1,2</button>
+<button type="button" data-right>+0,3</button>
+<p class="why">Prédiction : 1,5 + 1,6 × 3 = 6,3. Écart : 6,3 − 6 = +0,3. Le −0,3 inverse l'ordre de la soustraction ; le 1,2 oublie le 1,5 de départ (6 − 4,8).</p>
+</div>
+<div class="quiz">
+<p>Tu as 100 mesures et seulement 2 inconnues à trouver. Pourquoi l'élimination seule ne donne-t-elle pas de solution ?</p>
+<button type="button" data-right>Aucune droite ne passe partout</button>
+<button type="button">Cent lignes coûtent trop cher</button>
+<button type="button">Il manque encore des équations</button>
+<p class="why">Avec du bruit dans les mesures, les 100 équations se contredisent : aucun couple ne les vérifie toutes. On passe donc par least squares, qui ramène le problème à 2 équations pour 2 inconnues.</p>
+</div>
+<div class="quiz">
+<p>Tu ajoutes 0,1 % de bruit à tes mesures et les poids de ta régression linéaire changent du tout au tout. Quelle cause est la plus probable ?</p>
+<button type="button">Trop peu de colonnes</button>
+<button type="button" data-right>Deux colonnes presque identiques</button>
+<button type="button">Un learning rate énorme</button>
+<p class="why">Deux colonnes de données presque pareilles donnent des équations presque parallèles : le système est mal conditionné, et un rien déplace le croisement. La résolution directe n'a pas de learning rate.</p>
+</div>
+<div class="quiz">
+<p>Système : a + b = 2 et 2a + 2b = 4. Combien a-t-il de solutions ?</p>
+<button type="button" data-right>Une infinité</button>
+<button type="button">Une seule</button>
+<button type="button">Aucune solution</button>
+<p class="why">La deuxième équation est la première multipliée par 2 : c'est la même droite. Tous ses points conviennent. L'élimination le montre : ligne 2 − 2 × ligne 1 donne 0 = 0.</p>
+</div>
+<div class="quiz">
+<p>Système : a + b = 2 et a + b = 3. Tu retires la ligne 1 de la ligne 2. Que lis-tu sur la ligne 2 ?</p>
+<button type="button">b = 1</button>
+<button type="button" data-right>0 = 1</button>
+<button type="button">0 = 0</button>
+<p class="why">a et b disparaissent tous les deux, et il reste 3 − 2 = 1 à droite : 0 = 1, impossible. Les deux droites sont parallèles et ne se croisent jamais : aucune solution.</p>
+</div>
+<div class="quiz">
+<p>La régression ridge ajoute un nombre λ sur la diagonale de la matrice des équations normales pour la stabiliser. Avec λ = 1 et la matrice [[4, 10], [10, 30]], qu'obtiens-tu ?</p>
+<button type="button">[[5, 11], [11, 31]]</button>
+<button type="button">[[4, 11], [11, 30]]</button>
+<button type="button" data-right>[[5, 10], [10, 31]]</button>
+<p class="why">La diagonale, ce sont les cases (ligne 1, colonne 1) et (ligne 2, colonne 2) : 4 et 30 deviennent 5 et 31. Les deux 10 ne bougent pas.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0041-systemes-lineaires.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

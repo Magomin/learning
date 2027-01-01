@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réduire les dimensions : PCA · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Réduire les dimensions : PCA</h1>
+<p class="lede">Ce que tu gagnes : dérouler une PCA à la main, de la moyenne à la projection, dire combien d'information elle garde, et savoir quand sortir t-SNE ou UMAP à la place.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La PCA en cinq gestes : <b>centrer</b>, calculer la <b>covariance</b>, trouver ses <i>eigenvectors</i>, les trier par <i>eigenvalue</i>, <b>projeter</b> sur les premiers.</li>
+<li>Une eigenvalue est la variance du nuage le long de sa direction. Part gardée = eigenvalues gardées / somme de toutes. Erreur de reconstruction = eigenvalues jetées.</li>
+<li>Le nouveau nombre d'un point est son <i>dot product</i> avec la direction, ramenée à la longueur 1.</li>
+<li>On choisit le nombre d'axes par un seuil (90 à 95 % de variance), par le coude de la courbe, ou en mesurant le modèle qui vient après.</li>
+<li>La PCA ne fait que tourner les axes : pour <b>regarder</b> des groupes en 2D, t-SNE (lent, distances entre groupes sans valeur) ou UMAP (plus rapide, garde mieux la forme d'ensemble). Le dépôt parle aussi de la <i>kernel PCA</i>, qui sépare les anneaux, et du fléau de la dimension : plus il y a de features, plus tous les points semblent à la même distance.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/10-dimensionality-reduction">AI Engineering from Scratch, « Dimensionality Reduction »</a> (phase 01, leçon 10). Les cinq gestes, la division par n − 1 (celle de <code>np.cov</code> dans son code), le tableau des eigenvalues 4,73 ; 2,51 ; 1,12 ; 0,89 et la comparaison PCA, t-SNE, UMAP en viennent ; les quatre points, leur covariance et les deux anneaux dessinés sont un exemple inventé ici.</p>
+<p class="cite">Source à lire : <a href="https://distill.pub/2016/misread-tsne/">Wattenberg, Viégas et Johnson, « How to Use t-SNE Effectively »</a> (Distill, 2016) : ce qu'un plan t-SNE dit et ne dit pas, à essayer en direct.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une PCA sur deux features donne les eigenvalues 8 et 2. Tu ne gardes que le premier axe. Quelle part de la variance gardes-tu ?</p>
+<button type="button">20 %</button>
+<button type="button" data-right>80 %</button>
+<button type="button">25 %</button>
+<p class="why">Part gardée = eigenvalue gardée / somme de toutes : 8 / (8 + 2) = 80 %. Les 20 % sont ce qu'on perd ; 25 % serait 2 / 8, une eigenvalue divisée par l'autre.</p>
+</div>
+<div class="quiz">
+<p>Une feature vaut 2, 4 et 9 sur trois exemples. Première étape de la PCA : la centrer. Que deviennent ces trois valeurs ?</p>
+<button type="button" data-right>−3, −1, 4</button>
+<button type="button">−2, 0, 5</button>
+<button type="button">−7, −5, 0</button>
+<p class="why">Moyenne : (2 + 4 + 9) / 3 = 5. On l'ôte à chaque valeur : −3, −1, 4, dont la somme fait bien zéro. Ôter 4 (la valeur du milieu) ou 9 (la plus grande) ne centre pas.</p>
+</div>
+<div class="quiz">
+<p>La première direction d'une PCA, ramenée à la longueur 1, est (0,6 ; 0,8). Un point centré vaut (5, 5). Quel nombre le remplace après projection sur cette direction ?</p>
+<button type="button">10</button>
+<button type="button" data-right>7</button>
+<button type="button">1,4</button>
+<p class="why">C'est le dot product du point avec la direction : 0,6 × 5 + 0,8 × 5 = 3 + 4 = 7. 10 additionne les coordonnées sans les poids ; 1,4 additionne les poids sans le point.</p>
+</div>
+<div class="quiz">
+<p>Sur un plan t-SNE, le groupe A est dessiné deux fois plus loin du groupe B que du groupe C. Que peux-tu en conclure sur les données d'origine ?</p>
+<button type="button">A ressemble à C</button>
+<button type="button">B est une anomalie</button>
+<button type="button" data-right>Rien sur ces distances</button>
+<p class="why">t-SNE garde les voisinages : qui est dans le même groupe. La distance entre deux groupes sur le dessin ne veut rien dire, et elle change d'un lancement à l'autre.</p>
+</div>
+<div class="quiz">
+<p>Les eigenvalues d'une PCA, triées, valent 5, 3, 1 et 1. Combien d'axes faut-il garder pour conserver au moins 80 % de la variance ?</p>
+<button type="button" data-right>Deux axes</button>
+<button type="button">Un axe</button>
+<button type="button">Trois axes</button>
+<p class="why">Total : 10. Un axe garde 5 / 10 = 50 % ; deux axes gardent (5 + 3) / 10 = 80 %, le seuil est atteint. Un troisième monterait à 90 %, sans nécessité.</p>
+</div>
+<div class="quiz">
+<p>La matrice de covariance d'un nuage vaut [[5, 3], [3, 5]] et (1, 1) en est un eigenvector. Quelle est la variance du nuage le long de la direction (1, 1) ?</p>
+<button type="button">5</button>
+<button type="button">2</button>
+<button type="button" data-right>8</button>
+<p class="why">[[5, 3], [3, 5]] @ (1, 1) = (5 + 3, 3 + 5) = (8, 8) = 8 × (1, 1) : l'eigenvalue est 8, et c'est la variance le long de cette direction. 5 est la variance d'une feature seule ; 2 est l'eigenvalue de l'autre direction, (1, −1).</p>
+</div>
+<div class="quiz">
+<p>Deux features déjà centrées, sur trois exemples : la première vaut −1, 0, 1 et la seconde −2, 0, 2. Quelle est leur covariance, en divisant par n − 1 ?</p>
+<button type="button">4</button>
+<button type="button">1,33</button>
+<button type="button" data-right>2</button>
+<p class="why">Produits, exemple par exemple : (−1 × −2) + (0 × 0) + (1 × 2) = 4, divisé par n − 1 = 2 : covariance 2. 4 oublie la division ; 1,33 divise par 3.</p>
+</div>
+<div class="quiz">
+<p>Après une PCA qui ne garde qu'un axe sur deux, deux exemples différents reçoivent exactement le même nombre. Quelle cause l'explique ?</p>
+<button type="button" data-right>Ils différaient seulement sur PC2</button>
+<button type="button">Ils avaient la même moyenne</button>
+<button type="button">La covariance valait zéro partout</button>
+<p class="why">La projection ne garde que la position le long de PC1. Deux points alignés sur la direction jetée, PC2, tombent au même endroit : c'est l'information perdue.</p>
+</div>
+<div class="quiz">
+<p>Tes points forment deux anneaux, l'un dans l'autre, un groupe par anneau. Tu les projettes sur un seul axe avec une PCA. Que donnent les deux groupes ?</p>
+<button type="button">Les groupes se séparent</button>
+<button type="button" data-right>Les groupes se mélangent</button>
+<button type="button">Un groupe disparaît entièrement</button>
+<p class="why">La PCA ne fait que tourner les axes et en jeter. Sur n'importe quelle droite, le petit anneau retombe au milieu du grand. Il faut une méthode non linéaire : kernel PCA, t-SNE ou UMAP.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0034-reduction-de-dimension-pca.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

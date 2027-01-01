@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Processus stochastiques · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Processus stochastiques : marche au hasard et chaîne de Markov</h1>
+<p class="lede">Ce que tu gagnes : faire avancer une chaîne de Markov d'un jour à la main, reconnaître sa distribution stationnaire, et savoir pourquoi une marche au hasard s'éloigne comme la racine du nombre de pas.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>Random walk</i> : une somme de pas ±1 tirés à pile ou face. Moyenne 0, écart typique <b>√n</b> après n pas.</li>
+<li><i>Markov chain</i> : demain ne dépend que d'aujourd'hui. La matrice P a une ligne par état de départ, et chaque ligne fait 1.</li>
+<li>Avancer d'un pas : <b>distribution × P</b>. Chaque nouvelle chance est la somme des chemins qui y mènent.</li>
+<li>La <i>stationary distribution</i> est celle que P ne change plus ; la chaîne y arrive d'où qu'elle parte, si tous les états se rejoignent et qu'elle ne tourne pas en rond. C'est le vecteur propre de valeur propre 1 de la leçon sur les valeurs propres.</li>
+<li>Le reste de la leçon du dépôt s'appuie là-dessus : la <i>temperature</i> d'un LLM règle la distribution du mot suivant, un modèle de diffusion ajoute du bruit pas à pas puis apprend à remonter, Langevin est une descente de gradient avec du bruit, Metropolis-Hastings construit une chaîne dont la distribution stationnaire est celle qu'on veut échantillonner.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/22-stochastic-processes">AI Engineering from Scratch, « Stochastic Processes »</a> (phase 01, leçon 22). La matrice de la météo, la règle en √n et ses exemples (10 après 100 pas, 100 après 10 000) en viennent ; les quatre suites de 16 lancers sont inventées ici, et les distributions jour par jour sont recalculées ici (le dépôt arrondit la distribution stationnaire à 0,55 / 0,18 / 0,27).</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Deux états, soleil et pluie. S'il fait soleil : 0,9 soleil, 0,1 pluie demain. S'il pleut : 0,3 soleil, 0,7 pluie. Aujourd'hui il fait soleil. Quelle chance de soleil dans deux jours ?</p>
+<button type="button">0,81</button>
+<button type="button">0,90</button>
+<button type="button" data-right>0,84</button>
+<p class="why">Demain : 0,9 soleil, 0,1 pluie. Après-demain, deux chemins mènent au soleil : 0,9 × 0,9 + 0,1 × 0,3 = 0,81 + 0,03 = 0,84. 0,81 oublie le chemin qui passe par la pluie.</p>
+</div>
+<div class="quiz">
+<p>Une marche au hasard fait 400 pas de +1 ou −1 à pile ou face. À quelle distance de 0 t'attends-tu à la trouver, en ordre de grandeur ?</p>
+<button type="button" data-right>Environ 20</button>
+<button type="button">Environ 200</button>
+<button type="button">Environ 400</button>
+<p class="why">L'écart typique vaut √n : √400 = 20. 200 serait la moitié des pas, 400 une pièce qui tombe toujours du même côté.</p>
+</div>
+<div class="quiz">
+<p>Une chaîne de Markov à trois états, tous reliés entre eux, tourne depuis mille jours. Tu la relances depuis un autre état de départ. Que devient la distribution au bout de mille jours ?</p>
+<button type="button">Elle dépend du départ</button>
+<button type="button" data-right>La même qu'avant exactement</button>
+<button type="button">Un tiers pour chacun</button>
+<p class="why">La chaîne oublie son départ : elle converge vers sa distribution stationnaire, celle que P ne change plus. Elle n'est égale pour tous les états que si P le veut.</p>
+</div>
+<div class="quiz">
+<p>Deux états A et B. Depuis A : 0,8 vers A, 0,2 vers B. Depuis B : 0,4 vers A, 0,6 vers B. Aujourd'hui tu es à 50 % en A et 50 % en B. Quelle chance d'être en A demain ?</p>
+<button type="button" data-right>0,6</button>
+<button type="button">0,8</button>
+<button type="button">0,4</button>
+<p class="why">Deux chemins mènent à A : 0,5 × 0,8 + 0,5 × 0,4 = 0,4 + 0,2 = 0,6. On multiplie chaque chance d'aujourd'hui par la colonne « vers A ».</p>
+</div>
+<div class="quiz">
+<p>S'il fait soleil : 0,9 soleil, 0,1 pluie demain. S'il pleut : 0,3 soleil, 0,7 pluie. Laquelle de ces distributions (soleil, pluie) reste la même après un jour ?</p>
+<button type="button">0,9 et 0,1</button>
+<button type="button">0,5 et 0,5</button>
+<button type="button" data-right>0,75 et 0,25</button>
+<p class="why">Soleil demain : 0,75 × 0,9 + 0,25 × 0,3 = 0,675 + 0,075 = 0,75. Inchangée : c'est la distribution stationnaire. Avec 0,9 et 0,1 on trouverait 0,84 ; avec 0,5 et 0,5, 0,6.</p>
+</div>
+<div class="quiz">
+<p>Une marche au hasard de 100 pas s'éloigne typiquement de 10. Tu veux qu'elle s'éloigne typiquement de 20. Combien de pas faut-il ?</p>
+<button type="button">200 pas</button>
+<button type="button" data-right>400 pas</button>
+<button type="button">1000 pas</button>
+<p class="why">L'écart vaut √n : pour le doubler il faut quatre fois plus de pas. √400 = 20, alors que √200 ≈ 14.</p>
+</div>
+<div class="quiz">
+<p>Dans une chaîne de Markov de météo, il a plu hier et avant-hier, et il pleut aujourd'hui. Pour calculer les chances de demain, de quoi as-tu besoin ?</p>
+<button type="button">Des trois derniers jours</button>
+<button type="button">De tout l'historique connu</button>
+<button type="button" data-right>D'aujourd'hui, et de P</button>
+<p class="why">C'est la propriété de Markov : demain ne dépend que de l'état présent. Les chances se lisent sur la ligne « pluie » de P, quoi qu'il se soit passé avant.</p>
+</div>
+<div class="quiz">
+<p>On lance 1 000 marches au hasard de 100 pas chacune, pièce juste, départ à 0. Que vaut à peu près la moyenne de leurs 1 000 positions finales ?</p>
+<button type="button" data-right>Proche de 0</button>
+<button type="button">Proche de 10</button>
+<button type="button">Proche de 100</button>
+<p class="why">La pièce est juste : autant de marches finissent à droite qu'à gauche, la moyenne reste à 0. 10 est l'écart typique d'une marche (√100), pas la moyenne.</p>
+</div>
+<div class="quiz">
+<p>Deux états A et B. Depuis A : on reste en A à coup sûr. Depuis B : 0,5 vers A, 0,5 vers B. On part de B. Où est la chaîne après beaucoup de pas ?</p>
+<button type="button">Moitié A, moitié B</button>
+<button type="button" data-right>Presque sûrement en A</button>
+<button type="button">Presque sûrement en B</button>
+<p class="why">A est un état absorbant : une fois dedans, on n'en sort plus. La chance d'être encore en B est divisée par deux à chaque pas : 0,5, puis 0,25, puis 0,125… Un LLM a le même état : le jeton de fin de texte.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0046-processus-stochastiques.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

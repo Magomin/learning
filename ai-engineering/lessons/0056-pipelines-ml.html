@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipelines ML et suivi des essais · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Pipelines ML : fit sur le train, transform partout</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main ce qu'un scaler apprend et ce qu'il applique, repérer une fuite du test dans un entraînement, et dire ce qu'il faut noter pour pouvoir rejouer un essai.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>fit</b> apprend des nombres (une moyenne, un écart-type, une médiane) sur le train seul ; <b>transform</b> les applique tels quels, au test comme en production.</li>
+<li>Tout fit qui a vu le test est une fuite (<i>data leakage</i>) : la note est trop belle. Dans une cross-validation, le pipeline refait son fit à chaque découpage, sur la seule partie qui entraîne.</li>
+<li>Un seul objet pour entraîner et pour servir, enregistré en un fichier : pas de formule recopiée, pas de <i>training/serving skew</i>. Un <i>ColumnTransformer</i> y range un traitement par type de colonne : médiane puis scaler pour les nombres, valeur la plus fréquente puis one-hot pour les catégories, avec <code>handle_unknown="ignore"</code> pour qu'une valeur jamais vue ne fasse pas planter la production.</li>
+<li>L'<i>experiment tracking</i> (MLflow, Weights &amp; Biases) garde pour chaque run ses réglages, sa note et son modèle ; le <i>model registry</i> dit quelle version est en production et permet d'y revenir.</li>
+<li>Rejouer un essai à l'identique demande quatre choses : une seed fixée, des dépendances figées, des données versionnées (DVC : l'empreinte dans git, les données dans un stockage distant) et les réglages dans un fichier de config.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/13-ml-pipelines">AI Engineering from Scratch, « ML Pipelines »</a> (phase 02, leçon 13). Le pipeline scaler + modèle, la fuite par un fit avant le découpage, MLflow, le registre et DVC en viennent. Les six âges, leurs moyennes et écarts-types (calculés ici, écart-type de population comme <code>np.std</code>) et les trois runs sont un exemple inventé.</p>
+<p class="cite">Source à lire : <a href="https://scikit-learn.org/stable/modules/compose.html">scikit-learn, « Pipelines and composite estimators »</a> : la référence de <code>Pipeline</code> et de <code>ColumnTransformer</code>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un scaler a appris sur le train : moyenne 40, écart-type 5. Il standardise par (âge − moyenne) / écart-type. Un nouveau client a 50 ans. Quel nombre reçoit le modèle ?</p>
+<button type="button">10</button>
+<button type="button">0,2</button>
+<button type="button" data-right>2</button>
+<p class="why">(50 − 40) / 5 = 2. 10 oublie de diviser par l'écart-type ; 0,2 divise par l'âge au lieu de l'écart-type.</p>
+</div>
+<div class="quiz">
+<p>Un scaler centre les âges en leur retirant une moyenne. Train : 10, 20, 30. Test : 60. Quelle moyenne doit-il retirer au 60 du test ?</p>
+<button type="button" data-right>20</button>
+<button type="button">30</button>
+<button type="button">60</button>
+<p class="why">Celle du train : (10 + 20 + 30) / 3 = 20. 30 est la moyenne des quatre âges : la calculer, c'est laisser le test entrer dans l'entraînement.</p>
+</div>
+<div class="quiz">
+<p>Un scaler a appris sur le train : moyenne 30, écart-type 10. Par erreur, on lui refait un fit sur le test seul, deux clients de 50 et 70 ans, avant de le transformer. Que reçoit le modèle ?</p>
+<button type="button">2 et 4</button>
+<button type="button" data-right>−1 et 1</button>
+<button type="button">50 et 70</button>
+<p class="why">Le fit sur le test donne moyenne 60 et écart-type 10 : (50 − 60) / 10 = −1 et (70 − 60) / 10 = 1. Le client de 70 ans, plus vieux que tout le train, passe pour un client ordinaire. Avec les nombres du train il valait 4.</p>
+</div>
+<div class="quiz">
+<p>Cross-validation à 5 folds sur 1000 lignes : les données sont coupées en 5 parts, et tour à tour une part note le modèle pendant que les 4 autres l'entraînent. Avec un pipeline scaler + modèle, combien de fits fait le scaler, et sur combien de lignes chacun ?</p>
+<button type="button" data-right>Cinq fois, 800 lignes</button>
+<button type="button">Une fois, 1000 lignes</button>
+<button type="button">Cinq fois, 200 lignes</button>
+<p class="why">Le pipeline refait tout à chaque tour, sur les 4 parts qui entraînent : 4 × 200 = 800 lignes. Un seul fit sur les 1000 lignes ferait fuir chaque part de test dans son propre entraînement.</p>
+</div>
+<div class="quiz">
+<p>Ton modèle fait 95 % en cross-validation et 80 % en production. Dans le notebook, le scaler a été ajusté sur tout le tableau avant le découpage. Quelle cause ?</p>
+<button type="button">Un learning rate trop grand</button>
+<button type="button">Des folds bien trop petits</button>
+<button type="button" data-right>Une fuite venue du test</button>
+<p class="why">Moyenne et écart-type contenaient les lignes de test : le modèle a été noté sur des données qu'il avait déjà, en partie, vues. En production ce coup de pouce disparaît.</p>
+</div>
+<div class="quiz">
+<p>On remplace un revenu manquant par la médiane, la valeur du milieu une fois les revenus triés. Train : 20, 30, 100 et un manquant. Test : 50, 60 et un manquant. Par quoi remplir le manquant du test ?</p>
+<button type="button">55</button>
+<button type="button" data-right>30</button>
+<button type="button">50</button>
+<p class="why">Par la médiane apprise sur le train : 20, 30, 100, celle du milieu est 30. 55 est la médiane du test, 50 celle des cinq revenus réunis : les deux font entrer le test dans le fit.</p>
+</div>
+<div class="quiz">
+<p>Un encodeur one-hot a appris trois villes, dans l'ordre Paris, Lyon, Nice : Lyon devient 0, 1, 0. Il est réglé sur <code>handle_unknown="ignore"</code>. En production arrive « Lille », jamais vue. Que sort-il ?</p>
+<button type="button" data-right>0, 0, 0</button>
+<button type="button">1, 0, 0</button>
+<button type="button">0, 0, 1</button>
+<p class="why">Aucune des trois colonnes ne s'allume : que des zéros. Sans ce réglage, l'encodeur lèverait une erreur et la prédiction planterait.</p>
+</div>
+<div class="quiz">
+<p>À l'entraînement, l'âge est standardisé avec moyenne 30 et écart-type 10. Le serveur, recodé à la main, utilise moyenne 40 et écart-type 20. Pour un client de 60 ans, que voit le modèle à l'entraînement, puis en production ?</p>
+<button type="button">3 puis 3</button>
+<button type="button" data-right>3 puis 1</button>
+<button type="button">1 puis 3</button>
+<p class="why">(60 − 30) / 10 = 3 à l'entraînement, (60 − 40) / 20 = 1 sur le serveur. Même client, deux nombres : c'est le <i>training/serving skew</i>, et rien ne plante pour te prévenir.</p>
+</div>
+<div class="quiz">
+<p>Un collègue relance ton entraînement : même code, mêmes données, mêmes réglages, mêmes versions des bibliothèques, et pourtant 0,84 au lieu de 0,88. Qu'est-ce qui n'était pas fixé ?</p>
+<button type="button">Le nombre exact de folds</button>
+<button type="button">La version du dépôt git</button>
+<button type="button" data-right>La seed du tirage aléatoire</button>
+<p class="why">Le découpage des données et les poids de départ sont tirés au hasard. Sans seed fixée, chaque lancement tire autre chose et la note bouge.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0056-pipelines-ml.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

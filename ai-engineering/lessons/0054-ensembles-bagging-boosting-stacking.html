@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ensembles : bagging, boosting, stacking · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Ensembles : bagging, boosting, stacking</h1>
+<p class="lede">Ce que tu gagnes : calculer ce que gagne un vote de plusieurs modèles, dérouler à la main deux tours de gradient boosting sur quatre points, et savoir laquelle des trois méthodes sortir selon que ton modèle est trop souple ou trop rigide.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <i>ensemble</i> combine plusieurs modèles. Il ne gagne que si leurs erreurs diffèrent : trois modèles indépendants justes à 60 % votent juste à 64,8 %, vingt et un à 82,6 %, trois copies à 60 %.</li>
+<li><i>Bagging</i> : un tirage avec remise (<i>bootstrap</i>) par modèle, puis la moyenne ou le vote. Il réduit la variance (les réponses qui changent trop d'un paquet de données à l'autre). Un <i>random forest</i> est un bagging d'arbres où chaque question ne regarde qu'une partie des colonnes, tirée au sort.</li>
+<li><i>Boosting</i> : des modèles faibles en série. En <i>gradient boosting</i>, chaque arbre apprend les restes (y − prédiction) et on ajoute learning rate × sa réponse. Il réduit le biais (l'erreur de fond d'un modèle trop rigide) ; trop de tours finissent en overfitting. <i>AdaBoost</i> fait la même chose en donnant plus de poids aux exemples ratés.</li>
+<li><i>Stacking</i> : un <i>meta-learner</i> apprend à combiner des modèles de familles différentes, à partir de prédictions faites en cross-validation (sur des exemples que les modèles n'ont pas vus).</li>
+<li>Données en tableau : commence par du gradient boosting (XGBoost, LightGBM). Modèle trop souple → bagging ; modèle trop rigide → boosting.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/11-ensemble-methods">AI Engineering from Scratch, « Ensemble Methods »</a> (phase 02, leçon 11). La formule du vote, le bagging, la règle du gradient boosting (apprendre les restes, avancer d'un learning rate) et le stacking en viennent ; tous les chiffres de la scène sont un exemple inventé, calculé ici. Recalculée, la formule du vote donne 82,6 % pour 21 modèles à 60 % (le dépôt écrit « environ 74 % ») et 97,9 % pour 101 (il écrit 84 %).</p>
+<p class="cite">Source à lire : <a href="https://scikit-learn.org/stable/modules/ensemble.html">scikit-learn, guide utilisateur, « Ensembles: Gradient boosting, random forests, bagging, voting, stacking »</a> : les mêmes méthodes avec leurs réglages, et quand préférer l'une à l'autre.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Trois modèles indépendants ont chacun raison 70 % du temps. À quelle fréquence leur vote à la majorité est-il juste ?</p>
+<button type="button">70 %</button>
+<button type="button" data-right>78,4 %</button>
+<button type="button">34,3 %</button>
+<p class="why">Les trois justes : 0,7 × 0,7 × 0,7 = 34,3 %. Deux justes, un faux : 3 × 0,7 × 0,7 × 0,3 = 44,1 %. Majorité juste : 34,3 + 44,1 = 78,4 %. Le 34,3 % ne compte que le cas où tous ont raison.</p>
+</div>
+<div class="quiz">
+<p>Gradient boosting sur trois points : y = 3, 6 et 15. La première prédiction est leur moyenne. Sur quels restes le premier arbre s'entraîne-t-il ?</p>
+<button type="button" data-right>−5, −2 et +7</button>
+<button type="button">+5, +2 et −7</button>
+<button type="button">3, 6 et 15</button>
+<p class="why">Moyenne : (3 + 6 + 15) / 3 = 8. Restes = y − prédiction : 3 − 8 = −5, 6 − 8 = −2, 15 − 8 = +7. L'arbre n'apprend pas y, il apprend ce qui manque encore à la prédiction.</p>
+</div>
+<div class="quiz">
+<p>Tu fais voter cinq copies exactes du même modèle, qui a raison 60 % du temps. À quelle fréquence le vote est-il juste ?</p>
+<button type="button">100 % du temps</button>
+<button type="button">68 % du temps</button>
+<button type="button" data-right>60 % du temps</button>
+<p class="why">Cinq copies répondent toujours pareil : le vote répète le modèle, 60 %. Le 68 % serait le résultat de cinq modèles aux erreurs indépendantes. Sans erreurs différentes, un ensemble ne gagne rien.</p>
+</div>
+<div class="quiz">
+<p>Gradient boosting, learning rate 0,5. Pour un point, la prédiction actuelle est 8 et le nouvel arbre répond +7. Quelle est la nouvelle prédiction ?</p>
+<button type="button" data-right>11,5</button>
+<button type="button">15</button>
+<button type="button">3,5</button>
+<p class="why">Prédiction + learning rate × réponse de l'arbre = 8 + 0,5 × 7 = 11,5. Le 15 ajoute toute la correction (learning rate oublié) ; le 3,5 oublie de partir de l'ancienne prédiction.</p>
+</div>
+<div class="quiz">
+<p>Trois modèles donnent la probabilité « spam » : 0,9, 0,4 et 0,4 (spam à partir de 0,5). Que disent le vote dur (majorité des réponses) et le vote doux (moyenne des probabilités) ?</p>
+<button type="button">Dur : spam ; doux : spam</button>
+<button type="button">Dur : spam ; doux : normal</button>
+<button type="button" data-right>Dur : normal ; doux : spam</button>
+<p class="why">Vote dur : un « spam » contre deux « normal » → normal. Vote doux : (0,9 + 0,4 + 0,4) / 3 = 0,57 → spam. Le vote doux garde l'information « le premier est très sûr de lui », que le vote dur jette.</p>
+</div>
+<div class="quiz">
+<p>Un arbre profond fait 1 % d'erreur sur le train et 20 % sur la validation. Quelle méthode vise ce défaut ?</p>
+<button type="button">Le boosting</button>
+<button type="button" data-right>Le bagging</button>
+<button type="button">Le stacking</button>
+<p class="why">Grand écart entre train et validation : l'arbre colle trop à ses exemples, c'est de la variance. Le bagging entraîne plusieurs arbres sur des tirages différents et fait la moyenne : leurs excès se compensent. Le boosting vise l'inverse, un modèle trop rigide.</p>
+</div>
+<div class="quiz">
+<p>En gradient boosting tu passes de 100 à 5 000 arbres : l'erreur de train baisse encore, celle de validation remonte. Pourquoi ?</p>
+<button type="button" data-right>Les arbres apprennent le bruit</button>
+<button type="button">Les arbres deviennent trop faibles</button>
+<button type="button">Le learning rate a grandi</button>
+<p class="why">Chaque arbre apprend les restes du précédent. Quand le vrai motif est appris, ce qui reste est surtout du bruit : les arbres suivants l'apprennent par cœur. On arrête quand l'erreur de validation cesse de baisser.</p>
+</div>
+<div class="quiz">
+<p>Quatre points, x = 1, 2, 3, 4 et y = 1, 3, 8, 12. Prédiction de départ : 6 partout. Un stump appris sur les restes coupe à « x ≤ 2 ? » et répond la moyenne des restes de chaque côté ; learning rate 1. Quelle est la MSE après ce tour ?</p>
+<button type="button">18,5</button>
+<button type="button" data-right>2,5</button>
+<button type="button">10</button>
+<p class="why">Restes : −5, −3, +2, +6. Le stump répond −4 à gauche et +4 à droite : prédictions 2, 2, 10, 10. Nouveaux restes −1, +1, −2, +2 ; carrés 1, 1, 4, 4 ; moyenne 10 / 4 = 2,5. Le 18,5 est la MSE de départ ; le 10 oublie de diviser par 4.</p>
+</div>
+<div class="quiz">
+<p>En stacking, tu entraînes le meta-learner sur les prédictions que chaque modèle fait sur ses propres exemples d'entraînement. Quel est le risque ?</p>
+<button type="button">Donner le même poids à tous</button>
+<button type="button">Ignorer le modèle le plus souple</button>
+<button type="button" data-right>Se fier au modèle qui récite</button>
+<p class="why">Sur ses propres exemples, le modèle qui a tout appris par cœur paraît parfait : le meta-learner lui donne un gros poids qu'il ne mérite pas sur des cas nouveaux. D'où les prédictions faites en cross-validation, sur des exemples que le modèle n'a pas vus.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0054-ensembles-bagging-boosting-stacking.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

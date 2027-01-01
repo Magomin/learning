@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stabilité numérique : softmax sans inf ni nan · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Stabilité numérique : softmax sans inf ni nan</h1>
+<p class="lede">Ce que tu gagnes : dire pourquoi une loss devient nan d'un coup, et calculer softmax et la cross-entropy à la main sur des logits énormes en soustrayant d'abord le plus grand.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <i>float32</i> ne sait écrire que de 1,4 × 10⁻⁴⁵ à 3,4 × 10³⁸. Au-dessus il écrit <i>inf</i> (<i>overflow</i>), en dessous 0 (<i>underflow</i>). exp déborde dès x = 88,7.</li>
+<li>inf / inf, 0 / 0 et inf − inf donnent <i>nan</i>, et tout calcul qui touche un nan donne nan : une loss nan ne revient jamais.</li>
+<li>Softmax stable : retirer le plus grand logit à tous avant exp. Le plus grand exp vaut 1, les probabilités ne changent pas.</li>
+<li><i>Log-sum-exp</i> : ln(somme des exp) = max + ln(somme des exp décalés). La cross-entropy s'en déduit : ce nombre moins le logit de la bonne classe.</li>
+<li>Le dépôt couvre aussi : 0,1 + 0,2 ≠ 0,3 (ne jamais comparer deux floats avec ==), la soustraction de deux nombres presque égaux qui ne laisse que du bruit, la vérification d'un gradient par différences finies, float16 contre bfloat16 et le <i>gradient clipping</i>.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/13-numerical-stability">AI Engineering from Scratch, « Numerical Stability »</a> (phase 01, leçon 13). Les logits 100, 101, 102, les limites de float32 et les probabilités 0,090, 0,245, 0,665 en viennent ; les logits 0, 1, 2 et −200, −201, −202 et la classe dont on calcule la loss sont des exemples inventés ; toutes les valeurs sont recalculées ici. Une précision : les nombres de Python sont des floats de 64 bits, qui tiennent jusqu'à exp(709) ; le inf de cette leçon est celui de float32, le format des poids d'un modèle.</p>
+<p class="cite">Source à lire : <a href="https://docs.oracle.com/cd/E19957-01/806-3568/ncg_goldberg.html">David Goldberg, « What Every Computer Scientist Should Know About Floating-Point Arithmetic »</a> (1991), la référence que le dépôt cite pour les formats, l'arrondi, inf et nan.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Logits [200, 202]. Tu retires le plus grand à chacun, puis tu prends exp. Que vaut la somme des deux exp ?</p>
+<button type="button">8,389</button>
+<button type="button" data-right>1,135</button>
+<button type="button">2,135</button>
+<p class="why">200 − 202 = −2 et 202 − 202 = 0 : exp(−2) + exp(0) = 0,135 + 1 = 1,135. Le 8,389 retire le plus petit : exp(0) + exp(2), et sur de plus grands écarts ce exp-là déborderait.</p>
+</div>
+<div class="quiz">
+<p>En float32, exp(x) dépasse le plafond dès x = 88,7 et s'écrit inf. Softmax sans l'astuce sur les logits [500, 500] : que sort-il ?</p>
+<button type="button" data-right>nan et nan</button>
+<button type="button">0,5 et 0,5</button>
+<button type="button">inf et inf</button>
+<p class="why">exp(500) s'écrit inf, la somme aussi, et inf / inf donne nan. La bonne réponse mathématique est 0,5 et 0,5 : en retirant le max, on calcule exp(0) / 2 et on la trouve.</p>
+</div>
+<div class="quiz">
+<p>Softmax divise exp de chaque logit par la somme des exp. Pourquoi retirer 102 à tous les logits ne change-t-il aucune probabilité ?</p>
+<button type="button">Les petits logits comptent très peu</button>
+<button type="button">Float32 arrondit les deux résultats pareil</button>
+<button type="button" data-right>Haut et bas sont divisés pareil</button>
+<p class="why">exp(x − 102) = exp(x) / exp(102). Chaque exp du haut et la somme du bas sont divisés par exp(102) : le rapport ne bouge pas. Ce n'est pas un arrondi, c'est une égalité exacte.</p>
+</div>
+<div class="quiz">
+<p>Logits [1000, 1001, 1003]. Que vaut ln(exp(1000) + exp(1001) + exp(1003)), calculé en retirant d'abord le max ? (exp(−3) = 0,050 ; exp(−2) = 0,135.)</p>
+<button type="button" data-right>1003,170</button>
+<button type="button">1004,099</button>
+<button type="button">3004,000</button>
+<p class="why">1003 + ln(0,050 + 0,135 + 1) = 1003 + ln(1,185) = 1003,170. Le 1004,099 compte les trois exp comme égaux (1003 + ln 3) ; le 3004 additionne les logits.</p>
+</div>
+<div class="quiz">
+<p>En float32, tout nombre sous 1,4 × 10⁻⁴⁵ s'écrit 0, et exp(−300) est bien plus petit. Softmax sans l'astuce sur [−300, −301] renvoie nan. Pourquoi ?</p>
+<button type="button">Inf divisé par inf</button>
+<button type="button" data-right>Zéro divisé par zéro</button>
+<button type="button">Logits négatifs interdits ici</button>
+<p class="why">Les deux exp s'écrivent 0, leur somme aussi : 0 / 0 = nan. C'est un underflow, pas un overflow. En retirant le max (−300), on calcule exp(0) et exp(−1) : 0,731 et 0,269.</p>
+</div>
+<div class="quiz">
+<p>Logits [50, 52, 53], la bonne classe est celle du logit 52. La loss vaut max + ln(somme des exp décalés) − logit de la bonne classe. (exp(−3) = 0,050 ; exp(−1) = 0,368.) Combien ?</p>
+<button type="button">0,349</button>
+<button type="button">3,349</button>
+<button type="button" data-right>1,349</button>
+<p class="why">53 + ln(0,050 + 0,368 + 1) = 53 + ln(1,418) = 53,349, moins 52 = 1,349. Le 0,349 retire 53, le logit le plus grand et non celui de la bonne classe ; le 3,349 retire 50.</p>
+</div>
+<div class="quiz">
+<p>Sur les logits [0, 1000], quelqu'un retire le plus petit au lieu du plus grand avant exp. Que se passe-t-il ?</p>
+<button type="button" data-right>exp(1000) déborde toujours</button>
+<button type="button">Les probabilités changent</button>
+<button type="button">Rien, c'est pareil</button>
+<p class="why">Retirer 0 laisse [0, 1000] : exp(1000) s'écrit inf. Il faut retirer le plus grand pour que le plus grand exp vaille exp(0) = 1 ; les autres sont alors plus petits que 1 et ne peuvent pas déborder.</p>
+</div>
+<div class="quiz">
+<p>En float32, exp(x) s'écrit inf au-delà de x = 88,7. Softmax avec l'astuce (retirer le max) sur les logits [90, 10] : que vaut la première probabilité ?</p>
+<button type="button">Exactement nan</button>
+<button type="button" data-right>Presque 1</button>
+<button type="button">Environ 0,9</button>
+<p class="why">Après décalage : [0, −80]. exp(0) = 1 et exp(−80) est minuscule : 1 / (1 + presque rien) ≈ 1. Sans l'astuce, exp(90) donnerait inf et la réponse serait nan.</p>
+</div>
+<div class="quiz">
+<p>Une loss vaut 2,3 pendant 9000 steps, puis affiche nan et n'en revient jamais. Quelle est la cause la plus probable ?</p>
+<button type="button">Un learning rate devenu trop petit</button>
+<button type="button">Des données mélangées dans le désordre</button>
+<button type="button" data-right>Des logits devenus bien trop grands</button>
+<p class="why">Un logit a grossi jusqu'à faire déborder exp : inf, puis inf / inf = nan, qui contamine chaque poids au pas suivant. Un learning rate trop petit ralentit l'apprentissage mais ne fabrique pas de nan.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0037-stabilite-numerique.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

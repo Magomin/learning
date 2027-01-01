@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K-Means et DBSCAN · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>K-Means et DBSCAN</h1>
+<p class="lede">Ce que tu gagnes : dérouler K-Means à la main sur des points sans étiquette, choisir K avec le coude, et savoir quand passer à DBSCAN parce qu'un intrus ou une forme tordue fausse les groupes.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>K-Means, deux gestes en boucle : <b>affecter</b> chaque point au centroïde le plus proche, <b>recentrer</b> chaque centroïde sur la moyenne de ses points. On s'arrête quand plus aucun point ne change de groupe.</li>
+<li>L'inertie (somme des distances au carré au centroïde) baisse toujours quand K monte : on choisit K au coude, pas au minimum. Le départ est tiré au hasard, donc on relance plusieurs fois.</li>
+<li>K-Means range tout le monde, même un intrus, et coupe en groupes ronds. DBSCAN part de la densité : un rayon <i>eps</i>, un minimum <i>min_samples</i>. Il trouve le nombre de groupes seul, suit des formes quelconques et met les points isolés en bruit.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : le score silhouette (à quel point un point est plus près de son groupe que du groupe voisin, de −1 à +1), le clustering hiérarchique (on fusionne les groupes deux à deux) et les GMM, qui donnent à chaque point une probabilité par groupe au lieu d'un seul groupe.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/07-unsupervised-learning">AI Engineering from Scratch, « Unsupervised Learning »</a> (phase 02, leçon 07). Les deux algorithmes, l'inertie, le coude et la règle de DBSCAN (le point se compte lui-même dans son rayon) en viennent ; les six points, l'intrus et tous les chiffres sont un exemple inventé ici.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>K-Means : un groupe contient les points (1, 1), (3, 1) et (5, 4). Où va son centroïde quand on le recentre ?</p>
+<button type="button" data-right>(3 ; 2)</button>
+<button type="button">(3 ; 1)</button>
+<button type="button">(9 ; 6)</button>
+<p class="why">La moyenne, axe par axe : (1 + 3 + 5) / 3 = 3 et (1 + 1 + 4) / 3 = 2. (3 ; 1) est le point du milieu, (9 ; 6) la somme sans la division.</p>
+</div>
+<div class="quiz">
+<p>Deux centroïdes : A en (0, 0), B en (10, 0). À quel centroïde K-Means affecte-t-il le point (4, 3), en distance en ligne droite ?</p>
+<button type="button">B, à 6,7</button>
+<button type="button">A, à 7</button>
+<button type="button" data-right>A, à 5</button>
+<p class="why">Vers A : √(4² + 3²) = 5. Vers B : √(6² + 3²) ≈ 6,7. Le plus proche est A ; 7 serait la somme des écarts, pas la ligne droite.</p>
+</div>
+<div class="quiz">
+<p>Un groupe de trois points sur une ligne : 2, 4 et 9. Son centroïde est en 5. Son inertie (somme des distances au carré au centroïde) ?</p>
+<button type="button">8</button>
+<button type="button" data-right>26</button>
+<button type="button">15</button>
+<p class="why">Écarts 3, 1 et 4 : 9 + 1 + 16 = 26. 8 additionne les écarts sans les mettre au carré, 15 additionne les points.</p>
+</div>
+<div class="quiz">
+<p>Tu lances K-Means deux fois sur les mêmes points avec le même K, et tu obtiens deux découpages différents. Qu'est-ce qui a changé entre les deux ?</p>
+<button type="button" data-right>Les centroïdes de départ</button>
+<button type="button">Le nombre de points</button>
+<button type="button">La façon de recentrer</button>
+<p class="why">Le départ est tiré au hasard, et la boucle ne fait que descendre depuis là : elle peut s'arrêter sur un découpage stable mais moins bon. D'où l'habitude de relancer et de garder la plus petite inertie.</p>
+</div>
+<div class="quiz">
+<p>Inertie obtenue par K-Means : 500 pour K = 1, 120 pour K = 2, 110 pour K = 3, 105 pour K = 4. Quel K choisir ?</p>
+<button type="button">K = 4</button>
+<button type="button" data-right>K = 2</button>
+<button type="button">K = 1</button>
+<p class="why">De 1 à 2 l'inertie perd 380 ; ensuite 10, puis 5. Le coude est à K = 2 : au-delà, un groupe de plus ne rapporte presque rien. K = 4 a l'inertie la plus basse, mais elle baisse toujours avec K.</p>
+</div>
+<div class="quiz">
+<p>DBSCAN sur quatre points d'une ligne : 0, 1, 2 et 10. Rayon eps = 2, min_samples = 3 (un point se compte lui-même). Résultat ?</p>
+<button type="button">Deux groupes, zéro bruit</button>
+<button type="button">Un groupe, zéro bruit</button>
+<button type="button" data-right>Un groupe, un bruit</button>
+<p class="why">Autour de 0, de 1 et de 2, on trouve les trois points 0, 1, 2 : denses, ils forment un groupe. Autour de 10, il n'y a que lui : un seul point, moins que 3, donc bruit.</p>
+</div>
+<div class="quiz">
+<p>Deux groupes en forme de croissants emboîtés. K-Means avec K = 2 coupe chaque croissant en deux. Pourquoi ?</p>
+<button type="button">Il lui manque des étiquettes</button>
+<button type="button" data-right>Il découpe autour de centres</button>
+<button type="button">Il a trop de points</button>
+<p class="why">Chaque point va au centroïde le plus proche : la frontière entre deux centroïdes est une ligne droite, les groupes sont des blocs ronds. DBSCAN, lui, suit la chaîne de points denses le long du croissant.</p>
+</div>
+<div class="quiz">
+<p>Sur 50 points, tu essaies K-Means pour K = 1 à 50 et tu gardes le K dont l'inertie est la plus basse. Lequel sort ?</p>
+<button type="button">K = 1</button>
+<button type="button">K = 7</button>
+<button type="button" data-right>K = 50</button>
+<p class="why">Avec un centroïde par point, chaque distance vaut 0 et l'inertie aussi. Le minimum d'inertie ne dit rien : 50 groupes d'un point ne résument rien. C'est le coude qu'on cherche.</p>
+</div>
+<div class="quiz">
+<p>Un groupe K-Means sur une ligne : points 1, 2 et 3, centroïde en 2. Un point aberrant en 14 lui est affecté. Où va le centroïde ?</p>
+<button type="button" data-right>5</button>
+<button type="button">2</button>
+<button type="button">8</button>
+<p class="why">(1 + 2 + 3 + 14) / 4 = 5 : le centroïde sort de son propre groupe, tiré par un seul point. 8 serait le milieu entre 2 et 14. DBSCAN aurait classé 14 en bruit.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0050-k-means-et-dbscan.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

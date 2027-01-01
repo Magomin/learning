@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transformée de Fourier · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Transformée de Fourier</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main la transformée de Fourier de quatre mesures, et lire dans le résultat le niveau moyen, l'amplitude et la phase de chaque onde.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La règle (<i>DFT</i>, <i>Discrete Fourier Transform</i>) : <b>X[k] = somme des x[n] × e<sup>−2πi·k·n/N</sup></b>. En mots : chaque mesure fois un point du cercle qui recule de k tours sur les N mesures, puis on additionne.</li>
+<li><b>X[0]</b> est la somme des mesures ; divisée par N, c'est la moyenne. Pour les autres k : longueur de X[k] divisée par N / 2 = amplitude de l'onde, angle de X[k] = sa phase.</li>
+<li>Pour un signal de nombres réels, la seconde moitié du spectre est le miroir de la première. La fréquence la plus haute visible est N / 2 (Nyquist) ; au-delà, une onde se déguise en onde plus lente (<i>aliasing</i>) : 90 Hz mesuré 100 fois par seconde ressemble à 10 Hz.</li>
+<li>La <i>FFT</i> (<i>Fast Fourier Transform</i>) donne le même résultat en N × log2(N) opérations au lieu de N² : pour un million de mesures, environ 20 millions au lieu de mille milliards.</li>
+<li>Le dépôt couvre aussi la transformée inverse (on retrouve le signal sans rien perdre), le théorème de convolution (une convolution dans le temps est une multiplication dans les fréquences, d'où le lien avec les CNN), les fenêtres (Hann, Hamming) et le spectrogramme, l'entrée des modèles audio comme Whisper.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/20-fourier-transform">AI Engineering from Scratch, « The Fourier Transform »</a> (phase 01, leçon 20). La formule, la lecture de X[0], la division par N / 2, le miroir, Nyquist, l'exemple 90 Hz / 10 Hz et les chiffres de la FFT en viennent ; les signaux [3, 2, 1, 2] et [2, 3, 2, 1] sont des exemples inventés ici, calculés à la main.</p>
+<p class="cite">Source à lire : <a href="http://www.dspguide.com/">Steven W. Smith, <i>The Scientist and Engineer's Guide to Digital Signal Processing</i></a>, gratuit en ligne : la DFT, les fenêtres et l'analyse spectrale en détail.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un signal de quatre mesures : x = [5, 1, 3, 1]. Combien vaut X[0], la somme obtenue quand le point du cercle ne tourne pas ?</p>
+<button type="button" data-right>10</button>
+<button type="button">2,5</button>
+<button type="button">5</button>
+<p class="why">Sans rotation tous les multiplicateurs valent 1 : X[0] = 5 + 1 + 3 + 1 = 10. 2,5 est la moyenne, X[0] divisé par 4.</p>
+</div>
+<div class="quiz">
+<p>Signal x = [6, 2, 0, 2]. Pour la fréquence 1 sur quatre mesures, les multiplicateurs sont 1, −i, −1, i. Combien vaut X[1] ?</p>
+<button type="button">X[1] = 10</button>
+<button type="button">X[1] = 4i</button>
+<button type="button" data-right>X[1] = 6</button>
+<p class="why">6 × 1 + 2 × (−i) + 0 × (−1) + 2 × i = 6 − 2i + 2i = 6. Les deux parts en i s'annulent ; 10 serait la somme sans rotation, X[0].</p>
+</div>
+<div class="quiz">
+<p>Un signal de N = 8 mesures donne un X[3] de longueur 12. L'amplitude se lit en divisant la longueur par N / 2. Quelle est l'amplitude de l'onde de fréquence 3 ?</p>
+<button type="button">1,5</button>
+<button type="button" data-right>3</button>
+<button type="button">12</button>
+<p class="why">N / 2 = 4, et 12 / 4 = 3. Diviser par N = 8 donne 1,5 : c'est la règle de la moyenne X[0], pas celle des ondes.</p>
+</div>
+<div class="quiz">
+<p>Signal x = [1, 4, 1, 4]. Pour la fréquence 2 sur quatre mesures, les multiplicateurs sont 1, −1, 1, −1. Combien vaut X[2] ?</p>
+<button type="button" data-right>−6</button>
+<button type="button">10</button>
+<button type="button">0</button>
+<p class="why">1 − 4 + 1 − 4 = −6. Le signal monte et descend à chaque mesure : c'est exactement l'onde de fréquence 2, donc X[2] est loin de 0.</p>
+</div>
+<div class="quiz">
+<p>Tu mesures un son 100 fois par seconde : la fréquence la plus haute que tu peux voir est 50 Hz. Une onde de 90 Hz s'y trouve. Où apparaît-elle dans le spectre ?</p>
+<button type="button">90 Hz</button>
+<button type="button" data-right>10 Hz</button>
+<button type="button">45 Hz</button>
+<p class="why">Au-dessus de la moitié du rythme de mesure, une onde se replie : 100 − 90 = 10 Hz. C'est l'aliasing, et rien ne permet ensuite de retrouver le 90 Hz.</p>
+</div>
+<div class="quiz">
+<p>Deux signaux de quatre mesures donnent X[1] = 2 pour l'un et X[1] = −2i pour l'autre : même longueur 2, angles différents. Qu'est-ce qui les distingue ?</p>
+<button type="button">La hauteur de l'onde</button>
+<button type="button">Le niveau moyen mesuré</button>
+<button type="button" data-right>Le départ de l'onde</button>
+<p class="why">L'angle de X[k] est la phase : où l'onde commence. La hauteur se lit dans la longueur, identique ici, et le niveau moyen dans X[0].</p>
+</div>
+<div class="quiz">
+<p>Tu ajoutes 5 à chacune des quatre mesures du signal [3, 2, 1, 2], dont la transformée est X = [8, 2, 0, 2]. Qu'est-ce qui change dans X ?</p>
+<button type="button" data-right>X[0] seul change</button>
+<button type="button">Tous les X[k]</button>
+<button type="button">Aucun ne change</button>
+<p class="why">[8, 7, 6, 7] donne X[0] = 28 et toujours X[1] = 8 − 7i − 6 + 7i = 2. Un décalage constant ne touche que la moyenne : pour les autres k, les multiplicateurs du cercle s'annulent entre eux.</p>
+</div>
+<div class="quiz">
+<p>Pour 8 mesures, le calcul direct fait 8 × 8 = 64 multiplications. La FFT en fait N × log2(N), et log2(8) = 3. Combien pour la FFT ?</p>
+<button type="button">11</button>
+<button type="button" data-right>24</button>
+<button type="button">512</button>
+<p class="why">8 × 3 = 24, contre 64. L'écart se creuse vite : pour un million de mesures, environ 20 millions contre mille milliards.</p>
+</div>
+<div class="quiz">
+<p>Pour une fréquence k, tu multiplies chaque mesure par son point du cercle et tu mets les flèches bout à bout. Elles te ramènent exactement au point de départ. Conclusion ?</p>
+<button type="button">Cette onde est dominante</button>
+<button type="button">La mesure est ratée</button>
+<button type="button" data-right>Cette onde est absente</button>
+<p class="why">X[k] = 0 : le signal ne contient pas d'onde à cette fréquence. Une onde présente laisse une arrivée loin de 0, d'autant plus loin qu'elle est haute.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0044-transformee-de-fourier.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

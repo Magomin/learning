@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SVD : une matrice en couches · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>SVD : une matrice en couches</h1>
+<p class="lede">Ce que tu gagnes : reconstruire une matrice couche par couche à la main, dire ce qu'on perd en ne gardant que les premières, et reconnaître la SVD derrière la PCA, la compression et le débruitage.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Toute matrice, carrée ou non, est une somme de couches : <b>case = σ × u × v</b>, un nombre par ligne (u), un par colonne (v), un poids σ. On l'écrit A = U Σ Vᵀ.</li>
+<li>Les <i>singular values</i> σ sont positives ou nulles et triées. Le poids d'une couche se compte en σ² ; s'ils chutent vite, peu de couches suffisent.</li>
+<li>Garder les k premières couches donne la meilleure approximation possible à k couches. Erreur : racine de la somme des σ² jetés. Place : k × (m + n + 1) nombres.</li>
+<li>A @ v = σ × u. Les v sont les <i>eigenvectors</i> de Aᵀ @ A et les σ² ses <i>eigenvalues</i> ; en pratique on appelle <code>np.linalg.svd(A)</code>, plus précis.</li>
+<li>Le dépôt en tire le reste : la PCA est la SVD des données centrées (variance d'un axe = σ² / (n − 1)), couper enlève le bruit, les couches d'un tableau de notes sont des goûts cachés (recommandation), et la <i>pseudoinverse</i> (remplacer chaque σ par 1/σ) résout les moindres carrés. En géométrie : tourner, étirer, tourner.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/11-singular-value-decomposition">AI Engineering from Scratch, « Singular Value Decomposition »</a> (phase 01, leçon 11). La somme de couches, la règle de l'erreur, le lien avec Aᵀ @ A et l'image de 800 × 600 (480 000 nombres, 70 050 avec 50 couches) en viennent ; le tableau de notes 4 × 4, ses trois couches et leurs σ (20, 8, 4) sont un exemple inventé ici.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une couche de SVD a pour poids σ = 6, avec u = (0,5 ; −0,5) pour les lignes et v = (0,5 ; 0,5) pour les colonnes. Que vaut la case de la ligne 2, colonne 1 ?</p>
+<button type="button" data-right>−1,5</button>
+<button type="button">1,5</button>
+<button type="button">−3</button>
+<p class="why">Case = σ × u × v = 6 × (−0,5) × 0,5 = −1,5. Le signe vient du u de la ligne 2 ; −3 oublie de multiplier par le v de la colonne.</p>
+</div>
+<div class="quiz">
+<p>Une matrice a pour singular values 10, 5, 2 et 1. Tu gardes les deux premières couches. Quelle est l'erreur, la racine de la somme des carrés des écarts ?</p>
+<button type="button">3</button>
+<button type="button">11,18</button>
+<button type="button" data-right>2,24</button>
+<p class="why">L'erreur vient des σ jetés : √(2² + 1²) = √5 ≈ 2,24. 3 les additionne sans carrés ; 11,18 est √(10² + 5²), le poids de ce qu'on garde.</p>
+</div>
+<div class="quiz">
+<p>Une matrice de 1 000 lignes et 2 000 colonnes est résumée par k = 10 couches. Une couche coûte m + n + 1 nombres. Combien de nombres range-t-on ?</p>
+<button type="button">3 001</button>
+<button type="button" data-right>30 010</button>
+<button type="button">30 000</button>
+<p class="why">10 × (1 000 + 2 000 + 1) = 30 010, au lieu de 2 000 000. 3 001 est le prix d'une seule couche ; 30 000 oublie le σ de chaque couche.</p>
+</div>
+<div class="quiz">
+<p>Une matrice n'a que deux singular values : 3 et 1. Quelle part du tableau porte la première couche, en comptant avec les carrés des σ ?</p>
+<button type="button">75 %</button>
+<button type="button">10 %</button>
+<button type="button" data-right>90 %</button>
+<p class="why">Carrés : 9 et 1, total 10. Première couche : 9 / 10 = 90 %. 75 % est 3 / 4, le calcul sans les carrés ; 10 % est la part de la seconde.</p>
+</div>
+<div class="quiz">
+<p>Les singular values d'une matrice valent 50, 49, 48 et 47. Tu voulais la résumer en une ou deux couches. Que t'apprennent ces quatre nombres ?</p>
+<button type="button" data-right>Presque rien à résumer</button>
+<button type="button">Une couche suffit largement</button>
+<button type="button">La matrice est nulle</button>
+<p class="why">Les σ ne chutent pas : chaque couche pèse presque autant que la précédente. En jeter une, c'est perdre une grosse part. La coupe ne marche que si les σ tombent vite.</p>
+</div>
+<div class="quiz">
+<p>Des mesures bruitées donnent les singular values 40 ; 25 ; 1,2 ; 1,1 ; 0,9 ; 0,8. Pour enlever le bruit, combien de couches gardes-tu ?</p>
+<button type="button">Six couches</button>
+<button type="button" data-right>Deux couches</button>
+<button type="button">Une couche</button>
+<p class="why">Il y a un trou net entre 25 et 1,2 : au-dessus le signal, en dessous un plancher de bruit étalé sur toutes les couches. On garde les deux premières et on reconstruit.</p>
+</div>
+<div class="quiz">
+<p>Tu sais que A @ v₁ = σ₁ × u₁, avec v₁ et u₁ de longueur 1. Le calcul donne A @ v₁ = (3, 4). Que vaut σ₁ ?</p>
+<button type="button" data-right>5</button>
+<button type="button">7</button>
+<button type="button">12</button>
+<p class="why">u₁ est de longueur 1, donc σ₁ est la longueur de (3, 4) : √(3² + 4²) = √25 = 5, et u₁ = (0,6 ; 0,8). 7 additionne les coordonnées, 12 les multiplie.</p>
+</div>
+<div class="quiz">
+<p>A a pour singular values 1 000 et 0,001. Tu passes par Aᵀ @ A, dont les eigenvalues sont les σ². Quel rapport entre la plus grande et la plus petite le calcul doit-il alors tenir ?</p>
+<button type="button">10⁶</button>
+<button type="button" data-right>10¹²</button>
+<button type="button">10³</button>
+<p class="why">Les σ² valent 1 000 000 et 0,000001 : rapport 10¹², contre 10⁶ pour A elle-même. Six chiffres de précision perdus : c'est pourquoi on appelle np.linalg.svd(A), qui ne forme jamais Aᵀ @ A.</p>
+</div>
+<div class="quiz">
+<p>Des données centrées, 101 exemples, ont pour singular values 20 et 10. La PCA est cette SVD, et la variance d'un axe vaut σ² / (n − 1). Quelle est la variance du premier axe ?</p>
+<button type="button">400</button>
+<button type="button">0,2</button>
+<button type="button" data-right>4</button>
+<p class="why">20² / (101 − 1) = 400 / 100 = 4. 400 oublie de diviser par n − 1 ; 0,2 divise σ sans le mettre au carré.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0035-decomposition-en-valeurs-singulieres.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

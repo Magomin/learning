@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Théorie des graphes · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Théorie des graphes</h1>
+<p class="lede">Ce que tu gagnes : écrire un réseau sous forme de matrice, y compter voisins et distances, et faire à la main le calcul de base d'un graph neural network : la moyenne des voisins.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <i>graph</i>, c'est des nœuds et des liens. La matrice d'adjacence <b>A</b> a un 1 en ligne i, colonne j quand i et j sont liés ; la somme d'une ligne est le <b>degré</b> du nœud.</li>
+<li>Le <i>BFS</i> explore par cercles (une file d'attente) et donne la plus courte distance en sauts. Le <i>DFS</i> (<i>depth-first search</i>) suit un chemin jusqu'au bout avant de revenir (une pile) : il sert à trouver les morceaux séparés et les boucles.</li>
+<li><i>Message passing</i> : nouveau h = moyenne des h des voisins = (A, chaque ligne divisée par son degré) × h. K tours font voir ce qui est à K sauts. Un GNN y ajoute des poids W appris et une activation ; la variante GCN compte aussi le nœud lui-même parmi ses voisins.</li>
+<li>Le laplacien <b>L = D − A</b> (D : les degrés sur la diagonale). Son nombre de valeurs propres nulles est le nombre de morceaux ; le signe du vecteur propre de la plus petite valeur non nulle (vecteur de Fiedler) coupe le graphe en deux groupes.</li>
+<li>Le dépôt couvre aussi les graphes orientés ou pondérés, PageRank et la bibliothèque networkx.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/21-graph-theory">AI Engineering from Scratch, « Graph Theory for Machine Learning »</a> (phase 01, leçon 21). Le graphe à 5 nœuds, sa matrice, son laplacien, ses valeurs propres et son vecteur de Fiedler sont ceux de son exemple numpy, recalculés ; la règle de la moyenne des voisins en vient aussi. Les nombres h = 4, 2, 0, 6, 2 portés par les nœuds sont un exemple inventé ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1609.02907">Kipf et Welling, « Semi-Supervised Classification with Graph Convolutional Networks » (2017)</a>, l'article qui a lancé les GNN modernes.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un graphe a 4 nœuds, numérotés de 0 à 3, et trois liens : 0–1, 1–2 et 1–3. Quelle est la ligne du nœud 1 dans la matrice d'adjacence ?</p>
+<button type="button">[0, 1, 1, 1]</button>
+<button type="button">[1, 1, 1, 0]</button>
+<button type="button" data-right>[1, 0, 1, 1]</button>
+<p class="why">Le nœud 1 est lié à 0, 2 et 3 : un 1 dans ces colonnes. Colonne 1, un 0 : il n'est pas lié à lui-même.</p>
+</div>
+<div class="quiz">
+<p>Dans une matrice d'adjacence, la ligne d'un nœud est [0, 1, 1, 0, 1, 1]. Quel est son degré ?</p>
+<button type="button" data-right>4</button>
+<button type="button">6</button>
+<button type="button">2</button>
+<p class="why">Le degré est le nombre de liens, donc la somme de la ligne : 1 + 1 + 1 + 1 = 4. 6 est le nombre de nœuds, 2 le nombre de zéros.</p>
+</div>
+<div class="quiz">
+<p>Un tour de message passing remplace le nombre d'un nœud par la moyenne de ceux de ses voisins. Un nœud porte 100 ; ses trois voisins portent 3, 9 et 6. Que porte-t-il après un tour ?</p>
+<button type="button">18</button>
+<button type="button" data-right>6</button>
+<button type="button">29,5</button>
+<p class="why">(3 + 9 + 6) / 3 = 6. Son propre 100 ne compte pas : dans cette version seuls les voisins parlent. 18 est la somme, pas la moyenne.</p>
+</div>
+<div class="quiz">
+<p>Un graphe a les liens 0–1, 0–2, 1–3, 2–3 et 3–4. Un BFS part du nœud 0. À combien de sauts trouve-t-il le nœud 4 ?</p>
+<button type="button" data-right>3 sauts</button>
+<button type="button">2 sauts</button>
+<button type="button">4 sauts</button>
+<p class="why">Premier cercle : 1 et 2. Deuxième : 3, voisin de 1 et de 2. Troisième : 4. Le chemin le plus court est 0 → 1 → 3 → 4.</p>
+</div>
+<div class="quiz">
+<p>Cinq nœuds en file : 0–1–2–3–4. À chaque tour de message passing, un nœud ne reçoit que de ses voisins directs. Après combien de tours le nœud 0 est-il influencé par ce que portait le nœud 3 ?</p>
+<button type="button">1 tour</button>
+<button type="button">4 tours</button>
+<button type="button" data-right>3 tours</button>
+<p class="why">Le nœud 3 est à 3 sauts de 0 : son information avance d'un saut par tour (3 → 2 → 1 → 0). K tours font voir ce qui est à K sauts.</p>
+</div>
+<div class="quiz">
+<p>Le laplacien est L = D − A : le degré sur la diagonale, −1 pour chaque lien. Dans un graphe de 5 nœuds, le nœud 0 est lié à 1, 2 et 4. Quelle est la ligne 0 de L ?</p>
+<button type="button">[0, 1, 1, 0, 1]</button>
+<button type="button" data-right>[3, −1, −1, 0, −1]</button>
+<button type="button">[3, 1, 1, 0, 1]</button>
+<p class="why">Degré 3 sur la diagonale (colonne 0), −1 dans les colonnes 1, 2 et 4, 0 pour le nœud 3 qui n'est pas lié. [0, 1, 1, 0, 1] est la ligne de A.</p>
+</div>
+<div class="quiz">
+<p>Les valeurs propres du laplacien d'un graphe de 5 nœuds sont 0 ; 0 ; 1 ; 3 ; 3. Que sais-tu de ce graphe ?</p>
+<button type="button" data-right>Deux morceaux séparés</button>
+<button type="button">Un seul morceau</button>
+<button type="button">Cinq nœuds isolés</button>
+<p class="why">Le nombre de valeurs propres nulles est le nombre de morceaux : deux zéros, deux morceaux sans aucun lien entre eux. Cinq nœuds isolés donneraient cinq zéros.</p>
+</div>
+<div class="quiz">
+<p>Pour le message passing, on divise chaque ligne de A par son degré avant de multiplier par h. Un nœud a trois voisins qui portent 4, 2 et 6. Pourquoi cette division ?</p>
+<button type="button">Pour rendre A symétrique</button>
+<button type="button" data-right>Pour obtenir une moyenne</button>
+<button type="button">Pour supprimer les liens</button>
+<p class="why">Sans elle, la ligne donne la somme, 12, et un nœud très connecté gonflerait à chaque tour. Divisée par le degré 3, elle donne la moyenne, 4.</p>
+</div>
+<div class="quiz">
+<p>Le vecteur de Fiedler d'un graphe de 5 nœuds vaut [0,5 ; 0,3 ; −0,4 ; −0,6 ; 0,2], un nombre par nœud de 0 à 4. Le spectral clustering range les nœuds selon le signe. Quels groupes ?</p>
+<button type="button">{0, 1} et {2, 3, 4}</button>
+<button type="button">{0, 3} et {1, 2, 4}</button>
+<button type="button" data-right>{0, 1, 4} et {2, 3}</button>
+<p class="why">Positifs : nœuds 0, 1 et 4. Négatifs : nœuds 2 et 3. C'est le signe qui compte, pas l'ordre des nœuds ni la taille du nombre.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0045-theorie-des-graphes.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

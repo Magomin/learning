@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Support vector machines · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Support vector machines : la rue la plus large</h1>
+<p class="lede">Ce que tu gagnes : calculer le score d'un point, la largeur de la rue et l'amende d'un intrus, et savoir ce que tu règles quand tu touches à C ou au kernel.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Score : <b>f(x) = w · x + b</b>. Son signe donne la classe ; il vaut 0 sur la frontière, +1 et −1 sur les bords de la rue.</li>
+<li>Largeur de la rue : <b>2 / ‖w‖</b>. Seuls les <i>support vectors</i>, les points posés sur les bords, la fixent ; les autres peuvent bouger sans rien changer.</li>
+<li><i>Hinge loss</i> : le plus grand de 0 et de 1 − y × f. Zéro hors de la rue du bon côté, elle monte en ligne droite dedans et au-delà.</li>
+<li><b>C</b> est le prix d'une amende face à la largeur : grand C, rue étroite qui colle aux données (risque d'overfitting) ; petit C, rue large qui tolère des intrus.</li>
+<li>Le reste de la leçon du dépôt : on entraîne par descente de gradient (pour un point à y × f &lt; 1, w ← w + <i>learning rate</i> × y × x, et à chaque pas w est un peu tiré vers 0 pour garder la rue large) ; les kernels polynomial et RBF tracent des frontières courbes ; on met toujours les features à la même échelle avant ; et une SVM reste un bon choix sur peu de données ou sur du texte.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/05-support-vector-machines">AI Engineering from Scratch, « Support Vector Machines »</a> (phase 02, leçon 05). Le score, la largeur 2 / ‖w‖, la hinge loss, le rôle de C et le kernel trick en viennent ; les points, les deux rues comparées et l'exemple à une mesure sont inventés ici, et leurs chiffres calculés ici.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une SVM a appris w = (2 ; −1) et b = −3. Son score est f(x) = w · x + b, et les bords de la rue sont là où f vaut +1 et −1. Où tombe le point (4 ; 2) ?</p>
+<button type="button" data-right>+1, au-delà du bord</button>
+<button type="button">+1, dans la rue</button>
+<button type="button">−1, au-delà du bord</button>
+<p class="why">f = 2 × 4 − 1 × 2 − 3 = 3. Positif, donc classe +1 ; plus grand que 1, donc hors de la rue, du bon côté.</p>
+</div>
+<div class="quiz">
+<p>Une SVM a appris w = (3 ; 4). La largeur de sa rue vaut 2 / ‖w‖, où ‖w‖ est la longueur de w. Combien mesure la rue ?</p>
+<button type="button">5</button>
+<button type="button" data-right>0,4</button>
+<button type="button">2,5</button>
+<p class="why">‖w‖ = √(3² + 4²) = √25 = 5, donc la rue mesure 2 / 5 = 0,4. 5 est la longueur de w, pas la largeur ; 2,5 la divise dans le mauvais sens.</p>
+</div>
+<div class="quiz">
+<p>Une SVM est entraînée. Tu retires du jeu d'entraînement un point bien classé, situé très loin de la rue, et tu réentraînes. Que devient la frontière ?</p>
+<button type="button">Elle recule vers lui</button>
+<button type="button">Elle pivote un peu</button>
+<button type="button" data-right>Elle ne bouge pas</button>
+<p class="why">Seuls les support vectors, les points posés sur les bords de la rue, fixent la frontière. Un point loin derrière a une hinge loss nulle : il ne pèse rien.</p>
+</div>
+<div class="quiz">
+<p>Hinge loss : le plus grand de 0 et de 1 − y × f. Un point de label y = −1 reçoit le score f = 0,4. Quelle est sa loss ?</p>
+<button type="button">0,6</button>
+<button type="button" data-right>1,4</button>
+<button type="button">0</button>
+<p class="why">y × f = −1 × 0,4 = −0,4 : le point est du mauvais côté. Loss = 1 − (−0,4) = 1,4. 0,6 oublie le signe du label.</p>
+</div>
+<div class="quiz">
+<p>Hinge loss : le plus grand de 0 et de 1 − y × f. Un point de label y = +1 reçoit le score f = 0,3. La classe prédite est le signe de f. Verdict ?</p>
+<button type="button" data-right>Bien classé, loss 0,7</button>
+<button type="button">Bien classé, loss 0</button>
+<button type="button">Mal classé, loss 0,7</button>
+<p class="why">f est positif : bonne classe. Mais y × f = 0,3 est sous 1 : le point est dans la rue et paie 1 − 0,3 = 0,7. Bien classé ne veut pas dire sans amende.</p>
+</div>
+<div class="quiz">
+<p>Ta SVM classe parfaitement ses données d'entraînement, avec une rue minuscule qui contourne deux points aberrants, et se trompe souvent sur de nouvelles données. Quel réglage est en cause ?</p>
+<button type="button">C est trop petit</button>
+<button type="button">Le kernel est linéaire</button>
+<button type="button" data-right>C est trop grand</button>
+<p class="why">Un grand C fait payer chaque intrus très cher : la SVM rétrécit la rue pour n'en laisser aucun, et colle au bruit. Baisser C élargit la rue et tolère ces deux points.</p>
+</div>
+<div class="quiz">
+<p>Entraînement d'une SVM, règle simplifiée : si y × f &lt; 1, alors w ← w + learning rate × y × x. On a w = (1 ; 0), b = 0, learning rate 0,1, et le point x = (2 ; 1) de label y = −1. Que devient w ?</p>
+<button type="button" data-right>(0,8 ; −0,1)</button>
+<button type="button">(1,2 ; 0,1)</button>
+<button type="button">(1 ; 0)</button>
+<p class="why">f = 1 × 2 + 0 × 1 = 2, donc y × f = −2, sous 1 : on corrige. w = (1 ; 0) + 0,1 × (−1) × (2 ; 1) = (0,8 ; −0,1). (1,2 ; 0,1) oublie le signe du label.</p>
+</div>
+<div class="quiz">
+<p>Une seule mesure x. Classe A en x = −1 et x = 2 ; classe B en x = −4 et x = 5. Aucun seuil sur x ne les sépare. Tu ajoutes la feature x². Quel seuil sur x² laisse la rue la plus large ?</p>
+<button type="button">4</button>
+<button type="button" data-right>10</button>
+<button type="button">16</button>
+<p class="why">En x², A vaut 1 et 4, B vaut 16 et 25. La rue la plus large va de 4 à 16 et la frontière passe au milieu : 10. 4 et 16 sont les bords, collés à un point.</p>
+</div>
+<div class="quiz">
+<p>Deux features : la surface en m² (de 20 à 200) et le prix en euros (de 100 000 à 900 000). Ta SVM donne de mauvais résultats et semble ignorer la surface. Que fais-tu d'abord ?</p>
+<button type="button">Augmenter C très fort</button>
+<button type="button">Ajouter des support vectors</button>
+<button type="button" data-right>Normaliser les deux features</button>
+<p class="why">La rue se mesure en distances : une feature en centaines de milliers écrase celle en dizaines. On ramène les deux à la même échelle avant d'entraîner. Les support vectors ne s'ajoutent pas : l'entraînement les trouve.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0048-support-vector-machines.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

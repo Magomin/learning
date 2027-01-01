@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naive Bayes : classer un mail en comptant ses mots · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Naive Bayes : classer un mail en comptant ses mots</h1>
+<p class="lede">Ce que tu gagnes : classer à la main un mail en spam ou normal à partir de simples comptages de mots, et expliquer pourquoi on ajoute 1 à chaque compte et pourquoi on additionne des logarithmes.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Score d'une classe = P(classe) × un facteur P(mot | classe) par mot du mail. Le plus haut score gagne. P(classe), la part de la classe avant de lire, est le <i>prior</i>.</li>
+<li>L'entraînement est un comptage : P(mot | classe) = (compte du mot + 1) / (total des mots de la classe + taille du vocabulaire). Le +1 est le <i>Laplace smoothing</i> : sans lui, un mot jamais vu met tout le score à zéro.</li>
+<li>On additionne les logarithmes au lieu de multiplier : le produit de centaines de nombres sous 1 est arrondi à 0 par l'ordinateur.</li>
+<li>« Naïf » : on fait comme si les mots étaient indépendants. C'est faux, le classement reste bon, mais les pourcentages annoncés sont trop sûrs.</li>
+<li>Ici c'est la variante <i>Multinomial</i> (des comptes de mots). Le dépôt présente aussi <i>Bernoulli</i> (mot présent ou absent, bon pour les textes courts) et <i>Gaussian</i> (des mesures continues), et conseille Naive Bayes comme premier essai quand on a peu de données, avant la régression logistique.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/14-naive-bayes">AI Engineering from Scratch, « Naive Bayes »</a> (phase 02, leçon 14). Les comptes (80, 60, 10 et 5, 10, 100), les priors 40 % et 60 % et le mail « free free money » en viennent ; tout est recalculé ici. Le dépôt affiche −3,109 et −8,838 pour les sommes de logarithmes, à partir de termes arrondis : les valeurs exactes sont −3,108 et −8,841. Le cas « free jamais vu dans un mail normal » est un exemple inventé.</p>
+<p class="cite">Source à lire : <a href="https://scikit-learn.org/stable/modules/naive_bayes.html">scikit-learn, guide utilisateur, « Naive Bayes »</a>, que le dépôt recommande : la formule du lissage et les variantes Multinomial, Bernoulli et Gaussian.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Lissage de Laplace (+1 à chaque compte). Un mot est vu 3 fois dans une classe qui totalise 20 mots ; le vocabulaire compte 5 mots différents. Quelle probabilité le modèle lui donne-t-il dans cette classe ?</p>
+<button type="button">0,15</button>
+<button type="button" data-right>0,16</button>
+<button type="button">0,19</button>
+<p class="why">(3 + 1) / (20 + 5) = 4 / 25 = 0,16. Le 0,15 est 3 / 20, sans lissage ; le 0,19 est 4 / 21 : on ajoute 1 au total par mot du vocabulaire, donc 5, pas 1.</p>
+</div>
+<div class="quiz">
+<p>10 % des mails sont des spams, 90 % sont normaux. Un mail ne contient que le mot « promo » : P(promo | spam) = 0,6 et P(promo | normal) = 0,1. Score d'une classe = P(classe) × P(mot | classe). Qui gagne ?</p>
+<button type="button" data-right>Normal, 0,09 contre 0,06</button>
+<button type="button">Spam, 0,6 contre 0,1</button>
+<button type="button">Spam, 0,54 contre 0,01</button>
+<p class="why">Spam : 0,1 × 0,6 = 0,06. Normal : 0,9 × 0,1 = 0,09. Le mot penche vers spam, mais le <i>prior</i> (la part de chaque classe avant de lire) pèse plus lourd ici. Comparer 0,6 et 0,1 l'oublie ; 0,54 contre 0,01 inverse les deux priors.</p>
+</div>
+<div class="quiz">
+<p>Un filtre Naive Bayes sans lissage classe en spam une invitation pleine de « réunion ». Elle contient une fois « gratuit », mot jamais vu dans un mail normal à l'entraînement. Quelle cause explique l'erreur ?</p>
+<button type="button">Le prior spam est énorme</button>
+<button type="button">Les logarithmes sont trop négatifs</button>
+<button type="button" data-right>Un facteur zéro annule tout</button>
+<p class="why">Jamais vu donne une probabilité 0 / N = 0, et le score normal est un produit : un seul facteur nul l'annule, quels que soient les autres mots. Le lissage de Laplace (+1 à chaque compte) l'empêche.</p>
+</div>
+<div class="quiz">
+<p>Pour une classe : ln du prior = −0,9, et chaque mot du mail a un ln de probabilité de −0,6. Le mail compte 3 mots. Quel est le score de la classe, en somme de logarithmes ?</p>
+<button type="button" data-right>−2,7</button>
+<button type="button">−1,5</button>
+<button type="button">−1,62</button>
+<p class="why">−0,9 + 3 × (−0,6) = −0,9 − 1,8 = −2,7 : un terme par mot du mail, plus le prior. Le −1,5 ne compte qu'un mot ; le −1,62 multiplie au lieu d'additionner.</p>
+</div>
+<div class="quiz">
+<p>Après multiplication, le score du spam vaut 0,03 et celui du mail normal 0,01. Quelle probabilité de spam le modèle annonce-t-il ?</p>
+<button type="button">3 %</button>
+<button type="button">30 %</button>
+<button type="button" data-right>75 %</button>
+<p class="why">On divise par la somme des deux scores : 0,03 / (0,03 + 0,01) = 0,75. Les scores bruts ne sont pas des probabilités : ils ne somment pas à 1 tant qu'on ne les a pas normalisés.</p>
+</div>
+<div class="quiz">
+<p>Lissage de Laplace (+1 à chaque compte). Une classe totalise 47 mots, le vocabulaire en compte 3 différents, et le mot « urgent » n'y a jamais été vu. Quelle probabilité reçoit-il dans cette classe ?</p>
+<button type="button">0</button>
+<button type="button" data-right>0,02</button>
+<button type="button">0,021</button>
+<p class="why">(0 + 1) / (47 + 3) = 1 / 50 = 0,02 : petit, mais pas nul. Le 0 est le calcul sans lissage ; le 0,021 est 1 / 48, qui oublie d'ajouter 1 pour chacun des 3 mots du vocabulaire.</p>
+</div>
+<div class="quiz">
+<p>Comptes d'une classe : 80, 60 et 10 (150 mots, 3 mots de vocabulaire). Au lieu de +1, tu ajoutes +1000 à chaque compte : (80 + 1000) / (150 + 3000), etc. Que deviennent les trois probabilités ?</p>
+<button type="button">Les mots rares disparaissent complètement</button>
+<button type="button" data-right>Les mots deviennent presque équiprobables</button>
+<button type="button">Les écarts entre mots grandissent</button>
+<p class="why">1080 / 3150 = 0,343, 1060 / 3150 = 0,337, 1010 / 3150 = 0,321, au lieu de 0,533, 0,400 et 0,067. Un lissage trop fort noie les comptes : le modèle n'écoute plus ses données.</p>
+</div>
+<div class="quiz">
+<p>Un mail de 400 mots, chaque probabilité de mot vaut environ 0,1. L'ordinateur calcule le produit et trouve exactement 0 pour les deux classes : impossible de choisir. Que changes-tu ?</p>
+<button type="button" data-right>Additionner les logarithmes des probabilités</button>
+<button type="button">Augmenter le lissage de Laplace</button>
+<button type="button">Retirer le prior du calcul</button>
+<p class="why">0,1 multiplié 400 fois donne un nombre à 400 zéros après la virgule, trop petit pour l'ordinateur qui l'arrondit à 0. La somme des ln vaut 400 × (−2,3) = −921 : un nombre ordinaire, et le plus grand produit garde la plus grande somme.</p>
+</div>
+<div class="quiz">
+<p>Ton filtre Naive Bayes annonce « spam à 99,9 % » sur un lot de mails. Vérification faite, 80 % seulement de ce lot sont des spams ; le classement, lui, est bon. Quelle cause est la plus probable ?</p>
+<button type="button">Un lissage de Laplace oublié</button>
+<button type="button">Un prior spam trop faible</button>
+<button type="button" data-right>Des mots liés comptés séparément</button>
+<p class="why">Naive Bayes multiplie comme si les mots étaient indépendants. « gratuit » et « offre » arrivent ensemble : le même indice est compté deux fois, et la certitude gonfle. Le gagnant reste juste, le pourcentage non.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0057-naive-bayes.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

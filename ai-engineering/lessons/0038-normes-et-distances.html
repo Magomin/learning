@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Normes et distances : L1, L2, cosine · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Normes et distances : L1, L2, cosine</h1>
+<p class="lede">Ce que tu gagnes : mesurer à la main l'écart entre deux vecteurs de quatre façons, et montrer sur trois vecteurs que le plus proche voisin change selon la mesure choisie.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une distance entre deux vecteurs est la <i>norme</i> (la taille) de leur écart, pris case par case.</li>
+<li>L1 : somme des écarts sans signe. L2 : racine de la somme des carrés. L∞ : le plus grand écart. Toujours L∞ ≤ L2 ≤ L1.</li>
+<li><i>Cosine similarity</i> = dot product divisé par les deux longueurs L2. Elle vaut 1 pour une même direction, 0 pour un angle droit, et ignore la longueur.</li>
+<li>Embeddings et texte : cosine. Mesures physiques d'échelles comparables : L2. Sur des vecteurs ramenés à la longueur 1, L2 et cosine donnent le même classement.</li>
+<li>Le dépôt couvre aussi : L1 et L2 comme pénalités sur les poids (Lasso, Ridge) et comme loss (MAE, MSE), Mahalanobis, Jaccard pour des ensembles, l'<i>edit distance</i> pour des chaînes, KL divergence et Wasserstein pour des distributions.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/14-norms-and-distances">AI Engineering from Scratch, « Norms &amp; Distances »</a> (phase 01, leçon 14). Les points A = (1, 1) et B = (4, 5) et leurs distances 7, 5 et 4 en viennent ; la requête q et les candidats a et b sont un exemple inventé ; toutes les valeurs sont recalculées ici.</p>
+<p class="cite">Source à lire : <a href="https://nlp.stanford.edu/IR-book/html/htmledition/dot-products-1.html">Manning, Raghavan et Schütze, <i>Introduction to Information Retrieval</i>, section 6.3.1, « Dot products »</a> : pourquoi on compare deux documents par le cosinus de leurs vecteurs et non par leur écart, qui grandit avec la longueur du texte.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>A = (2, 3) et B = (7, 15). Que vaut la distance L2 (racine de la somme des écarts au carré) entre A et B ?</p>
+<button type="button">17</button>
+<button type="button" data-right>13</button>
+<button type="button">12</button>
+<p class="why">Écarts : 5 et 12. √(25 + 144) = √169 = 13. Le 17 est L1 (5 + 12) ; le 12 est L∞ (le plus grand écart).</p>
+</div>
+<div class="quiz">
+<p>A = (0, 0) et B = (6, 8). Que vaut la distance L1 (somme des écarts sans signe) entre A et B ?</p>
+<button type="button" data-right>14</button>
+<button type="button">10</button>
+<button type="button">8</button>
+<p class="why">6 + 8 = 14. Le 10 est L2, √(36 + 64) ; le 8 est L∞, le plus grand des deux écarts.</p>
+</div>
+<div class="quiz">
+<p>q = (3, 4) et d = (6, 8). Cosine similarity = dot product divisé par le produit des deux longueurs L2. Combien ?</p>
+<button type="button">50</button>
+<button type="button">0,5</button>
+<button type="button" data-right>1</button>
+<p class="why">Dot product : 3 × 6 + 4 × 8 = 50. Longueurs : 5 et 10. 50 / (5 × 10) = 1 : d est q en deux fois plus long, même direction. Le 50 oublie de diviser par les longueurs.</p>
+</div>
+<div class="quiz">
+<p>A = (1, 2, 2) et B = (4, 6, 2). Que vaut la distance L∞ (le plus grand écart, case par case) ?</p>
+<button type="button">7</button>
+<button type="button" data-right>4</button>
+<button type="button">5</button>
+<p class="why">Écarts : 3, 4 et 0. Le plus grand est 4. Le 7 est L1 (3 + 4 + 0) ; le 5 est L2, √(9 + 16 + 0).</p>
+</div>
+<div class="quiz">
+<p>q = (1, 3), a = (2, 6), b = (3, 1). Quel est le plus proche voisin de q selon la distance L2, puis selon la cosine similarity ?</p>
+<button type="button" data-right>b puis a</button>
+<button type="button">a puis b</button>
+<button type="button">a puis a</button>
+<p class="why">L2 : de q à a, √(1 + 9) = 3,16 ; de q à b, √(4 + 4) = 2,83 : b. Cosine : q et a, 20 / (3,162 × 6,325) = 1 ; q et b, 6 / (3,162 × 3,162) = 0,6 : a, qui est q en deux fois plus long.</p>
+</div>
+<div class="quiz">
+<p>Deux textes parlent du même sujet, l'un dix fois plus long. Leurs vecteurs de comptes de mots ont la même direction, pas la même longueur. Quelle mesure les dit identiques ?</p>
+<button type="button">La distance L2</button>
+<button type="button">La distance L1</button>
+<button type="button" data-right>La cosine similarity</button>
+<p class="why">La cosine similarity divise par les longueurs : elle vaut 1 dès que les directions sont les mêmes. L1 et L2 mesurent l'écart case par case, énorme entre un texte court et un texte dix fois plus long.</p>
+</div>
+<div class="quiz">
+<p>Tu divises chaque vecteur par sa longueur L2 : tous ont maintenant la longueur 1. Classer les voisins par L2 ou par cosine, qu'est-ce que ça change ?</p>
+<button type="button" data-right>Rien, même classement</button>
+<button type="button">Tout, classement inversé</button>
+<button type="button">L2 devient nulle</button>
+<p class="why">À longueur 1, il ne reste que la direction : plus l'angle est petit, plus les pointes sont proches. L2 et cosine désignent le même voisin. C'est pourquoi beaucoup de bases de vecteurs normalisent les embeddings.</p>
+</div>
+<div class="quiz">
+<p>Chaque point a deux mesures : une taille en mètres (de 0 à 2) et un poids en grammes (de 0 à 50 000). Les voisins trouvés avec L2 ne dépendent que du poids. Pourquoi ?</p>
+<button type="button">L2 ignore la première case</button>
+<button type="button" data-right>Le plus grand écart domine</button>
+<button type="button">Le poids est plus fiable</button>
+<p class="why">L2 met chaque écart au carré : des milliers de grammes écrasent un écart d'un mètre. L2 suppose des échelles comparables ; sinon on ramène d'abord chaque mesure à la même échelle.</p>
+</div>
+<div class="quiz">
+<p>Entre deux points, la distance L1 vaut 7 et la distance L∞ vaut 4. Laquelle de ces valeurs la distance L2 peut-elle prendre ?</p>
+<button type="button">3</button>
+<button type="button">8</button>
+<button type="button" data-right>5</button>
+<p class="why">L2 est toujours entre L∞ et L1 : au moins le plus grand écart, au plus la somme des écarts. Entre 4 et 7, seul 5 convient (c'est le cas des écarts 3 et 4).</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0038-normes-et-distances.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

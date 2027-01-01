@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qu'est-ce que le machine learning · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Qu'est-ce que le machine learning</h1>
+<p class="lede">Ce que tu gagnes : entraîner à la main le modèle le plus simple qui soit, le juger sur des exemples qu'il n'a jamais vus, et reconnaître un modèle qui a appris par cœur ou qui est trop simple.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Programmer, c'est écrire la règle. Le <i>machine learning</i>, c'est donner des exemples avec leur réponse et laisser l'algorithme trouver la règle : le <i>modèle</i>, quelques nombres.</li>
+<li>Toujours les trois mêmes gestes : <b>apprendre</b> sur les données d'entraînement, <b>prédire</b> sur du nouveau, <b>évaluer</b> sur un <i>test set</i> mis de côté, contre une <i>baseline</i> (le hasard, au minimum).</li>
+<li>Bon à l'entraînement, mauvais au test : <i>overfitting</i>, le modèle a mémorisé. Mauvais partout : <i>underfitting</i>, il est trop simple.</li>
+<li>Le test set ne sert qu'une fois, à la fin. Pour régler le modèle en route on garde une troisième part, la <i>validation</i> (le dépôt propose 70 % / 15 % / 15 %).</li>
+<li>Le reste de la leçon du dépôt : avec des réponses c'est du <i>supervised learning</i> (classification ou regression), sans réponses de l'<i>unsupervised</i> (trouver des groupes), avec des récompenses du <i>reinforcement learning</i> ; et quand une règle simple suffit ou qu'une erreur est interdite, pas de machine learning du tout.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/01-what-is-machine-learning">AI Engineering from Scratch, « What Is Machine Learning »</a> (phase 02, leçon 01). L'algorithme <i>nearest centroid</i>, la comparaison à une baseline et les définitions en viennent ; les mails, leurs mesures et tous les chiffres de la scène sont un exemple inventé ici (le dépôt, lui, tire 200 points au hasard).</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Trois mails d'une même classe ont pour mesures (2 ; 4), (4 ; 6) et (6 ; 2). Un modèle « centre le plus proche » apprend le centre de cette classe. Où est-il ?</p>
+<button type="button">(12 ; 12)</button>
+<button type="button" data-right>(4 ; 4)</button>
+<button type="button">(4 ; 6)</button>
+<p class="why">Le centre est la moyenne de chaque mesure : (2 + 4 + 6) / 3 = 4 et (4 + 6 + 2) / 3 = 4. (12 ; 12) est la somme, sans la division.</p>
+</div>
+<div class="quiz">
+<p>Le centre de la classe A est en (1 ; 1), celui de la classe B en (5 ; 4). Un nouveau point tombe en (3 ; 3). Que répond un modèle qui choisit le centre le plus proche ?</p>
+<button type="button">La classe A</button>
+<button type="button">Aucune, égalité parfaite</button>
+<button type="button" data-right>La classe B</button>
+<p class="why">Distance à A : √(2² + 2²) = 2,83. Distance à B : √(2² + 1²) = 2,24. B est plus proche.</p>
+</div>
+<div class="quiz">
+<p>Un modèle a 99 % de bonnes réponses sur ses données d'entraînement et 60 % sur des données qu'il n'a jamais vues. Ton diagnostic ?</p>
+<button type="button" data-right>Il a appris par cœur</button>
+<button type="button">Il est beaucoup trop simple</button>
+<button type="button">Son test est trop facile</button>
+<p class="why">Un grand écart entre entraînement et test, c'est l'overfitting : il a mémorisé ses exemples, bruit compris. Trop simple, il serait mauvais des deux côtés.</p>
+</div>
+<div class="quiz">
+<p>Sur 20 mails de test, moitié spam et moitié normaux, ton modèle en classe 17 correctement. Quelle est son accuracy (sa part de bonnes réponses), face à un tirage à pile ou face ?</p>
+<button type="button">17 %, il perd nettement</button>
+<button type="button">50 %, égal au hasard</button>
+<button type="button" data-right>85 %, il le bat</button>
+<p class="why">17 / 20 = 0,85, soit 85 %. Le hasard ferait environ 50 % sur deux classes équilibrées : le modèle le bat de 35 points.</p>
+</div>
+<div class="quiz">
+<p>Tu as réglé ton modèle vingt fois, en regardant à chaque fois son score sur le test set pour choisir le meilleur réglage. Que vaut ce score maintenant ?</p>
+<button type="button">Il est trop pessimiste</button>
+<button type="button" data-right>Il est trop optimiste</button>
+<button type="button">Il reste parfaitement fiable</button>
+<p class="why">À force de choisir ce qui marche sur le test set, tu t'es entraîné dessus sans le dire. Il faut une part de validation pour régler, et garder le test pour une seule mesure à la fin.</p>
+</div>
+<div class="quiz">
+<p>Tu veux prédire le prix de vente d'un appartement, en euros, à partir de sa surface et de son quartier, avec 5 000 ventes passées comme exemples. Quelle tâche est-ce ?</p>
+<button type="button" data-right>Une regression</button>
+<button type="button">Une classification</button>
+<button type="button">Un clustering</button>
+<p class="why">La réponse est un nombre, pas une catégorie : regression. Une classification choisirait entre des cases (« cher » ou « pas cher ») ; le clustering cherche des groupes sans aucune réponse donnée.</p>
+</div>
+<div class="quiz">
+<p>Calculer la TVA d'une facture : 20 % du montant hors taxe, toujours. Faut-il entraîner un modèle pour ça ?</p>
+<button type="button">Oui, en supervised learning</button>
+<button type="button" data-right>Non, une règle suffit</button>
+<button type="button">Oui, avec beaucoup d'exemples</button>
+<p class="why">La règle est connue, simple et doit être exacte à chaque fois. Un modèle se trompe parfois et coûte plus cher à entretenir qu'une multiplication.</p>
+</div>
+<div class="quiz">
+<p>Tu as 200 exemples. Tu les partages en 70 % pour l'entraînement, 15 % pour la validation et 15 % pour le test. Combien d'exemples dans chaque part ?</p>
+<button type="button" data-right>140, 30 et 30</button>
+<button type="button">140, 15 et 15</button>
+<button type="button">70, 15 et 15</button>
+<p class="why">200 × 0,70 = 140, et 200 × 0,15 = 30 pour chacune des deux autres. 140 + 30 + 30 = 200.</p>
+</div>
+<div class="quiz">
+<p>Un modèle « centre le plus proche » a deux mesures : l'âge en années et le revenu en euros. Centre A : (25 ans ; 30 000 €). Centre B : (55 ans ; 31 000 €). Nouveau client : 54 ans, 30 400 €. Que répond-il ?</p>
+<button type="button">B : l'âge est proche</button>
+<button type="button">Aucune : les distances s'égalent</button>
+<button type="button" data-right>A : le revenu domine</button>
+<p class="why">Distance à A : √(29² + 400²) ≈ 401. À B : √(1² + 600²) ≈ 600. Les euros écrasent les années, alors que le client a l'âge de B. Il faut mettre les mesures à la même échelle avant.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0047-qu-est-ce-que-le-machine-learning.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

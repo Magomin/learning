@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tensors : shape, broadcasting, einsum · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Tensors : shape, broadcasting, einsum</h1>
+<p class="lede">Ce que tu gagnes : prévoir la shape que rend une opération avant de lancer le code, et lire une erreur de shape au lieu de tâtonner.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <i>tensor</i> = une liste de nombres à plat + une <b>shape</b> qui dit comment la lire. Total = produit des tailles. Les <i>strides</i> disent combien de nombres sauter par axe : le produit des tailles à sa droite.</li>
+<li><b>Reshape</b> garde l'ordre de la liste et change la lecture (même total exigé). <b>Transpose</b> échange les strides : même liste, autre ordre de lecture, et <code>view</code> échoue ensuite.</li>
+<li><b>Broadcasting</b> : aligner les shapes à droite ; sur chaque axe, tailles égales ou l'une vaut 1. Quand la règle passe par hasard, le résultat est faux sans erreur.</li>
+<li><b>Einsum</b> : une lettre par axe ; une lettre absente après la flèche est multipliée puis sommée. « ik,kj->ij » est le produit de matrices.</li>
+<li>Le dépôt montre aussi <i>squeeze</i> et <i>unsqueeze</i> (ôter ou ajouter un axe de taille 1), les sommes le long d'un axe, l'ordre des axes d'une image (PyTorch : lot, couleurs, hauteur, largeur), et l'attention écrite en einsum sur quatre axes.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/12-tensor-operations">AI Engineering from Scratch, « Tensor Operations »</a> (phase 01, leçon 12). Les strides (4, 1) d'une shape (3, 4), la règle du broadcasting avec son exemple (8, 1, 6, 1) et (7, 1, 5), les motifs d'einsum et l'échec de <code>view</code> après un transpose en viennent ; la liste de 0 à 11 et le vecteur (10, 20, 30, 40) sont un exemple inventé ici.</p>
+<p class="cite">Source à lire : <a href="https://numpy.org/doc/stable/user/basics.broadcasting.html">NumPy, « Broadcasting »</a> : la règle officielle, avec ses cas dessinés.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un tensor de shape (2, 5) a pour strides (5, 1). À quelle place de la liste en mémoire se trouve la case [1][3], en comptant à partir de 0 ?</p>
+<button type="button">4</button>
+<button type="button" data-right>8</button>
+<button type="button">16</button>
+<p class="why">1 × 5 + 3 × 1 = 8. 4 additionne les deux indices sans les strides ; 16 échange les rôles, 3 × 5 + 1.</p>
+</div>
+<div class="quiz">
+<p>Tu additionnes un tensor de shape (4, 1, 3) et un tensor de shape (5, 1). Règle : aligner à droite, tailles égales ou l'une vaut 1. Que donne le broadcasting ?</p>
+<button type="button" data-right>(4, 5, 3)</button>
+<button type="button">(4, 5, 1)</button>
+<button type="button">Erreur de shape</button>
+<p class="why">Alignées à droite : (4, 1, 3) et (1, 5, 1). Axe par axe : 4 et 1 → 4 ; 1 et 5 → 5 ; 3 et 1 → 3. Résultat (4, 5, 3) : chaque paire contient un 1, rien ne bloque.</p>
+</div>
+<div class="quiz">
+<p>Tu additionnes un tensor de shape (2, 3) et un vecteur de shape (2,). Règle du broadcasting : aligner à droite, tailles égales ou l'une vaut 1. Qu'obtiens-tu ?</p>
+<button type="button">(2, 3)</button>
+<button type="button">(2, 2)</button>
+<button type="button" data-right>Une erreur</button>
+<p class="why">Alignées à droite, on compare 3 et 2 : ni égales, ni 1. Erreur. Pour ajouter un nombre par ligne, il faut donner au vecteur la shape (2, 1).</p>
+</div>
+<div class="quiz">
+<p>Un tensor a la shape (2, 6, 2). Tu appelles reshape(-1, 4), où −1 veut dire « calcule cet axe ». Quelle shape obtiens-tu ?</p>
+<button type="button" data-right>(6, 4)</button>
+<button type="button">(3, 4)</button>
+<button type="button">(2, 4)</button>
+<p class="why">Le total ne change pas : 2 × 6 × 2 = 24 nombres. 24 / 4 = 6, donc (6, 4). (3, 4) n'en rangerait que 12, (2, 4) que 8.</p>
+</div>
+<div class="quiz">
+<p>Un tensor de shape (2, 3) contient les lignes 0, 1, 2 puis 3, 4, 5. Quelle est sa première ligne après reshape(3, 2) ?</p>
+<button type="button">0, 3</button>
+<button type="button">0, 2</button>
+<button type="button" data-right>0, 1</button>
+<p class="why">Reshape relit la même liste à plat, 0 1 2 3 4 5, par paquets de 2 : la première ligne est 0, 1. La ligne 0, 3 est celle du transpose, qui échange lignes et colonnes : ce n'est pas la même opération.</p>
+</div>
+<div class="quiz">
+<p>Dans einsum, une lettre absente après la flèche est multipliée puis sommée. Que rend « i,i-> » appliqué aux vecteurs (2, 0, 1) et (3, 7, 4) ?</p>
+<button type="button">17</button>
+<button type="button" data-right>10</button>
+<button type="button">24</button>
+<p class="why">i disparaît : on multiplie position par position et on somme. 2 × 3 + 0 × 7 + 1 × 4 = 10, le dot product. 17 additionne tous les nombres ; 24 multiplie 6 par 4.</p>
+</div>
+<div class="quiz">
+<p>Tu ajoutes un vecteur de shape (3,) à un tensor de shape (3, 3) pour ajouter un nombre par ligne. Aucune erreur, mais le résultat est faux. Pourquoi ?</p>
+<button type="button" data-right>Il s'ajoute par colonne</button>
+<button type="button">Les strides sont échangés</button>
+<button type="button">Le total a changé</button>
+<p class="why">Aligné à droite, le (3,) se pose sur le dernier axe, les colonnes : 3 face à 3, la règle passe, et chaque ligne reçoit le vecteur entier. Pour un nombre par ligne, il fallait la shape (3, 1).</p>
+</div>
+<div class="quiz">
+<p>Dans PyTorch, après un transpose, x.view(6) échoue alors que le tensor a bien 6 nombres. Avec reshape(6), ça passe. Quelle cause l'explique ?</p>
+<button type="button">Total de nombres différent</button>
+<button type="button">Nombres copiés trop tôt</button>
+<button type="button" data-right>Lignes éparpillées en mémoire</button>
+<p class="why">Transpose ne déplace rien : il échange les strides. Une ligne n'est plus d'un seul tenant dans la liste, et view exige qu'elle le soit. reshape, lui, recopie au besoin.</p>
+</div>
+<div class="quiz">
+<p>Un tensor a la shape (2, 3, 4), rangé ligne par ligne. Avancer d'un cran sur le premier axe, c'est sauter combien de nombres dans la liste en mémoire ?</p>
+<button type="button">24</button>
+<button type="button" data-right>12</button>
+<button type="button">4</button>
+<p class="why">Un cran sur le premier axe saute un bloc entier de 3 × 4 = 12 nombres : le stride d'un axe est le produit des tailles à sa droite. Strides : (12, 4, 1). 24 est le total ; 4 est le saut du deuxième axe.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0036-operations-sur-les-tensors.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

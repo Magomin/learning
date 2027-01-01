@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statistiques pour le ML : un vrai écart ou du bruit ? · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Statistiques pour le ML : un vrai écart ou du bruit ?</h1>
+<p class="lede">Ce que tu gagnes : décider à la main, avec une moyenne, un écart-type et un intervalle de confiance, si un modèle est vraiment meilleur qu'un autre ou s'il a juste eu de la chance.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Deux scores moyens ne se comparent pas seuls : il faut la dispersion des mesures et leur nombre.</li>
+<li>Écart-type s : racine de (somme des carrés des distances à la moyenne / (n − 1)). <i>Standard error</i> de la moyenne : s / √n.</li>
+<li>Intervalle de confiance à 95 % : moyenne ± seuil × standard error (seuil 2,776 pour 5 mesures, 1,96 pour beaucoup). S'il contient 0, l'écart peut être du bruit. Le rapport t = moyenne / standard error dit la même chose : il doit dépasser le seuil.</li>
+<li>On compare deux modèles sur les mêmes folds, écart par écart (<i>paired t-test</i>). Un écart prouvé peut rester trop petit pour valoir un déploiement : on regarde aussi sa taille.</li>
+<li>Le dépôt couvre aussi : médiane et percentiles (P95, P99), corrélation de Pearson et de Spearman, matrice de covariance, la <i>p-value</i> (la probabilité d'un écart aussi grand si les modèles se valaient, pas celle qu'ils se valent), le test du chi-deux, le <i>bootstrap</i> et la correction de Bonferroni quand on fait beaucoup de tests.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/15-statistics-for-ml">AI Engineering from Scratch, « Statistics for ML »</a> (phase 01, leçon 15). Les moyennes 0,87 et 0,89, les formules et la méthode (paired t-test sur les mêmes folds) en viennent ; les scores par fold et les deux séries d'écarts sont des exemples inventés, et tout est recalculé ici. Le seuil 2,776 est celui de la table de Student pour 5 mesures ; le texte du dépôt donne 1,96, valable pour beaucoup de mesures.</p>
+<p class="cite">Source à lire : <a href="https://www.openintro.org/book/os/">Diez, Çetinkaya-Rundel et Barr, <i>OpenIntro Statistics</i></a> (gratuit), chapitre 7, « Inference for numerical data » : la loi de Student, l'intervalle de confiance d'une moyenne et les données appariées.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Écarts B − A sur 4 folds, en points : +1, +3, +5, +3. Leur moyenne est 3. Que vaut l'écart-type s, en divisant la somme des carrés par n − 1 ?</p>
+<button type="button">1,41</button>
+<button type="button">2,67</button>
+<button type="button" data-right>1,63</button>
+<p class="why">Distances à la moyenne : −2, 0, +2, 0. Carrés : 4 + 0 + 4 + 0 = 8. 8 / 3 = 2,67, racine : 1,63. Le 1,41 divise par 4 au lieu de 3 ; le 2,67 oublie la racine.</p>
+</div>
+<div class="quiz">
+<p>Sur n = 9 folds, l'écart-type des écarts vaut s = 6 points. Que vaut la standard error de leur moyenne, s / √n ?</p>
+<button type="button" data-right>2</button>
+<button type="button">0,67</button>
+<button type="button">18</button>
+<p class="why">√9 = 3, donc 6 / 3 = 2 points. Le 0,67 divise par n au lieu de √n ; le 18 multiplie.</p>
+</div>
+<div class="quiz">
+<p>Écart moyen B − A : +3 points. Standard error : 2. Seuil pour ce nombre de folds : 2,3. L'intervalle à 95 % vaut moyenne ± seuil × standard error. Lequel ?</p>
+<button type="button">De +1 à +5</button>
+<button type="button" data-right>De −1,6 à +7,6</button>
+<button type="button">De +0,7 à +5,3</button>
+<p class="why">2,3 × 2 = 4,6, donc 3 ± 4,6 : de −1,6 à +7,6. Le 0 est dedans : l'écart de +3 peut être du bruit. Les deux autres oublient l'un le seuil, l'autre la standard error.</p>
+</div>
+<div class="quiz">
+<p>Avec 5 folds, la standard error (s / √n) vaut 2,4 points. Tu passes à 20 folds et l'écart-type s ne change pas. Que devient-elle ?</p>
+<button type="button">0,6</button>
+<button type="button" data-right>1,2</button>
+<button type="button">2,4</button>
+<p class="why">Quatre fois plus de mesures : √n double, la standard error est divisée par 2, soit 1,2. Pour la diviser par 4 il faudrait seize fois plus de mesures.</p>
+</div>
+<div class="quiz">
+<p>Deux comparaisons sur 5 folds donnent le même écart moyen, +2 points. Dans l'une les écarts vont de −4 à +8, dans l'autre de +1 à +3. Laquelle montre que B est meilleur ?</p>
+<button type="button" data-right>Celle aux écarts serrés</button>
+<button type="button">Celle aux écarts larges</button>
+<button type="button">Les deux, même moyenne</button>
+<p class="why">Des écarts serrés donnent un petit écart-type, donc une petite standard error et un intervalle étroit qui ne contient pas 0. Des écarts de −4 à +8 donnent un intervalle large qui contient 0.</p>
+</div>
+<div class="quiz">
+<p>Tu testes 20 réglages, chacun avec 5 % de risque de crier victoire à tort. Si aucun ne change rien, la chance d'au moins une fausse victoire est 1 − 0,95²⁰ = 64 %. Un seul réglage ressort gagnant. Que penser ?</p>
+<button type="button">Ce réglage est vraiment meilleur</button>
+<button type="button">Les dix-neuf autres sont mauvais</button>
+<button type="button" data-right>Sans doute un faux positif</button>
+<p class="why">Avec 20 essais, un « gagnant » par hasard est plus probable que son absence. Il faut le retester seul, ou exiger un seuil plus dur : 5 % / 20 = 0,25 % par test (correction de Bonferroni).</p>
+</div>
+<div class="quiz">
+<p>Sur un million d'exemples, A fait 92,34 % et B 92,37 %. L'intervalle à 95 % de l'écart va de +0,01 à +0,05 point. Que conclure ?</p>
+<button type="button" data-right>Écart réel mais minuscule</button>
+<button type="button">Écart dû au hasard</button>
+<button type="button">Écart énorme et réel</button>
+<p class="why">L'intervalle ne contient pas 0 : l'écart existe. Mais 0,03 point ne paie pas le coût d'un déploiement. Avec assez de données tout écart devient « significatif » : il faut aussi regarder sa taille.</p>
+</div>
+<div class="quiz">
+<p>Écart moyen B − A : +4 points, standard error : 1 point, sur 5 folds. Le seuil pour 5 folds est 2,776 et t = moyenne / standard error. Quel verdict ?</p>
+<button type="button">t = 0,25 : simple bruit</button>
+<button type="button" data-right>t = 4 : écart réel</button>
+<button type="button">t = 4 : simple bruit</button>
+<p class="why">t = 4 / 1 = 4, au-dessus du seuil 2,776 : l'intervalle 4 ± 2,776 va de +1,2 à +6,8 et ne contient pas 0. Le 0,25 divise dans le mauvais sens.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi noter A et B sur les mêmes folds et calculer l'écart fold par fold, plutôt que de noter chacun sur des données différentes ?</p>
+<button type="button">Le calcul va plus vite</button>
+<button type="button">La moyenne devient plus grande</button>
+<button type="button" data-right>La difficulté du fold s'annule</button>
+<p class="why">Un fold difficile fait baisser A et B ensemble : dans la différence B − A cette difficulté disparaît, il ne reste que l'écart entre les modèles. Sur des données différentes, on ne saurait pas si B gagne ou si son jeu était plus facile.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0039-statistiques-pour-le-ml.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nombres complexes · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Math Foundations</p>
+<h1>Nombres complexes</h1>
+<p class="lede">Ce que tu gagnes : multiplier deux nombres complexes à la main, voir que c'est tourner et étirer une flèche, et comprendre pourquoi les transformers codent la position d'un mot par une rotation.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un nombre complexe a + bi est un point du plan, ou une flèche depuis 0. <b>i² = −1</b> : multiplier par i, c'est tourner de 90°.</li>
+<li>Deux écritures : a + bi pour additionner (part par part), <b>longueur et angle</b> pour multiplier : les longueurs se multiplient, les angles s'ajoutent.</li>
+<li>Formule d'Euler : <b>e<sup>iθ</sup> = cos θ + i sin θ</b>, le point du cercle de rayon 1 à l'angle θ. Multiplier par lui est une rotation pure.</li>
+<li>RoPE tourne le vecteur d'un mot de (position × θ) : l'écart d'angle entre deux mots ne dépend que de leur distance.</li>
+<li>Le dépôt couvre aussi le conjugué (a − bi, le reflet par rapport à l'axe réel), la division (on multiplie haut et bas par le conjugué du bas) et les <i>roots of unity</i>, qui servent à la transformée de Fourier.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/19-complex-numbers">AI Engineering from Scratch, « Complex Numbers for AI »</a> (phase 01, leçon 19). Le nombre 3 + 2i, la règle « longueurs multipliées, angles ajoutés », la formule d'Euler, les roots of unity et le lien avec RoPE en viennent ; le multiplicateur 1 + i, les angles de 60° et 30° et le pas de 30° par position sont des exemples inventés ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2104.09864">Su et al., « RoFormer: Enhanced Transformer with Rotary Position Embedding » (2021)</a>, l'article qui introduit RoPE.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Combien vaut i × (4 + i), sachant que i² = −1 ?</p>
+<button type="button">1 + 4i</button>
+<button type="button" data-right>−1 + 4i</button>
+<button type="button">−4 + i</button>
+<p class="why">i × 4 + i × i = 4i + i² = 4i − 1. La flèche (4, 1) a tourné d'un quart de tour : elle pointe vers (−1, 4).</p>
+</div>
+<div class="quiz">
+<p>Combien vaut (2 + i) × (1 + 3i), sachant que i² = −1 ?</p>
+<button type="button">5 + 7i</button>
+<button type="button">2 + 3i</button>
+<button type="button" data-right>−1 + 7i</button>
+<p class="why">2 + 6i + i + 3i² = 2 + 7i − 3 = −1 + 7i. Oublier que i² = −1 donne 5 + 7i ; multiplier part par part (2 × 1, 1 × 3) n'est pas la règle.</p>
+</div>
+<div class="quiz">
+<p>Un nombre complexe a une longueur de 2 et un angle de 20°. Un autre : longueur 3, angle 50°. Leur produit ?</p>
+<button type="button" data-right>Longueur 6, angle 70°</button>
+<button type="button">Longueur 5, angle 70°</button>
+<button type="button">Longueur 6, angle 1000°</button>
+<p class="why">Les longueurs se multiplient (2 × 3 = 6), les angles s'ajoutent (20° + 50° = 70°).</p>
+</div>
+<div class="quiz">
+<p>Quelle est la longueur (<i>magnitude</i>) du nombre complexe 6 + 8i ?</p>
+<button type="button">14</button>
+<button type="button">100</button>
+<button type="button" data-right>10</button>
+<p class="why">√(6² + 8²) = √(36 + 64) = √100 = 10. C'est la distance du point (6, 8) à l'origine, pas la somme des deux parts.</p>
+</div>
+<div class="quiz">
+<p>Multiplier par i fait tourner une flèche de 90°. Tu multiplies un nombre z par i quatre fois de suite. Résultat ?</p>
+<button type="button">z devient son opposé</button>
+<button type="button" data-right>z revient au départ</button>
+<button type="button">z grandit quatre fois</button>
+<p class="why">Quatre quarts de tour font un tour complet : i⁴ = (i²)² = (−1)² = 1. L'opposé, c'est après deux fois seulement.</p>
+</div>
+<div class="quiz">
+<p>RoPE tourne le vecteur d'un mot de (sa position × 20°). Quel est l'écart d'angle entre le mot en position 4 et le mot en position 9 ?</p>
+<button type="button" data-right>100°</button>
+<button type="button">180°</button>
+<button type="button">80°</button>
+<p class="why">(9 − 4) × 20° = 100°. Le même écart qu'entre les positions 10 et 15 : seul le nombre de mots qui les sépare compte.</p>
+</div>
+<div class="quiz">
+<p>Tu multiplies une flèche par un nombre complexe de longueur 2 et d'angle 90°. Que lui arrive-t-il ?</p>
+<button type="button">Elle tourne sans grandir</button>
+<button type="button">Elle double sans tourner</button>
+<button type="button" data-right>Elle tourne et double</button>
+<p class="why">Longueur × 2, angle + 90°. Pour tourner sans grandir il faut un multiplicateur de longueur 1 ; pour grandir sans tourner, un angle de 0°, c'est-à-dire un nombre réel.</p>
+</div>
+<div class="quiz">
+<p>On répartit 8 points à égale distance sur le cercle de rayon 1, le premier à l'angle 0°. À quel angle est le point numéro 3 (en comptant le premier comme numéro 0) ?</p>
+<button type="button">120°</button>
+<button type="button" data-right>135°</button>
+<button type="button">24°</button>
+<p class="why">Un tour fait 360°, donc 360° / 8 = 45° entre deux points voisins. Le numéro 3 est à 3 × 45° = 135°.</p>
+</div>
+<div class="quiz">
+<p>Pour tourner une flèche de 45°, tu la multiplies par 0,6 + 0,6i. Elle tourne bien de 45°, mais elle rétrécit. Qu'est-ce qui cloche dans ce multiplicateur ?</p>
+<button type="button" data-right>Sa longueur n'est pas 1</button>
+<button type="button">Son angle dépasse un demi-tour</button>
+<button type="button">Sa part réelle est nulle</button>
+<p class="why">Sa longueur vaut √(0,36 + 0,36) = 0,85 : la flèche est multipliée par 0,85. Le bon multiplicateur est cos 45° + i sin 45° = 0,71 + 0,71i, de longueur 1.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0043-nombres-complexes.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

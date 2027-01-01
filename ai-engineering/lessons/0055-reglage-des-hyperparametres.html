@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Régler les hyperparamètres · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Régler les hyperparamètres : grille, hasard, recherche qui apprend</h1>
+<p class="lede">Ce que tu gagnes : compter ce que coûte une recherche de réglages, expliquer pourquoi neuf essais au hasard valent mieux que neuf essais en grille, et choisir où placer l'essai suivant.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <i>hyperparameter</i> se choisit avant l'entraînement (learning rate, profondeur, régularisation) ; chaque essai coûte un entraînement. En grille, les coûts se multiplient : 5 valeurs pour 6 réglages, 15 625 essais.</li>
+<li>À budget égal, le <b>hasard</b> essaie autant de valeurs différentes de chaque réglage qu'il y a d'essais ; la grille, quelques-unes seulement. Comme un ou deux réglages pèsent vraiment, le hasard gagne. Avec 60 essais, 95 % de chances d'en avoir un parmi les 5 % meilleurs (1 − 0,95<sup>60</sup>).</li>
+<li>Learning rate et régularisation se tirent sur une échelle <i>log</i> (de ×10 en ×10). Le learning rate est presque toujours le réglage qui compte le plus : commence par lui.</li>
+<li>L'optimisation bayésienne (Optuna) lit les essais passés : un <i>surrogate</i> prédit le score partout, une <i>acquisition function</i> choisit le prochain point, entre zone prometteuse et zone inconnue. Le dépôt annonce 2 à 5 fois moins d'essais que le hasard.</li>
+<li>Coupe tôt les mauvais essais (Hyperband, <i>early stopping</i>) plutôt que de régler le nombre d'epochs. Un meilleur réglage collé au bord de la plage : élargis-la. Et des milliers d'essais notés sur la même validation finissent par la sur-apprendre : garde un jeu de test jamais touché, ou une <i>nested cross-validation</i>.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/12-hyperparameter-tuning">AI Engineering from Scratch, « Hyperparameter Tuning »</a> (phase 02, leçon 12). La grille 3 × 3, les 15 625 combinaisons, le chiffre « 60 essais, 95 % », Hyperband à 81 réglages et les conseils en viennent. Le score 90 − 20 × (crans − 1,5)², les neuf tirages et la courbe passée par trois essais sont un exemple inventé ici, plus simple que le <i>Gaussian process</i> du dépôt ; 405 et 6 561 epochs sont calculés ici. Le dépôt traite aussi les <i>learning rate schedulers</i>, qui font varier le learning rate pendant l'entraînement.</p>
+<p class="cite">Source à lire : <a href="https://jmlr.org/papers/v13/bergstra12a.html">Bergstra et Bengio, « Random Search for Hyper-Parameter Optimization », JMLR 2012</a> : l'article qui montre que le hasard bat la grille quand peu de réglages comptent.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Quatre réglages, cinq valeurs à essayer pour chacun. Combien d'entraînements demande un grid search complet ?</p>
+<button type="button">20 entraînements</button>
+<button type="button" data-right>625 entraînements</button>
+<button type="button">1024 entraînements</button>
+<p class="why">Les valeurs se croisent : 5 × 5 × 5 × 5 = 625. 20 serait 5 + 5 + 5 + 5, comme si chaque réglage se testait seul ; 1024 est 4 × 4 × 4 × 4 × 4, les deux nombres inversés.</p>
+</div>
+<div class="quiz">
+<p>Budget de 16 essais, deux réglages, dont un seul change vraiment le score. Une grille 4 × 4 et un tirage au hasard : combien de valeurs différentes du réglage qui compte chacun essaie-t-il ?</p>
+<button type="button" data-right>Grille 4, hasard 16</button>
+<button type="button">Grille 16, hasard 16</button>
+<button type="button">Grille 8, hasard 8</button>
+<p class="why">La grille répète chacune de ses 4 valeurs 4 fois, une fois par valeur de l'autre réglage. Au hasard, les 16 essais tombent sur 16 valeurs différentes.</p>
+</div>
+<div class="quiz">
+<p>Tu tires un learning rate directement, sans échelle log, entre 0,0001 et 1. Quelle part des tirages tombe au-dessus de 0,1 ?</p>
+<button type="button">25 %</button>
+<button type="button">50 %</button>
+<button type="button" data-right>90 %</button>
+<p class="why">La tranche de 0,1 à 1 couvre 0,9 sur 0,9999 de la plage : 90 %. Sur une échelle log, la plage fait quatre tranches de ×10 et celle-ci n'en est qu'une : 25 %.</p>
+</div>
+<div class="quiz">
+<p>Hyperband lance 27 réglages pour 1 epoch, garde le meilleur tiers à chaque tour et triple les epochs : 9 réglages à 3 epochs, 3 à 9, 1 à 27. Combien d'epochs en tout ?</p>
+<button type="button">40 epochs</button>
+<button type="button">729 epochs</button>
+<button type="button" data-right>108 epochs</button>
+<p class="why">27 × 1 + 9 × 3 + 3 × 9 + 1 × 27 = 4 × 27 = 108. 729 est le coût de 27 réglages menés chacun à 27 epochs ; 40 oublie de multiplier par le nombre de réglages.</p>
+</div>
+<div class="quiz">
+<p>Chaque essai tiré au hasard a 5 % de chances de tomber parmi les 5 % meilleurs réglages. Avec 20 essais, quelle chance qu'au moins un y tombe ?</p>
+<button type="button" data-right>64 %</button>
+<button type="button">100 %</button>
+<button type="button">5 %</button>
+<p class="why">Chance de rater 20 fois de suite : 0,95 multiplié 20 fois par lui-même, soit 0,36. Donc 1 − 0,36 = 64 %. Additionner 20 × 5 % = 100 % est faux : deux essais peuvent rater tous les deux.</p>
+</div>
+<div class="quiz">
+<p>Trois essais : learning rate 0,001 → score 70 ; 0,01 → score 88 ; 0,1 → score 86. Une recherche qui lit ses résultats place l'essai suivant où ?</p>
+<button type="button">Entre 0,001 et 0,01</button>
+<button type="button" data-right>Entre 0,01 et 0,1</button>
+<button type="button">Entre 0,1 et 1</button>
+<p class="why">Le score monte jusqu'à 0,01 puis redescend un peu à 0,1 : le sommet est entre les deux meilleurs essais. Une courbe passée par les trois points le place à 1,4 cran au-dessus de 0,001, vers 0,025.</p>
+</div>
+<div class="quiz">
+<p>Après 2 000 essais tous notés sur le même jeu de validation, le meilleur réglage fait 94 % en validation et 88 % sur un jeu de test jamais touché. Quelle cause ?</p>
+<button type="button" data-right>La recherche a sur-appris la validation</button>
+<button type="button">Le test contient trop peu d'exemples</button>
+<button type="button">Le learning rate est trop grand</button>
+<p class="why">Parmi 2 000 essais, le gagnant est aussi celui qui a eu de la chance sur ces exemples-là. Choisir sur un jeu, c'est déjà apprendre dessus : la note honnête est celle du jeu jamais touché.</p>
+</div>
+<div class="quiz">
+<p>Pour une note honnête on emboîte deux boucles : 4 découpages des données pour noter et, dans chacun, 3 découpages pour essayer chacune des 8 combinaisons d'une grille. Combien d'entraînements ?</p>
+<button type="button">15 entraînements</button>
+<button type="button" data-right>96 entraînements</button>
+<button type="button">32 entraînements</button>
+<p class="why">4 × 3 × 8 = 96 : chaque combinaison est entraînée sur chaque découpage intérieur, dans chaque découpage extérieur. C'est le prix de la <i>nested cross-validation</i>.</p>
+</div>
+<div class="quiz">
+<p>Ta recherche couvrait les learning rates de 0,001 à 0,5 et rend 0,5 comme meilleur réglage, pile la borne haute. Que fais-tu ?</p>
+<button type="button">Garder 0,5 tel quel</button>
+<button type="button">Resserrer autour de 0,01</button>
+<button type="button" data-right>Élargir la plage au-dessus</button>
+<p class="why">Un meilleur réglage collé au bord dit que le score montait encore en sortant de la plage : le vrai sommet est peut-être dehors.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0055-reglage-des-hyperparametres.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

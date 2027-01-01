@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biais, variance et learning curve · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Biais, variance et learning curve</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main le biais² et la variance d'un modèle à partir de quelques prédictions, et lire sur deux erreurs (train et validation) si ton modèle est trop rigide ou trop souple, donc quoi changer.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Erreur attendue = <b>biais²</b> + <b>variance</b> + bruit. Biais : l'écart entre la moyenne des prédictions et la vérité. Variance : combien les prédictions changent quand les données d'entraînement changent. Le bruit vient des données : aucun modèle ne l'enlève.</li>
+<li>Modèle trop rigide : biais haut (<i>underfitting</i>). Modèle trop souple : variance haute (<i>overfitting</i>). Entre les deux, la somme passe par un creux.</li>
+<li>Le diagnostic se lit sur deux erreurs. Train haute et validation haute, écart petit : biais → modèle plus souple, plus de <i>features</i> (les colonnes d'entrée), moins de régularisation. Train basse et validation haute, grand écart : variance → plus de données, régularisation, modèle plus simple.</li>
+<li>La <i>learning curve</i> trace ces deux erreurs selon le nombre d'exemples. Deux courbes plates et hautes : plus de données ne sert à rien. Un grand écart qui se referme : plus de données aide.</li>
+<li>La <i>regularization</i> (L2, L1, dropout, early stopping) échange un peu de biais contre moins de variance. Le dépôt décrit aussi le <i>double descent</i> : des modèles énormes dont l'erreur redescend après le pic, ce qui complète la courbe en U sans l'annuler.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/10-bias-variance">AI Engineering from Scratch, « Bias-Variance Tradeoff »</a> (phase 02, leçon 10). La décomposition biais² + variance + bruit, le tableau de diagnostic et la lecture des learning curves en viennent ; la courbe vraie, les douze prédictions et les deux learning curves sont un exemple inventé, calculé ici.</p>
+<p class="cite">Source à lire : <a href="https://scikit-learn.org/stable/modules/learning_curve.html">scikit-learn, guide utilisateur, « Validation curves: plotting scores to evaluate models »</a> : la même lecture biais contre variance sur de vraies courbes, avec la validation curve (on fait varier le modèle) et la learning curve (on fait varier le nombre d'exemples).</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>La vraie valeur est 20. Le même modèle, entraîné sur quatre paquets de données, prédit 18, 22, 26 et 14. Que vaut son biais² ?</p>
+<button type="button" data-right>0</button>
+<button type="button">20</button>
+<button type="button">5</button>
+<p class="why">La moyenne des prédictions est (18 + 22 + 26 + 14) / 4 = 20, pile la vérité : biais 0. Le 20 est sa variance : les écarts −2, 2, 6, −6 donnent 4, 4, 36, 36 au carré, soit 20 en moyenne.</p>
+</div>
+<div class="quiz">
+<p>La vraie valeur est 12. Quatre versions du même modèle prédisent 7, 9, 8 et 8. Que valent le biais² et la variance ?</p>
+<button type="button">4 et 0,5</button>
+<button type="button">16 et 2</button>
+<button type="button" data-right>16 et 0,5</button>
+<p class="why">Moyenne 8, biais 8 − 12 = −4, au carré 16 (le 4 oublie le carré). Écarts à 8 : −1, 1, 0, 0 ; au carré 1, 1, 0, 0 ; variance 2 / 4 = 0,5 (le 2 oublie de diviser par 4).</p>
+</div>
+<div class="quiz">
+<p>Ton modèle fait 2 % d'erreur sur le train et 25 % sur la validation. Quel est le diagnostic ?</p>
+<button type="button">Biais haut, underfitting</button>
+<button type="button" data-right>Variance haute, overfitting</button>
+<button type="button">Bruit des données</button>
+<p class="why">Erreur de train très basse, erreur de validation bien plus haute : le grand écart signe la variance. Avec du biais, l'erreur de train serait déjà haute. Le bruit, lui, pèserait sur les deux.</p>
+</div>
+<div class="quiz">
+<p>Erreur de train 30 %, erreur de validation 32 %, et les deux ne bougent plus quand tu ajoutes des exemples. Que fais-tu ?</p>
+<button type="button" data-right>Prendre un modèle plus souple</button>
+<button type="button">Ajouter dix fois plus d'exemples</button>
+<button type="button">Régulariser le modèle plus fort</button>
+<p class="why">Deux erreurs hautes et collées : c'est du biais, le modèle est trop rigide. Plus d'exemples ne change rien (les courbes sont déjà plates) et régulariser le rendrait encore plus rigide.</p>
+</div>
+<div class="quiz">
+<p>Quatre versions du même modèle prédisent 2, 10, 6 et 6 au même endroit. Que vaut la variance de ces prédictions ?</p>
+<button type="button">32</button>
+<button type="button" data-right>8</button>
+<button type="button">2</button>
+<p class="why">Moyenne 6. Écarts : −4, 4, 0, 0 ; au carré 16, 16, 0, 0 ; moyenne 32 / 4 = 8. Le 32 oublie de diviser par 4 ; le 2 fait la moyenne des écarts sans les mettre au carré.</p>
+</div>
+<div class="quiz">
+<p>Même bruit pour les trois. Modèle A : biais² 9, variance 0,5. Modèle B : biais² 0, variance 20. Modèle C : biais² 1, variance 3. Lequel se trompera le moins ?</p>
+<button type="button">Le modèle A</button>
+<button type="button">Le modèle B</button>
+<button type="button" data-right>Le modèle C</button>
+<p class="why">On additionne : A = 9,5, B = 20, C = 4. Le modèle au biais nul (B) est le pire des trois : ce qui compte est la somme, pas l'un des deux termes.</p>
+</div>
+<div class="quiz">
+<p>Quatre versions d'un modèle très souple prédisent 14, 6, 12 et 8 ; la vérité est 10. Tu réponds leur moyenne. Quel terme de l'erreur viens-tu d'écraser ?</p>
+<button type="button" data-right>La variance</button>
+<button type="button">Le biais</button>
+<button type="button">Le bruit</button>
+<p class="why">La moyenne vaut 10 : les écarts de +4, −4, +2 et −2 se compensent. Faire la moyenne de plusieurs modèles réduit la variance et laisse le biais où il était : c'est l'idée du bagging et des random forests.</p>
+</div>
+<div class="quiz">
+<p>Tu ajoutes une pénalité qui empêche les poids du modèle de grossir (une regularization). Quel effet attends-tu ?</p>
+<button type="button">Moins de biais, plus de variance</button>
+<button type="button" data-right>Plus de biais, moins de variance</button>
+<button type="button">Moins de biais, moins de variance</button>
+<p class="why">Un modèle bridé suit moins le bruit de son paquet de données (variance en baisse) mais il devient plus rigide (biais en hausse). C'est un échange : on le règle pour tomber au creux de la courbe en U.</p>
+</div>
+<div class="quiz">
+<p>Pour un modèle : biais −2, variance 1,5, bruit des données 0,5. Que vaut son erreur attendue ?</p>
+<button type="button">4</button>
+<button type="button">5,5</button>
+<button type="button" data-right>6</button>
+<p class="why">Biais² + variance + bruit = 4 + 1,5 + 0,5 = 6. Le 4 additionne le biais sans le mettre au carré (2 + 1,5 + 0,5) ; le 5,5 oublie le bruit.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0053-biais-variance-learning-curve.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

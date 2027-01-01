@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature engineering et sélection · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Feature engineering et sélection</h1>
+<p class="lede">Ce que tu gagnes : transformer à la main un tableau brut (un trou, des mots, des échelles différentes) en nombres qu'un modèle sait lire, et repérer les colonnes à jeter.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un trou se bouche avec la médiane (ou la moyenne), et une colonne « manquait » garde la trace du trou.</li>
+<li>Standardiser : <b>(valeur − moyenne) / écart-type</b>, pour que chaque colonne pèse pareil. La moyenne et l'écart-type s'apprennent sur les données d'entraînement, puis s'appliquent tels quels aux nouvelles.</li>
+<li>Une catégorie devient du <b>one-hot</b> : une colonne par valeur, un seul 1 par ligne. La numéroter (0, 1, 2) invente un ordre.</li>
+<li>Sélectionner, c'est retirer les colonnes qui ne varient pas ou qui en répètent une autre : elles n'apportent que du bruit.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : le logarithme pour resserrer une colonne très étirée (revenus), le découpage en tranches, les produits de colonnes, TF-IDF pour peser les mots d'un texte, le <i>target encoding</i> (la catégorie remplacée par la moyenne de la réponse, gros risque de fuite) et la <i>mutual information</i> pour classer les colonnes.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/08-feature-engineering">AI Engineering from Scratch, « Feature Engineering &amp; Selection »</a> (phase 02, leçon 08). Les transformations et leurs formules en viennent ; les quatre maisons, la cinquième et tous les chiffres sont un exemple inventé ici.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une colonne a pour moyenne 5 et pour écart-type 2. Standardiser, c'est (valeur − moyenne) / écart-type. Que devient la valeur 9 ?</p>
+<button type="button">4</button>
+<button type="button" data-right>2</button>
+<button type="button">4,5</button>
+<p class="why">(9 − 5) / 2 = 2 : la valeur est à deux écarts-types au-dessus de la moyenne. 4 oublie la division, 4,5 oublie la soustraction.</p>
+</div>
+<div class="quiz">
+<p>Mise à l'échelle min-max : (valeur − min) / (max − min). La colonne contient 20, 50 et 120. Que devient 50 ?</p>
+<button type="button">0,42</button>
+<button type="button">0,5</button>
+<button type="button" data-right>0,3</button>
+<p class="why">(50 − 20) / (120 − 20) = 30 / 100 = 0,3. 0,42 est 50 / 120, sans retirer le minimum ; 50 n'est pas au milieu entre 20 et 120, donc pas 0,5.</p>
+</div>
+<div class="quiz">
+<p>Colonne couleur sur cinq lignes : rouge, bleu, vert, rouge, bleu. Après one-hot (une colonne par valeur possible), tu obtiens :</p>
+<button type="button" data-right>3 colonnes, 5 uns</button>
+<button type="button">5 colonnes, 3 uns</button>
+<button type="button">1 colonne, 5 uns</button>
+<p class="why">Trois couleurs différentes, donc trois colonnes ; chaque ligne porte un seul 1, dans la colonne de sa couleur, donc cinq 1 en tout.</p>
+</div>
+<div class="quiz">
+<p>Tu codes une couleur par un numéro : rouge = 0, bleu = 1, vert = 2, puis tu donnes la colonne à une régression linéaire. Que lui fais-tu croire ?</p>
+<button type="button" data-right>Un ordre entre couleurs</button>
+<button type="button">Qu'il manque des valeurs</button>
+<button type="button">Que tout est rouge</button>
+<p class="why">Le modèle multiplie ce numéro par un poids : vert pèsera deux fois bleu, et bleu sera « entre » rouge et vert. Les couleurs n'ont ni ordre ni double. Le one-hot évite ça.</p>
+</div>
+<div class="quiz">
+<p>Colonne revenu, en milliers : 20, 25, 30, une valeur manquante, et 925. Tu bouches le trou avec la médiane des valeurs connues. Quelle valeur mets-tu ?</p>
+<button type="button">250</button>
+<button type="button">30</button>
+<button type="button" data-right>27,5</button>
+<p class="why">Quatre valeurs connues, triées : 20, 25, 30, 925. La médiane est le milieu des deux centrales : (25 + 30) / 2 = 27,5. 250 est la moyenne, tirée vers le haut par le seul 925.</p>
+</div>
+<div class="quiz">
+<p>Tu remplaces chaque quartier par le prix moyen de ses maisons, calculé sur toutes les lignes, celles du test comprises. Score excellent au test, mauvais en vrai. Cause ?</p>
+<button type="button">Trop peu de colonnes</button>
+<button type="button" data-right>La réponse a fuité</button>
+<button type="button">Une échelle mal choisie</button>
+<p class="why">Le prix est ce qu'on veut prédire : en le glissant dans une colonne, test compris, on a montré les réponses au modèle. Toute statistique se calcule sur l'entraînement seul.</p>
+</div>
+<div class="quiz">
+<p>TF-IDF = TF × IDF, avec IDF = ln(nombre de documents / documents contenant le mot). Le mot « le » apparaît dans les 4 documents sur 4. Son TF-IDF ?</p>
+<button type="button" data-right>0</button>
+<button type="button">1</button>
+<button type="button">4</button>
+<p class="why">IDF = ln(4 / 4) = ln(1) = 0, et zéro fois n'importe quel TF donne 0. Un mot présent partout ne distingue aucun document : TF-IDF l'efface.</p>
+</div>
+<div class="quiz">
+<p>Tu retires toute colonne dont la variance est sous 0,01. Colonne A : 1, 1, 1, 1. Colonne B : 0, 1, 0, 1. Laquelle part ?</p>
+<button type="button">B seulement</button>
+<button type="button" data-right>A seulement</button>
+<button type="button">Les deux</button>
+<p class="why">A ne varie pas : variance 0, elle part. B a pour moyenne 0,5 et chaque valeur en est à 0,5 : variance 0,5² = 0,25, elle reste.</p>
+</div>
+<div class="quiz">
+<p>Deux colonnes : un âge (20 à 60) et un revenu (20 000 à 60 000). Un modèle à distances range tout par revenu et ignore l'âge. Le bon geste ?</p>
+<button type="button">Supprimer le revenu</button>
+<button type="button">Numéroter les âges</button>
+<button type="button" data-right>Standardiser les deux</button>
+<p class="why">Le revenu se compte en milliers, l'âge en dizaines : dans la distance, l'âge disparaît. Une fois chaque colonne ramenée à moyenne 0 et écart-type 1, les deux pèsent pareil.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0051-feature-engineering.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
