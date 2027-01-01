@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le pipeline de données du pré-entraînement · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Le pipeline de données du pré-entraînement</h1>
+<p class="lede">Ce que tu gagnes : décider à la main si deux documents sont des presque-doublons, ranger des documents en séquences de longueur fixe sans gaspiller de places, et compter ce que chaque étape du pipeline jette ou garde.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>L'ordre : nettoyer, filtrer la qualité, dédoublonner, tokenizer avec un token de fin par document, ranger en séquences de longueur fixe, servir en lots mélangés.</li>
+<li>Presque-doublon : découper en <i>shingles</i> (suites de mots), puis Jaccard = shingles en commun ÷ shingles distincts. Au-dessus de 0,8, on jette une des deux copies.</li>
+<li><b>MinHash</b> résume un document en quelques nombres dont la part égale estime le Jaccard ; <b>LSH</b> ne fait comparer que les documents qui partagent une bande de leur signature.</li>
+<li><i>Sequence packing</i> : les documents bout à bout, coupés à longueur fixe, du <i>padding</i> seulement à la fin. Part utile = vrais tokens ÷ places ; le masque vaut 1 sur un vrai token, 0 sur un PAD.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : la déduplication a retiré environ 38 % des données web de Llama ; le dosage web, code, maths et langues se règle par essais ; un filtre plus fin note chaque page avec un petit modèle de langue ; on retire aussi les données personnelles. Le partage entre taille du modèle et nombre de tokens est dans <a href="0157-scaling-laws-parametres-et-tokens.html">Scaling laws</a>.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/03-data-pipelines">AI Engineering from Scratch, « Data Pipelines for Pre-Training »</a> (phase 10, leçon 03). L'ordre du pipeline, les trois règles du filtre et leurs seuils, les shingles, le seuil 0,8, MinHash, LSH, le packing, le masque, le calcul du nombre de lots et les chiffres de Llama en viennent. Les six documents, le minimum de 5 mots, les shingles de 3 mots, les signatures (8 hachages, réduits à un nombre de 0 à 99), les comptes de tokens et la longueur 16 sont un exemple inventé, calculé ici. Le texte du dépôt parle aussi d'un masque qui empêche un document de regarder son voisin dans la même séquence ; son code ne pose que le masque du padding, celui montré ici.</p>
+<p class="cite">Pour aller plus loin, parmi les liens du dépôt : <a href="https://arxiv.org/abs/2107.06499">Lee et al., 2022, « Deduplicating Training Data Makes Language Models Better »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Deux documents sont découpés en shingles : 12 sont communs aux deux, 3 ne sont que dans le premier, 1 n'est que dans le second. Le seuil de presque-doublon est 0,8. Quel verdict ?</p>
+<button type="button">Similarité 0,92, doublon</button>
+<button type="button">Similarité 0,80, doublon</button>
+<button type="button" data-right>Similarité 0,75, gardés</button>
+<p class="why">Jaccard = communs ÷ distincts en tout = 12 ÷ (12 + 3 + 1) = 0,75, sous le seuil. 0,92 oublie les 3 du premier ; 0,80 oublie celui du second.</p>
+</div>
+<div class="quiz">
+<p>Quatre documents de 5, 2, 6 et 4 tokens. On ajoute un token de fin après chacun, on met tout bout à bout, on coupe en séquences de 8 et on complète la dernière avec du PAD. Combien de PAD ?</p>
+<button type="button" data-right>3 PAD</button>
+<button type="button">7 PAD</button>
+<button type="button">0 PAD</button>
+<p class="why">17 tokens + 4 tokens de fin = 21. Il faut 3 séquences de 8, soit 24 places : 24 − 21 = 3. Sept oublie les tokens de fin.</p>
+</div>
+<div class="quiz">
+<p>Deux pages web portent le même article, mais l'une a un bandeau de pub en plus. On ne fait qu'une déduplication exacte, par hash du texte entier. Comment sont-elles traitées ?</p>
+<button type="button">Vues comme un doublon</button>
+<button type="button" data-right>Vues comme deux documents</button>
+<button type="button">Rejetées toutes les deux</button>
+<p class="why">Un seul caractère de différence change tout le hash. Il faut comparer des morceaux (les shingles) pour voir que presque tout le texte est le même.</p>
+</div>
+<div class="quiz">
+<p>Trois documents de 200, 500 et 100 tokens sont mis chacun dans sa propre séquence de 2048 places, complétée par du PAD. Quelle part des places porte de vrais tokens ?</p>
+<button type="button">39 %</button>
+<button type="button" data-right>13 %</button>
+<button type="button">87 %</button>
+<p class="why">800 vrais tokens pour 3 × 2048 = 6144 places : 800 ÷ 6144 ≈ 13 %. 39 % divise par une seule séquence ; 87 % est la part de PAD.</p>
+</div>
+<div class="quiz">
+<p>Un dataloader sert 11 séquences par lots de 4 et garde le dernier lot même incomplet. Combien de lots par passage sur les données ?</p>
+<button type="button">2 lots</button>
+<button type="button">4 lots</button>
+<button type="button" data-right>3 lots</button>
+<p class="why">(11 + 4 − 1) ÷ 4 = 3,5, arrondi en dessous : 3. Deux lots pleins de 4, puis un lot de 3.</p>
+</div>
+<div class="quiz">
+<p>Règle du filtre : rejeter un document si plus de 30 % de ses mots sont écrits en majuscules. Un document de 20 mots en a 5 en majuscules. Verdict ?</p>
+<button type="button" data-right>Gardé, ratio 0,25</button>
+<button type="button">Rejeté, ratio 0,25</button>
+<button type="button">Rejeté, ratio 0,33</button>
+<p class="why">5 ÷ 20 = 0,25, sous 0,3 : il passe. 0,33 divise 5 par les 15 mots en minuscules au lieu des 20 mots.</p>
+</div>
+<div class="quiz">
+<p>Un million de documents à dédoublonner. Pourquoi ne calcule-t-on pas la similarité de chaque document avec tous les autres ?</p>
+<button type="button" data-right>Cela fait trop de paires</button>
+<button type="button">Le hash se trompe souvent</button>
+<button type="button">Les documents sont trop longs</button>
+<p class="why">Un million de documents font environ 500 milliards de paires. LSH range les signatures par bandes et ne compare que les documents tombés dans la même case.</p>
+</div>
+<div class="quiz">
+<p>On entraîne un modèle sur un corpus web non dédoublonné, où la même mention légale revient des milliers de fois. Quel symptôme attendre ?</p>
+<button type="button">La loss ne descend plus</button>
+<button type="button" data-right>Il la récite par cœur</button>
+<button type="button">Le modèle l'oublie très vite</button>
+<p class="why">Un passage vu des milliers de fois est mémorisé et ressort mot pour mot, et le calcul passé dessus est perdu pour le reste.</p>
+</div>
+<div class="quiz">
+<p>Shingles de 5 mots. Dans un document de 30 mots, on change un seul mot, au milieu. Combien de shingles de l'original ne se retrouvent plus dans la copie ?</p>
+<button type="button">1 shingle</button>
+<button type="button">26 shingles</button>
+<button type="button" data-right>5 shingles</button>
+<p class="why">Un mot du milieu appartient à 5 shingles de 5 mots : celui où il est premier, deuxième, jusqu'à dernier. Les 21 autres (26 en tout) restent communs.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0190-pipeline-de-donnees-du-pre-entrainement.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
