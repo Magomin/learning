@@ -1,0 +1,60 @@
+// The scene of the lesson. The frame follows the Modbus specifications (address, function code 03, starting address, quantity, CRC);
+// the devices, their addresses, register 100 and its value 215 are an invented example.
+// The master on top, the three slaves on the line x + y = 5, and the bytes of the frame on the line x + y = 11.
+{
+const byte = (k) => [(11 - 4.6 + 2.3 * k) / 2, (11 + 4.6 - 2.3 * k) / 2]
+const REQ = ['q0', 'q1', 'q2', 'q3', 'q4'], ANS = ['r0', 'r1', 'r2', 'r3', 'r4'], BUS = ['m', 's1', 's2', 's3']
+window.SCENE = {
+  nodes: {
+    m: { at: [0, 0], color: 'blue' }, // named by a badge: a label would sit on the wire to slave 2,
+    s1: { at: [0.5, 4.5], color: 'grey', size: 0.8, label: 'Compteur · n° 1' },
+    s2: { at: [2.5, 2.5], color: 'grey', size: 0.8, label: 'Variateur · n° 2' },
+    s3: { at: [4.5, 0.5], color: 'grey', size: 0.8, label: 'Sonde · n° 3' },
+    q0: { at: byte(0), kind: 'cell', color: 'yellow', text: '03', label: 'adresse' },
+    q1: { at: byte(1), kind: 'cell', color: 'blue', text: '03', label: 'fonction' },
+    q2: { at: byte(2), kind: 'cell', color: 'green', text: '00 63', label: 'registre' },
+    q3: { at: byte(3), kind: 'cell', color: 'green', text: '00 01', label: 'combien' },
+    q4: { at: byte(4), kind: 'cell', color: 'grey', text: 'CRC', label: 'contrôle' },
+    r0: { at: byte(0), kind: 'cell', color: 'yellow', text: '03', label: 'adresse' },
+    r1: { at: byte(1), kind: 'cell', color: 'blue', text: '03', label: 'fonction' },
+    r2: { at: byte(2), kind: 'cell', color: 'green', text: '02', label: "nb d'octets" },
+    r3: { at: byte(3), kind: 'cell', color: 'green', text: '00 D7', label: 'valeur' },
+    r4: { at: byte(4), kind: 'cell', color: 'grey', text: 'CRC', label: 'contrôle' },
+  },
+  links: [['m', 's1', 'both'], ['m', 's2', 'both'], ['m', 's3', 'both']],
+  metrics: ['Qui parle', 'Message', 'Valeur lue'],
+  legend: { question: '#1d5fbf', 'réponse': '#2e7d32', 'sans réponse': '#c4242a' },
+  steps: [
+    { name: 'Trois appareils, deux fils', text: "Un compteur, un variateur et une sonde, de trois marques, branchés sur la même paire de fils que l'automate. Si tous parlent quand ils veulent, les messages se mélangent. <b>Modbus</b> fixe qui parle, et comment.",
+      show: BUS, badge: { m: 'automate' },
+      metrics: { 'Qui parle': '–', Message: '–', 'Valeur lue': '–' } },
+    { name: 'Un seul maître', text: "Un seul appareil a le droit de commencer : le <b>maître</b> (<i>master</i>), ici l'automate. Les autres sont des <b>esclaves</b> (<i>slaves</i>) : ils ne parlent jamais sans qu'on leur demande, et jamais entre eux.",
+      show: BUS, state: { m: 'on' }, badge: { m: 'automate : maître', s1: 'esclave', s2: 'esclave', s3: 'esclave' },
+      metrics: { 'Qui parle': 'le maître' } },
+    { name: "L'adresse", text: "Chaque esclave a une adresse unique, de 1 à 247. Le message du maître commence par elle. Tous les esclaves le reçoivent ; seul le n° 3 se sent concerné.",
+      show: [...BUS, 'q0'], state: { s3: 'on', q0: 'on' }, badge: { m: 'maître' },
+      flow: [{ path: ['m', 's1'], kind: 'question' }, { path: ['m', 's2'], kind: 'question' }, { path: ['m', 's3'], kind: 'question' }],
+      metrics: { Message: 'question' } },
+    { name: 'Le code fonction', text: "Ensuite, un octet dit quoi faire : le <b>code fonction</b>. 03 veut dire « lis-moi des registres » (<i>read holding registers</i>). 06 en écrit un ; 01 lit des bits.",
+      show: [...BUS, 'q0', 'q1'], state: { s3: 'on', q1: 'on' }, badge: { m: 'maître' },
+      flow: [{ path: ['m', 's3'], kind: 'question' }] },
+    { name: 'Quel registre, combien', text: "Un esclave range ses valeurs dans des cases numérotées de 16 bits, les <b>registres</b>. Le maître donne la première case (00 63 en hexadécimal, soit 99) et le nombre de cases (1). Piège : le message compte à partir de 0, donc 99 désigne le registre n° 100.",
+      show: [...BUS, 'q0', 'q1', 'q2', 'q3'], state: { s3: 'on', q2: 'on', q3: 'on' }, badge: { m: 'maître' },
+      flow: [{ path: ['m', 's3'], kind: 'question' }] },
+    { name: 'Le contrôle', text: "Pour finir, deux octets calculés à partir de tout le message : le <b>CRC</b>. Celui qui reçoit refait le calcul ; un résultat différent veut dire que le message a été abîmé en route.",
+      show: [...BUS, ...REQ], state: { s3: 'on', q4: 'on' }, badge: { m: 'maître' },
+      flow: [{ path: ['m', 's3'], kind: 'question' }] },
+    { name: "L'esclave 3 répond", text: "La réponse a la même forme : son adresse, le même code fonction, le nombre d'octets qui suivent (2, un registre), la valeur, et son propre CRC.",
+      show: [...BUS, ...ANS], state: { s3: 'on' }, badge: { m: 'maître', s3: 'esclave n° 3' },
+      flow: [{ path: ['s3', 'm'], kind: 'réponse' }],
+      metrics: { 'Qui parle': "l'esclave 3", Message: 'réponse' } },
+    { name: 'Lire la valeur', text: "00 D7 en hexadécimal, c'est 215. Modbus transporte un nombre, sans unité ni virgule. C'est la table de registres du fabricant qui dit : « registre 100, température en dixièmes de degré ». Donc 21,5 °C.",
+      show: [...BUS, ...ANS], state: { r3: 'ok', m: 'ok' }, badge: { m: '215 → 21,5 °C' },
+      metrics: { 'Valeur lue': ['21,5 °C', 'good'] } },
+    { name: 'Un esclave muet', text: "Le maître passe au suivant : c'est l'interrogation à tour de rôle (<i>polling</i>). Le compteur n° 1 est débranché : pas de réponse. Le maître attend un délai fixé (<i>time-out</i>), note l'erreur et continue sa tournée.",
+      show: BUS, state: { s1: 'off', m: 'hot' }, badge: { s1: 'pas de réponse', m: 'time-out' },
+      flow: [{ path: ['m', 's1'], kind: 'sans réponse' }],
+      metrics: { 'Qui parle': 'le maître', Message: ['sans réponse', 'bad'], 'Valeur lue': '–' } },
+  ],
+}
+}

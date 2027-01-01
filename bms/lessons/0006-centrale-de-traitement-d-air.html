@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La centrale de traitement d'air · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · HVAC Basics</p>
+<h1>La centrale de traitement d'air</h1>
+<p class="lede">Ce que tu gagnes : nommer dans l'ordre les organes d'une CTA, dire pour chacun si la GTB le commande ou le lit, et expliquer ce qui change entre l'hiver, l'été et une nuit de gel.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une <b>CTA</b> (<i>air handling unit</i>, AHU) prend de l'air, le filtre, le chauffe ou le refroidit, et le pousse vers les pièces.</li>
+<li>Dans le sens de l'air : <b>registre</b>, <b>filtre</b>, <b>batterie chaude</b>, <b>batterie froide</b>, <b>ventilateur</b>, <b>sonde de soufflage</b>.</li>
+<li>La GTB <b>commande</b> (sorties) le registre, les deux vannes et le ventilateur. Elle <b>lit</b> (entrées) l'encrassement du filtre, la température de soufflage et l'antigel.</li>
+<li>La sonde de soufflage ferme la boucle : la GTB ajuste les vannes pour tenir la consigne. En hiver c'est la vanne chaude qui travaille, en été la vanne froide.</li>
+<li>L'<b>antigel</b> protège la machine : air trop froid après la batterie, l'eau des tubes risque de geler. La GTB ouvre la vanne chaude et lève une alarme.</li>
+</ul>
+<p class="cite">Sources à lire : les <a href="https://facilities.duke.edu/sites/default/files/23%2009%2093%20Sequences%20of%20Operations%20HVAC.pdf">séquences de fonctionnement CVC de Duke University</a> (ce que l'automate d'une CTA doit faire : vitesse du ventilateur réglée sur la pression de gaine, consigne de soufflage, protection antigel avec alarme) et la <a href="https://sid.siemens.com/api/khub/documents/lRB1g8tCdagZpO84K5KfDg/content">fiche technique du pressostat différentiel Siemens QBM81</a> (un contact qui bascule pour surveiller un filtre).</p>
+<p class="cite">Une CTA qui ne prend que de l'air neuf est une simplification : les séquences de Duke reprennent aussi l'air des pièces (<i>return air</i>) et le mélangent à l'air neuf. Les températures et les ouvertures de vanne de la scène sont un exemple inventé.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Le pressostat différentiel du filtre : quel point pour la GTB ?</p>
+<button type="button" data-right>Une entrée tout ou rien</button>
+<button type="button">Une sortie tout ou rien</button>
+<button type="button">Une sortie analogique de vanne</button>
+<p class="why">La GTB le lit, donc une entrée ; c'est un contact qui bascule, donc deux états.</p>
+</div>
+<div class="quiz">
+<p>En hiver, quelle vanne la GTB ouvre-t-elle pour tenir la consigne de soufflage ?</p>
+<button type="button">Celle de la batterie froide</button>
+<button type="button" data-right>Celle de la batterie chaude</button>
+<button type="button">Aucune, le ventilateur suffit seul</button>
+<p class="why">L'air neuf est plus froid que la consigne : il faut le réchauffer. La vanne froide reste fermée.</p>
+</div>
+<div class="quiz">
+<p>À quoi sert le thermostat antigel placé après la batterie chaude ?</p>
+<button type="button">À économiser de l'eau chaude</button>
+<button type="button">À protéger les personnes présentes</button>
+<button type="button" data-right>À éviter que l'eau gèle</button>
+<p class="why">De l'eau qui gèle dans les tubes les fend. L'antigel protège la machine, pas le confort.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0006-centrale-de-traitement-d-air.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

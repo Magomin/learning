@@ -1,0 +1,56 @@
+// The scene of the lesson. The temperatures and valve positions are an invented example (a winter day, a summer day, a night of frost).
+// The air goes down the x axis, from outside to the room: each part is one step further right and lower on screen.
+// The three thin prisms are plates standing across the duct.
+{
+const AIR = ['ext', 'reg', 'fil', 'bc', 'bf', 'ven', 'sonde', 'piece']
+window.SCENE = {
+  nodes: {
+    ext: { at: [0, 0], size: 0.8, label: 'Air neuf' },
+    reg: { at: [2.2, 0], dims: [0.3, 1.3, 0.9], color: 'grey', label: 'Registre' },
+    fil: { at: [4.4, 0], dims: [0.45, 1.3, 0.9], color: 'yellow', label: 'Filtre' },
+    bc: { at: [6.6, 0], dims: [0.6, 1.3, 0.9], color: 'red', label: 'Batterie chaude' },
+    bf: { at: [8.8, 0], dims: [0.6, 1.3, 0.9], color: 'blue', label: 'Batterie froide' },
+    ven: { at: [11, 0], kind: 'cylinder', color: 'green', label: 'Ventilateur' },
+    sonde: { at: [13, 0], kind: 'cell', size: 0.5, color: 'yellow', label: 'Sonde' },
+    piece: { at: [15.8, 0], kind: 'crowd', label: 'Pièce' },
+  },
+  links: [['ext', 'reg'], ['reg', 'fil'], ['fil', 'bc'], ['bc', 'bf'], ['bf', 'ven'], ['ven', 'sonde'], ['sonde', 'piece']],
+  metrics: ['Air neuf', 'Air soufflé', 'Point de GTB'],
+  steps: [
+    { name: 'Une salle à aérer', text: "Trente personnes dans une salle : il faut y amener de l'air neuf. Mais dehors il fait 5 °C, et l'air est chargé de poussière. Entre le dehors et la salle, on place une <b>CTA</b>, centrale de traitement d'air (<i>air handling unit</i>).",
+      show: ['ext', 'piece'], state: { ext: 'hot' }, badge: { ext: '5 °C' },
+      metrics: { 'Air neuf': '5 °C', 'Air soufflé': '–', 'Point de GTB': '–' } },
+    { name: 'Le registre', text: "D'abord un <b>registre</b> (<i>damper</i>) : des volets qui ouvrent ou ferment l'entrée d'air, tournés par un servomoteur. La GTB <b>commande</b> son ouverture.",
+      show: ['ext', 'reg', 'piece'], state: { reg: 'on' }, badge: { ext: '5 °C', reg: 'ouvert' },
+      metrics: { 'Point de GTB': 'sortie' } },
+    { name: 'Le filtre', text: "Le <b>filtre</b> retient la poussière. En s'encrassant il freine l'air, et la pression devient plus forte avant qu'après. Un pressostat différentiel compare les deux et bascule un contact : la GTB <b>lit</b> « filtre à changer ».",
+      show: ['ext', 'reg', 'fil', 'piece'], state: { fil: 'on' }, badge: { ext: '5 °C', fil: 'propre' },
+      flow: [{ path: ['ext', 'reg', 'fil'] }],
+      metrics: { 'Point de GTB': 'entrée' } },
+    { name: 'La batterie chaude', text: "La <b>batterie chaude</b> (<i>heating coil</i>) : des tubes où passe de l'eau chaude, que l'air traverse. La GTB <b>commande</b> la vanne d'eau chaude : plus elle l'ouvre, plus l'air sort chaud.",
+      show: ['ext', 'reg', 'fil', 'bc', 'piece'], state: { bc: 'hot' }, badge: { ext: '5 °C', bc: 'vanne 55 %' },
+      flow: [{ path: ['ext', 'reg', 'fil', 'bc'] }],
+      metrics: { 'Point de GTB': 'sortie' } },
+    { name: 'La batterie froide', text: "La <b>batterie froide</b> (<i>cooling coil</i>) : la même chose avec de l'eau glacée. La GTB <b>commande</b> sa vanne aussi. Aujourd'hui c'est l'hiver : elle la garde fermée.",
+      show: ['ext', 'reg', 'fil', 'bc', 'bf', 'piece'], state: { bc: 'hot', bf: 'off' }, badge: { ext: '5 °C', bc: 'vanne 55 %', bf: 'vanne 0 %' },
+      flow: [{ path: ['ext', 'reg', 'fil', 'bc', 'bf'] }],
+      metrics: { 'Point de GTB': 'sortie' } },
+    { name: 'Le ventilateur', text: "Le <b>ventilateur</b> fait avancer l'air dans toute la machine puis dans les gaines. La GTB <b>commande</b> sa marche et son arrêt, et souvent sa vitesse, réglée pour tenir une pression dans la gaine.",
+      show: ['ext', 'reg', 'fil', 'bc', 'bf', 'ven', 'piece'], state: { bc: 'hot', bf: 'off', ven: 'on' }, badge: { ext: '5 °C', ven: 'marche, 70 %' },
+      flow: [{ path: ['ext', 'reg', 'fil', 'bc', 'bf', 'ven'] }],
+      metrics: { 'Point de GTB': 'sortie' } },
+    { name: 'La sonde de soufflage', text: "À la sortie, une sonde <b>mesure</b> la température de l'air soufflé. C'est elle qui ferme la boucle : la GTB ajuste les vannes pour tenir la consigne de soufflage, ici 18 °C.",
+      state: { bc: 'hot', bf: 'off', sonde: 'ok' }, badge: { ext: '5 °C', bc: 'vanne 55 %', sonde: '18 °C' },
+      flow: [{ path: AIR }],
+      metrics: { 'Air soufflé': ['18 °C', 'good'], 'Point de GTB': 'entrée' } },
+    { name: "L'été", text: "Dehors, 30 °C. La même boucle travaille à l'envers : vanne chaude fermée, vanne froide ouverte. Les machines sont les mêmes, seule la commande a changé.",
+      state: { bc: 'off', bf: 'on', sonde: 'ok', ext: 'hot' }, badge: { ext: '30 °C', bf: 'vanne 70 %', sonde: '16 °C' },
+      flow: [{ path: AIR }],
+      metrics: { 'Air neuf': '30 °C', 'Air soufflé': ['16 °C', 'good'], 'Point de GTB': 'sortie' } },
+    { name: 'Une nuit de gel', text: "Dehors, −8 °C. Si l'air reste trop froid après la batterie chaude, l'eau des tubes peut geler et les fendre. Un thermostat antigel le détecte : la GTB ouvre la vanne chaude et lève une alarme.",
+      state: { bc: 'hot', bf: 'off', ext: 'hot' }, badge: { ext: '−8 °C', bc: 'antigel' },
+      flow: [{ path: AIR }],
+      metrics: { 'Air neuf': ['−8 °C', 'bad'], 'Air soufflé': '–', 'Point de GTB': 'entrée' } },
+  ],
+}
+}

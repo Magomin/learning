@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modbus : un maître interroge · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Protocols: Modbus</p>
+<h1>Modbus : un maître interroge</h1>
+<p class="lede">Ce que tu gagnes : lire une question et une réponse Modbus octet par octet, dire qui a le droit de parler sur le bus, et savoir où chercher le sens du nombre reçu.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un seul <b>maître</b> (<i>master</i>) pose les questions. Les <b>esclaves</b> (<i>slaves</i>) ne parlent que pour répondre, jamais d'eux-mêmes ni entre eux.</li>
+<li>Chaque esclave a une <b>adresse</b> de 1 à 247. L'adresse 0 s'adresse à tous à la fois (<i>broadcast</i>), et personne n'y répond.</li>
+<li>Une question : adresse, <b>code fonction</b> (03 lire des registres, 06 en écrire un, 01 lire des bits), premier registre, nombre de registres, <b>CRC</b>.</li>
+<li>Un <b>registre</b> est une case de 16 bits. Dans le message, les cases se comptent à partir de 0.</li>
+<li>Modbus transporte des nombres nus. L'unité, l'échelle et le numéro du registre viennent de la <b>table de registres du fabricant</b>, différente pour chaque appareil.</li>
+<li>Pas de réponse avant le délai (<i>time-out</i>) : le maître note l'erreur et passe au suivant.</li>
+</ul>
+<p class="cite">Source à lire : les <a href="https://www.modbus.org/modbus-specifications">spécifications Modbus</a> de la Modbus Organization (le protocole d'application : codes fonction, registres de 16 bits envoyés octet de poids fort en premier, numérotation à partir de 0 ; la liaison série : adresses 1 à 247, adresse 0 de diffusion, esclaves qui ne parlent jamais sans question, CRC, délai de réponse). Les textes récents disent aussi <i>client</i> et <i>server</i> pour maître et esclave.</p>
+<p class="cite">La trame suit ces spécifications. Les trois appareils, leurs adresses, le registre n° 100 et sa valeur 215 sont un exemple inventé.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un esclave Modbus détecte un défaut. Peut-il prévenir de lui-même ?</p>
+<button type="button">Oui, vers le maître seulement</button>
+<button type="button">Oui, vers tous les appareils</button>
+<button type="button" data-right>Non, il attend une question</button>
+<p class="why">Un esclave ne parle jamais sans qu'on lui demande. Le maître ne verra le défaut qu'en venant lire le registre qui le contient.</p>
+</div>
+<div class="quiz">
+<p>Dans le message, la première case demandée vaut 00 63, soit 99. Dans la scène, quel registre est lu ?</p>
+<button type="button">Le registre numéro 99</button>
+<button type="button" data-right>Le registre numéro 100</button>
+<button type="button">Le registre numéro 63</button>
+<p class="why">Le message compte à partir de 0 : la case 99 est le centième registre. C'est le décalage d'un cran qui piège le plus souvent.</p>
+</div>
+<div class="quiz">
+<p>Le maître reçoit 215. Comment sait-il que c'est 21,5 °C ?</p>
+<button type="button" data-right>Par la table du fabricant</button>
+<button type="button">Par un octet du message</button>
+<button type="button">Par le CRC du message</button>
+<p class="why">Le message ne porte ni unité ni virgule. Seule la documentation de l'appareil dit ce que vaut chaque registre.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0007-modbus.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

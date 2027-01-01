@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BACnet : devices, objets, propriétés · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Protocols: BACnet</p>
+<h1>BACnet : devices, objets, propriétés</h1>
+<p class="lede">Ce que tu gagnes : dire comment un appareil BACnet se décrit (device, objets, propriétés), comment la supervision le découvre, et comment elle lui demande une valeur.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Chaque appareil est un <b>device</b>, avec un numéro d'instance unique sur tout le réseau.</li>
+<li>Un device range tout en <b>objets</b> : un objet <i>Device</i> pour lui-même, et un par point (<i>Analog Input</i>, <i>Analog Output</i>, <i>Binary Input</i>…).</li>
+<li>Un objet est une liste de <b>propriétés</b> aux noms fixés par la norme. <i>Present_Value</i> porte la valeur du moment, <i>Units</i> son unité.</li>
+<li><b>Who-Is</b> demande à tout le monde qui est là ; chaque device répond <b>I-Am</b> avec son numéro d'instance.</li>
+<li><b>ReadProperty</b> lit une propriété d'un objet d'un device. C'est le service que tout device doit savoir traiter.</li>
+<li>À la différence de Modbus, l'appareil dit lui-même ce que sont ses valeurs : pas besoin de la table du fabricant pour connaître le nom et l'unité.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://bacnet.org/wp-content/uploads/sites/4/2022/06/The-Language-of-BACnet-1.pdf">The Language of BACnet</a>, publié sur bacnet.org (les objets et leurs propriétés, le numéro d'instance unique de l'objet Device, les services Who-Is et I-Am, et ReadProperty, obligatoire pour tout device).</p>
+<p class="cite">Les types d'objets, les noms de propriétés et les services sont ceux de BACnet. Les deux automates, leurs numéros d'instance (1001, 1002), le nom T_Salle et la valeur 21,5 °C sont un exemple inventé.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Comment la supervision découvre-t-elle les devices présents sur le réseau ?</p>
+<button type="button">Elle lit une liste saisie</button>
+<button type="button" data-right>Elle envoie Who-Is à tous</button>
+<button type="button">Elle attend une alarme spontanée</button>
+<p class="why">Who-Is part vers tout le monde, et chaque device répond I-Am avec son numéro d'instance.</p>
+</div>
+<div class="quiz">
+<p>Où se trouve la valeur mesurée par une sonde ?</p>
+<button type="button" data-right>La propriété Present_Value de l'objet</button>
+<button type="button">Le numéro d'instance du device</button>
+<button type="button">La propriété Object_Name de l'objet</button>
+<p class="why">La sonde est un objet Analog Input ; sa mesure du moment est dans sa propriété Present_Value.</p>
+</div>
+<div class="quiz">
+<p>Quel service tout device BACnet doit-il savoir traiter ?</p>
+<button type="button">Le service Who-Is</button>
+<button type="button">Le service I-Am</button>
+<button type="button" data-right>Le service ReadProperty</button>
+<p class="why">C'est ce qui garantit qu'on peut toujours lire une propriété, quelle que soit la marque du device.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0008-bacnet.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

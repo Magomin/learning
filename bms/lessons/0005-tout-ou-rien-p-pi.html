@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tout ou rien, P, PI · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Control Loops</p>
+<h1>Tout ou rien, P, PI</h1>
+<p class="lede">Ce que tu gagnes : reconnaître trois règles de régulation à la forme de leur courbe, et dire pourquoi le proportionnel seul s'arrête sous la consigne alors que le PI l'atteint.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>Tout ou rien</b> (<i>on/off</i>) : ouvert en grand ou fermé. La mesure tourne autour de la consigne sans s'y poser, et l'actionneur commute sans fin.</li>
+<li><b>Proportionnel</b> (P) : la sortie suit l'écart. C'est doux, mais il faut un écart pour ouvrir : la mesure se stabilise à côté de la consigne. Cet écart qui reste s'appelle l'<i>offset</i>.</li>
+<li><b>Intégrale</b> (I) : une part qui grandit tant qu'il reste un écart. Ajoutée au proportionnel (<b>PI</b>), elle pousse la sortie jusqu'à ce que l'écart soit nul.</li>
+<li>À la consigne, la part P vaut 0 : c'est la part I qui tient la vanne ouverte.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (chapitre 29 : 29.1 la boucle, 29.3 le tout ou rien et ses oscillations, 29.4 à 29.6 le proportionnel, l'écart qu'il laisse et l'intégrale qui le supprime).</p>
+<p class="cite">Toutes les températures de la scène sont un exemple inventé, calculé sur une pièce imaginaire : elle se stabilise à 15 °C plus 0,1 °C par pour cent de vanne, et le réglage proportionnel vaut 30 % par degré.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un thermostat tout ou rien règle une pièce. Que fait la température ?</p>
+<button type="button">Elle s'arrête pile sur la consigne</button>
+<button type="button">Elle reste toujours sous la consigne</button>
+<button type="button" data-right>Elle oscille autour de la consigne</button>
+<p class="why">Il n'a que deux positions : trop de chaleur, puis plus du tout. La température monte, dépasse, redescend, et recommence.</p>
+</div>
+<div class="quiz">
+<p>En proportionnel seul, pourquoi la pièce se stabilise-t-elle sous la consigne ?</p>
+<button type="button" data-right>Sans écart, la vanne se ferme</button>
+<button type="button">La vanne est vraiment trop petite</button>
+<button type="button">La sonde mesure avec du retard</button>
+<p class="why">L'ouverture est proportionnelle à l'écart. Écart nul, ouverture nulle : la pièce s'arrête là où l'écart ouvre juste assez la vanne.</p>
+</div>
+<div class="quiz">
+<p>Que fait la part intégrale tant qu'il reste un écart ?</p>
+<button type="button">Elle revient à zéro</button>
+<button type="button" data-right>Elle continue de grandir</button>
+<button type="button">Elle garde sa valeur</button>
+<p class="why">Elle additionne l'écart au fil du temps. Elle ne se fige que quand l'écart est nul, c'est-à-dire à la consigne.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0005-tout-ou-rien-p-pi.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

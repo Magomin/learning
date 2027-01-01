@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les trois niveaux d'une GTB · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · What a BMS Does</p>
+<h1>Les trois niveaux d'une GTB</h1>
+<p class="lede">Ce que tu gagnes : savoir ce que fait une GTB (gestion technique du bâtiment, <i>building management system</i>), placer n'importe quel appareil sur l'un de ses trois niveaux, et dire ce qui circule entre eux.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>Terrain</b> : les capteurs mesurent, les actionneurs agissent. Aucun ne décide.</li>
+<li><b>Automatisation</b> : les automates lisent les capteurs, exécutent leur programme et commandent les actionneurs de leur installation.</li>
+<li><b>Gestion</b> : la supervision rassemble les valeurs et les alarmes de tous les automates, les montre à l'exploitant et leur renvoie consignes et horaires.</li>
+<li>Entre terrain et automate voyagent des signaux électriques ; entre automates et supervision, des messages sur un réseau.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2210.11726">Li et al., A critical review of cyber-physical security for building automation systems</a> (la section 2 décrit les trois niveaux, <i>management</i>, <i>automation</i> et <i>field</i>, ce que contient chacun et les protocoles qu'on y trouve).</p>
+<p class="cite">Les valeurs de la scène (17 °C, 60 %, 650 ppm) sont un exemple inventé pour montrer qui parle à qui, pas des mesures.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un détecteur de présence dans un bureau : quel niveau ?</p>
+<button type="button" data-right>Le niveau terrain</button>
+<button type="button">Le niveau automatisation</button>
+<button type="button">Le niveau gestion</button>
+<p class="why">Il mesure quelque chose (quelqu'un est là ou non) et ne décide rien : c'est un capteur, donc le terrain.</p>
+</div>
+<div class="quiz">
+<p>L'exploitant change l'horaire de chauffage depuis son écran. Qui ouvre la vanne le matin ?</p>
+<button type="button">La supervision, par le réseau</button>
+<button type="button">La sonde, par son fil</button>
+<button type="button" data-right>Son automate, par un fil</button>
+<p class="why">La supervision envoie l'horaire à l'automate. C'est l'automate, câblé à la vanne, qui lui envoie l'ordre électrique.</p>
+</div>
+<div class="quiz">
+<p>Une alarme « filtre encrassé » s'affiche à l'écran. Par où est-elle passée ?</p>
+<button type="button">Capteur, puis supervision, puis automate</button>
+<button type="button" data-right>Capteur, puis automate, puis supervision</button>
+<button type="button">Automate, puis capteur, puis supervision</button>
+<p class="why">Le capteur envoie son signal à l'automate ; l'automate en fait une alarme et l'envoie à la supervision par le réseau.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0001-trois-niveaux.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
