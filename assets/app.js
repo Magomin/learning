@@ -21,9 +21,64 @@
   const subjectPage = document.querySelector('[data-subject]')
   const hereSubject = here?.subject || COURSE.find((subject) => subject.id === subjectPage?.dataset.subject)
 
-  // shortcut: progress lives in this browser only, so the phone and the PC each keep their own; sync it when that hurts.
+  // Progress is the set of finished lessons, kept in this browser. It moves to another device as a link:
+  // index.html#p=bms:1.4;algorithms:2 (each lesson by the number its file starts with), which the home adds to what is already there.
+  // shortcut: no account and no server, so two devices agree only after the link is opened; sync it when that hurts.
   const KEY = 'learning:done'
   const done = new Set(JSON.parse(localStorage.getItem(KEY) || '[]'))
+  const save = () => localStorage.setItem(KEY, JSON.stringify([...done]))
+  const count = (list) => list.filter((lesson) => done.has(lesson.id)).length
+  const carry = () => `${root}index.html#p=` + COURSE.filter((subject) => count(of(subject)))
+    .map((subject) => `${subject.id}:${of(subject).filter((lesson) => done.has(lesson.id)).map((lesson) => parseInt(lesson.file)).join('.')}`).join(';')
+  // pasted over the home already open, the link only changes the hash: read it again
+  if (home) addEventListener('hashchange', () => { if (location.hash.startsWith('#p=')) location.reload() })
+  if (home && location.hash.startsWith('#p=')) {
+    decodeURIComponent(location.hash.slice(3)).split(';').forEach((part) => {
+      const [id, numbers = ''] = part.split(':')
+      numbers.split('.').forEach((n) => { const lesson = lessons.find((each) => each.subject.id === id && parseInt(each.file) === +n); if (lesson) done.add(lesson.id) })
+    })
+    save()
+    history.replaceState(null, '', location.pathname)
+  }
+
+  // Where he stands is read from the finished lessons alone: a level every 5 lessons, six medals for the whole course,
+  // and three per subject (a first lesson, half of those written, all of them).
+  const PER_LEVEL = 5
+  const GLYPH = {
+    flag: '<path d="M6 21V4h11l-2.5 4 2.5 4H6"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>',
+    star: '<path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.2 6L12 16.7 6.5 19.6l1.2-6L3.2 9.4l6.1-.8z"/>',
+    'ai-engineering': '<circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="12" cy="12" r="2.5"/><circle cx="19" cy="12" r="2"/><path d="m6.6 7.3 3.5 3M6.6 16.7l3.5-3M14.5 12H17"/>',
+    'system-design': '<rect x="4" y="4" width="16" height="6" rx="1"/><rect x="4" y="14" width="16" height="6" rx="1"/><path d="M7.5 7h.01M7.5 17h.01M12 10v4"/>',
+    algorithms: '<circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="m11 7-4 9M13 7l4 9"/>',
+    'operating-systems': '<rect x="7" y="7" width="10" height="10" rx="1"/><path d="M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4"/>',
+    networking: '<path d="M4 9h15l-3-3M20 15H5l3 3"/>',
+    bms: '<path d="M6 21V4h12v17M3 21h18M10 21v-4h4v4M9.5 8h.01M14.5 8h.01M9.5 12h.01M14.5 12h.01"/>',
+  }
+  const figure = (n) => `<text x="12" y="16" text-anchor="middle">${n}</text>`
+  const level = () => ({ n: 1 + Math.floor(count(lessons) / PER_LEVEL), into: count(lessons) % PER_LEVEL })
+  const TIERS = ['Découverte', 'Mi-parcours', 'Terminé']
+  const tiers = (subject) => {
+    const mine = of(subject), n = count(mine)
+    return [1, Math.ceil(mine.length / 2), mine.length].map((need, tier) => ({ name: `${subject.name} : ${TIERS[tier]}`, how: `${Math.min(n, need)}/${need}`, glyph: GLYPH[subject.id] || GLYPH.star, got: mine.length > 0 && n >= need }))
+  }
+  const written = () => COURSE.filter((subject) => of(subject).length)
+  const awards = () => {
+    const n = count(lessons), all = lessons.length
+    const at = (need, name, glyph) => ({ name, how: `${Math.min(n, need)}/${need}`, glyph, got: n >= need })
+    return [
+      at(1, 'Premier pas', GLYPH.flag), at(10, 'Dix leçons', figure(10)), at(25, 'Vingt-cinq leçons', figure(25)), at(50, 'Cinquante leçons', figure(50)),
+      { name: "Tour d'horizon", how: `${written().filter((subject) => count(of(subject))).length}/${written().length} matières`, glyph: GLYPH.compass, got: all > 0 && written().every((subject) => count(of(subject))) },
+      { name: 'Programme complet', how: `${n}/${all}`, glyph: GLYPH.star, got: all > 0 && n === all },
+    ]
+  }
+  const medal = (award) => {
+    const m = el('span', { class: `medal${award.got ? ' got' : ''}` })
+    m.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true"><path class="hex" d="M24 3 42 13.5v21L24 45 6 34.5v-21z"/><g transform="translate(12 12)">${award.glyph}</g></svg>`
+    return m
+  }
+  const card = (award, ...more) => el('li', award.got ? { class: 'got' } : {}, medal(award), el('b', {}, award.name), el('small', {}, award.got ? 'Obtenu' : award.how), ...more)
+  const earned = () => [`Niveau ${level().n}`, ...[...awards(), ...COURSE.flatMap(tiers)].filter((award) => award.got).map((award) => award.name)]
   const status = (lesson) => (done.has(lesson.id) ? 'Terminée' : '')
 
   const MARK = '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2 20 6.5v9L11 20 2 15.5v-9z" fill="#fff" stroke="#0a0a0a" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 6.5 11 11l9-4.5M11 11v9" fill="none" stroke="#0a0a0a" stroke-width="1.5" stroke-linejoin="round"/><path d="M11 11v9l9-4.5v-9z" fill="#0a0a0a"/></svg>'
@@ -55,7 +110,7 @@
       })))
     })
     const finished = lessons.filter((lesson) => done.has(lesson.id)).length
-    sidebar.append(el('p', { class: 'tally' }, `${finished} sur ${plural(lessons.length, 'leçon')} terminée${finished > 1 ? 's' : ''}`))
+    sidebar.append(el('p', { class: 'tally' }, `Niveau ${level().n} · ${finished} sur ${plural(lessons.length, 'leçon')} terminée${finished > 1 ? 's' : ''}`))
   }
   drawSidebar()
 
@@ -79,7 +134,11 @@
     let wasAtEnd = false
     stage.addEventListener('click', () => { wasAtEnd = atEnd() }, true)
     onward.addEventListener('click', () => { if (wasAtEnd && recap) recap.scrollIntoView({ behavior: 'smooth' }) })
-    stage.addEventListener('scene:step', (event) => { history.replaceState(null, '', `#${event.detail.step + 1}`); label() })
+    stage.addEventListener('scene:step', (event) => {
+      history.replaceState(null, '', `#${event.detail.step + 1}`)
+      localStorage.setItem('learning:at', JSON.stringify([here.id, event.detail.step + 1]))
+      label()
+    })
     label()
     document.addEventListener('keydown', (event) => {
       if (stage.contains(event.target) || event.ctrlKey || event.metaKey || event.altKey) return
@@ -109,10 +168,18 @@
     if (!button.hasAttribute('data-right')) { button.classList.add('wrong'); button.disabled = true; return }
     quiz.classList.add('done')
     button.classList.add('right')
-    if (here && quizzes.every((each) => each.classList.contains('done'))) {
+    if (here && !done.has(here.id) && quizzes.every((each) => each.classList.contains('done'))) {
+      const before = earned()
       done.add(here.id)
-      localStorage.setItem(KEY, JSON.stringify([...done]))
+      save()
       drawSidebar()
+      // what this lesson has just unlocked, said once
+      const fresh = earned().filter((name) => !before.includes(name))
+      if (fresh.length) {
+        const toast = el('p', { class: 'toast', role: 'status' }, el('small', {}, 'Débloqué'), ...fresh.map((name) => el('b', {}, name)))
+        document.body.append(toast)
+        setTimeout(() => toast.remove(), 8000)
+      }
     }
     drawOnward()
   })))
@@ -131,7 +198,8 @@
     subjectPage.querySelector('h1').textContent = hereSubject.name
     const lede = subjectPage.querySelector('.lede')
     lede.textContent = hereSubject.about
-    lede.after(el('div', { class: 'meter' }, el('div', {}, el('i', { style: `width:${mine.length ? 100 * finished / mine.length : 0}%` })), `${finished} sur ${plural(mine.length, 'leçon')} terminée${finished > 1 ? 's' : ''}`))
+    lede.after(el('div', { class: 'meter' }, el('div', {}, el('i', { style: `width:${mine.length ? 100 * finished / mine.length : 0}%` })), `${finished} sur ${plural(mine.length, 'leçon')} terminée${finished > 1 ? 's' : ''}`),
+      mine.length ? el('ul', { class: 'medals' }, ...tiers(hereSubject).map((award, tier) => card({ ...award, name: TIERS[tier] }))) : '')
     const next = mine.find((lesson) => !done.has(lesson.id))
     const bar = subjectPage.querySelector('.next-up')
     if (next) bar.append(el('p', {}, el('small', {}, `${finished ? 'Continuer' : 'Commencer'} · leçon ${next.n}, ${next.chapter.name}`), el('b', {}, next.title), next.pitch), el('a', { class: 'button', href: next.href }, finished ? 'Continuer' : 'Commencer'))
@@ -157,14 +225,38 @@
   if (!home) return
   const finished = lessons.filter((lesson) => done.has(lesson.id)).length
   const last = localStorage.getItem('learning:last')
-  const next = lessons.find((lesson) => lesson.subject.id === last && !done.has(lesson.id)) || lessons.find((lesson) => !done.has(lesson.id)) || lessons[0]
+  // the lesson he left half-way comes first, at the step he left it on
+  const [leftId, leftStep] = JSON.parse(localStorage.getItem('learning:at') || '[]')
+  const left = lessons.find((lesson) => lesson.id === leftId && !done.has(lesson.id) && leftStep > 1)
+  const next = left || lessons.find((lesson) => lesson.subject.id === last && !done.has(lesson.id)) || lessons.find((lesson) => !done.has(lesson.id)) || lessons[0]
   home.querySelector('.lede').textContent = finished === lessons.length
     ? `Les ${lessons.length} leçons écrites sont terminées.`
     : `${plural(lessons.length, 'leçon')} dans ${COURSE.length} matières, ${finished} terminée${finished > 1 ? 's' : ''}.`
   home.querySelector('.next-up').append(
     el('p', {}, el('b', {}, next.title), ` · ${next.subject.name}, ${next.chapter.name}. ${next.pitch}`),
-    el('a', { class: 'button', href: next.href }, finished === lessons.length ? 'Revoir la leçon' : 'Commencer la leçon'),
+    el('a', { class: 'button', href: left ? `${left.href}#${leftStep}` : next.href }, left ? `Reprendre à l'étape ${leftStep}` : finished === lessons.length ? 'Revoir la leçon' : 'Commencer la leçon'),
   )
+
+  // Where he stands: the level, the medals of the whole course, one medal per subject with its three tiers as pips, and the link that carries it all to another device.
+  const { n: lv, into } = level()
+  const link = el('button', { type: 'button' }, 'Copier le lien pour un autre appareil')
+  const saved = el('p', { class: 'saved' }, 'Ta progression est enregistrée dans ce navigateur : elle est là quand tu reviens. ', link)
+  link.addEventListener('click', () => {
+    const shown = () => { const box = el('input', { readonly: '', value: carry(), 'aria-label': 'Lien de ta progression' }); saved.replaceChildren('La copie a été refusée par le navigateur. Copie ce lien à la main et ouvre-le sur l\'autre appareil : ', box); box.select() }
+    if (!navigator.clipboard) return shown()
+    navigator.clipboard.writeText(carry()).then(() => { link.textContent = 'Lien copié : ouvre-le sur l\'autre appareil' }, shown)
+  })
+  home.querySelector('.next-up').after(el('section', { class: 'panel progress' },
+    el('div', { class: 'level' }, el('small', {}, 'Niveau'), el('b', {}, String(lv)),
+      el('div', { class: 'meter' }, el('div', {}, el('i', { style: `width:${100 * into / PER_LEVEL}%` })), finished === lessons.length ? 'Tout est terminé' : `${plural(PER_LEVEL - into, 'leçon')} avant le niveau ${lv + 1}`)),
+    el('div', {},
+      el('ul', { class: 'medals' }, ...awards().map((award) => card(award))),
+      el('ul', { class: 'medals' }, ...written().map((subject) => {
+        const three = tiers(subject), got = three.filter((tier) => tier.got).length
+        return card({ ...three[0], name: subject.name, how: `${count(of(subject))}/${of(subject).length}`, got: got > 0 },
+          el('span', { class: 'pips', role: 'img', 'aria-label': got ? TIERS[got - 1] : 'Pas commencé' }, ...three.map((tier) => el('i', tier.got ? { class: 'on' } : {}))))
+      })),
+      saved)))
 
   // Each subject's card carries the scene of its first lesson, frozen on its telling step.
   // The scene files all set window.SCENE, so they are loaded one after the other.

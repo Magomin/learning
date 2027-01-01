@@ -93,6 +93,37 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
 .meter i { display: block; height: 100%; background: var(--text); }
 .next-up small { display: block; font-size: 13px; line-height: 20px; color: var(--muted); }
 .next-up small + b { display: block; font-size: 17px; }
+
+/* Where he stands: the level, and medals. A medal is the brand's hexagon: black once earned, an outline before. */
+.progress { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; margin-top: var(--gap); }
+.level small { display: block; font-size: 13px; color: var(--muted); }
+.level b { display: block; font-size: 56px; line-height: 60px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.level .meter { flex-direction: column; align-items: flex-start; gap: 8px; margin-top: 12px; }
+.level .meter div { width: 100%; }
+.medals { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 8px; margin: 0; padding: 0; list-style: none; }
+.medals + .medals { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--rule); }
+.medals li { display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--muted); }
+.medals li.got { color: var(--text); }
+.medals b { margin-top: 8px; font-size: 13px; line-height: 18px; font-weight: 500; }
+.medals small { font-size: 12px; line-height: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.medal svg { display: block; width: 48px; height: 48px; }
+.medal .hex { fill: var(--surface); stroke: var(--control); stroke-width: 1.5; stroke-linejoin: round; }
+.medal g { fill: none; stroke: var(--control); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.medal text { fill: var(--control); stroke: none; font: 500 11px var(--font); }
+.medal.got .hex { fill: var(--text); stroke: var(--text); }
+.medal.got g { stroke: #fff; }
+.medal.got text { fill: #fff; }
+.pips { display: flex; gap: 4px; margin-top: 6px; }
+.pips i { width: 14px; height: 4px; border-radius: 2px; background: var(--raised); }
+.pips i.on { background: var(--text); }
+.saved { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); }
+.saved button { padding: 0; border: 0; background: none; font: inherit; color: var(--text); text-decoration: underline; cursor: pointer; }
+.saved input { width: 100%; margin-top: 8px; padding: 6px 8px; border: 1px solid var(--control); border-radius: 6px; font: inherit; }
+[data-subject] .medals { grid-template-columns: repeat(3, 120px); margin-top: 20px; }
+.toast { position: fixed; right: 24px; bottom: 24px; z-index: 20; margin: 0; padding: 12px 16px; border-radius: 8px; background: var(--text); color: #fff; font-size: 14px; }
+.toast small { display: block; font-size: 12px; opacity: .7; }
+.toast b { display: block; font-weight: 500; }
+@media (max-width: 640px) { .progress { grid-template-columns: minmax(0, 1fr); gap: 20px; } .medals { grid-template-columns: repeat(3, minmax(0, 1fr)); } [data-subject] .medals { grid-template-columns: repeat(3, minmax(0, 1fr)); } .toast { left: 16px; right: 16px; bottom: 16px; } }
 .chapters { display: grid; gap: var(--gap); margin-top: 32px; }
 .chapter { padding: 0; }
 .chapter header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 20px 12px; border-bottom: 1px solid var(--rule); }
