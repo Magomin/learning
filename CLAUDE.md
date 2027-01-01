@@ -23,6 +23,7 @@ Matthieu's lessons, every subject in one site, published at https://magomin.gith
 - A new lesson gets its line in its subject's `subject.js`, under its chapter, with a `pitch` (one sentence) and `preview` (the step its picture freezes on, counted from 0). A new subject is a new folder with its `subject.js` and `index.html`, and its id added to `assets/course.js`.
 - A lesson is written for Matthieu's mission, in French, in his words. The free courses named as sources are read, cited and linked; their text and pictures are never copied.
 - Each answer of a quiz has the same number of words, and the right answer is not always in the same place. A figure in a scene comes from the cited source, or the lesson says it is an invented example.
+- A scene file that declares a `const` wraps its code in a `{ … }` block: the home loads several scene files in one page, and two top-level names that match stop the second one. `name:` appears only on a step's line (`tools/sheet.sh` counts the steps with it).
 - A change to `scene.js` or `scene.css` is copied back to `cadlan-hub/setup/claude/skills/teach/kit/`.
 - The look is one decision, recorded at the top of `assets/app.css` (style `achromatic-ledger` of the `design-taste-frontend` skill): no colour in the chrome, colour only in the scenes. A page that needs another look goes through that skill, not around it.
 
