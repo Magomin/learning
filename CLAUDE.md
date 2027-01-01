@@ -14,6 +14,8 @@ Matthieu's lessons, every subject in one site, published at https://magomin.gith
   - `lessons/NNNN-name.html` with its scene's data in `lessons/NNNN-name.js` (it sets `window.SCENE`; the home reuses it as the subject's picture).
 - `tools/sheet.sh`, `tools/sheet.html`: every step of one lesson in a single screenshot, to check it.
 
+New lessons go to AI Engineering and BMS first (Matthieu, 2027-01-01: « concentre tout sur AI Engineering et BMS »). AI Engineering follows the repo's lessons in order, one of ours per lesson of the repo. The BMS programme was drawn up here: it is the `planned` lists of `bms/subject.js`, his to correct. A chapter's `planned` (a title, or `[title, folder in the repo]`) shows on the subject's page as lessons to come; a planned lesson that gets written moves into `lessons`.
+
 `bms/` holds general knowledge of building management systems (sensors, controllers, BACnet, Modbus, KNX), from public sources. What is Cad&Lan's own stays in `cadlan-hub`.
 
 ## Where this differs from the teach skill
