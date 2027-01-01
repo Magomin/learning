@@ -20,7 +20,7 @@ window.SCENE = {
       draw: [...NAMES.flatMap((word, n) => [{ area: [[EDGES[n], 0], [EDGES[n + 1], 0], [EDGES[n + 1], 1], [EDGES[n], 1]], color: COLOR[n] }, { text: [(EDGES[n] + EDGES[n + 1]) / 2, 0.5], label: word }]), { seg: [[0, 1], [1, 1]], color: 'ink' }, { seg: [[1, 0], [1, 1]], color: 'ink' }] },
   },
   metrics: ['r tiré', 'Résultat', 'Fréquences'],
-  legend: { 'fréquence mesurée': '#e4e4e4' },
+  legend: { 'fréquence mesurée (étapes 7 et 8)': '#9a9a9a' },
   steps: [
     { name: 'La réponse : trois barres', text: 'Un classifier ne répond pas « cat ». Il répond une <i>distribution</i> : une probabilité par réponse possible, ici cat 0,7, dog 0,2, bird 0,1. La hauteur d\'une barre dit à quel point le modèle y croit.',
       show: ['dist'],

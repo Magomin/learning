@@ -56,12 +56,12 @@
 .scene .node .c-cell, .scene .node .c-back { stroke: none; }
 .scene .node .c-back { fill: var(--s-surface); }
 .scene .node .c-bracket { stroke-width: 1.75; }
-.scene .c-num { font-size: 14px; fill: var(--s-ink); font-variant-numeric: tabular-nums; }
-.scene .c-tick { font-size: 12px; fill: var(--s-muted); font-variant-numeric: tabular-nums; }
-.scene .c-tick.name { font-size: 13px; fill: var(--s-ink); }
-.scene .note { font-size: 13px; fill: var(--s-ink); paint-order: stroke; stroke: var(--s-surface); stroke-width: 6px; stroke-linejoin: round; font-variant-numeric: tabular-nums; transition: opacity .3s; }
+.scene .c-num { font-size: calc(14px * var(--k2, 1)); fill: var(--s-ink); font-variant-numeric: tabular-nums; }
+.scene .c-tick { font-size: calc(12px * var(--k, 1)); fill: var(--s-muted); font-variant-numeric: tabular-nums; }
+.scene .c-tick.name { font-size: calc(13px * var(--k, 1)); fill: var(--s-ink); }
+.scene .note { font-size: calc(13px * var(--k, 1)); fill: var(--s-ink); paint-order: stroke; stroke: var(--s-surface); stroke-width: 6px; stroke-linejoin: round; font-variant-numeric: tabular-nums; transition: opacity .3s; }
 .scene .link.lit { stroke: var(--s-hue); stroke-width: 2.5; }
-.scene .face { font-size: 15px; font-weight: 500; fill: var(--s-ink); }
+.scene .face { font-size: calc(15px * var(--k2, 1)); font-weight: 500; fill: var(--s-ink); }
 .scene .node.is-on { --fill: #cfe0f7 !important; }
 .scene .node.is-hot { --fill: #ffd0c9 !important; }
 .scene .node.is-ok { --fill: #cdeed6 !important; }
@@ -70,7 +70,7 @@
 .scene marker path { fill: var(--s-ink); }
 .scene .dot { fill: var(--s-hue); stroke: var(--s-surface); stroke-width: 1.5; }
 .scene .pill rect { fill: var(--s-surface); stroke: var(--s-line); stroke-width: 1; }
-.scene .pill text { font-size: 12px; fill: var(--s-ink); font-variant-numeric: tabular-nums; }
+.scene .pill text { font-size: calc(12px * var(--k, 1)); fill: var(--s-ink); font-variant-numeric: tabular-nums; }
 .scene .pill.badge rect { fill: #eeeeee; stroke: none; }
 .scene .pill.badge.is-hot rect { fill: #ffedea; } .scene .pill.badge.is-hot text { fill: #831c1e; }
 .scene .pill.badge.is-ok rect { fill: #dcfae5; } .scene .pill.badge.is-ok text { fill: #04250e; }

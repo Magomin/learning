@@ -20,7 +20,7 @@ window.SCENE = {
     plot: { at: [0, 0], kind: 'chart', w: 7.6, h: 5.6, x: [0, 5.6], y: [0, 8.5], ticks: { x: [1, 2, 3, 4, 5], y: [2, 4, 6, 8] }, axes: { x: 'x', y: 'y' } },
   },
   metrics: ['w', 'b', 'Erreur (MSE)'],
-  legend: { 'y réel': '#1d5fbf', 'ŷ = w × x + b': '#b7791f', 'erreur ŷ − y': '#c4242a' },
+  legend: { 'y réel': '#1d5fbf', 'erreur ŷ − y': '#c4242a' },
   steps: [
     { name: 'Quatre points, une droite', text: 'Quatre mesures inventées : pour x = 1, 2, 3, 4 on a observé y = 2, 3, 5, 6. On cherche une droite <b>ŷ = w × x + b</b> qui colle à ces points, pour prédire y à un x jamais vu. Deux nombres à trouver : w (la pente) et b.',
       chart: { plot: points },

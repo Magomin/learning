@@ -45,8 +45,8 @@ window.SCENE = {
     { name: 'Sigmoid écrase aussi le positif', text: 'Avec x = 1 : z₁ = 3 devient <b>0,953</b>, et y = 3 × 0,953 − 4 = <b>−1,14</b>. Sigmoid ne dépasse jamais 1 : même z₁ = 300 donnerait y = −1. ReLU, elle, laisse 3 valoir 3 et 300 valoir 300.',
       show: ['out'], chart: { out: [alone, { seg: [[-3.2, -1], [3.2, -1]], dash: true, color: 'grey' }, say(-3.1, 2.2, 'plafond de sigmoid : y = −1', 'grey', 'start'), sigNet, dot(1, 5, 'grey'), say(1.2, 4.2, 'une couche : 5', 'grey', 'start'), dot(1, net(sig)(1), 'red'), say(1.2, -3.2, 'x = 1 → y = −1,14', 'red', 'start')] },
       metrics: { 'Entrée x': '1', 'Deux couches': '−1,14', 'Une couche, 6x − 1': '5' } },
-    { name: 'Ce que le gradient traverse', text: 'Au retour, le gradient est multiplié par la pente de l\'activation. Pour z₁ = 3, la pente de sigmoid vaut 0,953 × 0,047 = <b>0,045</b> ; celle de ReLU vaut <b>1</b>, le gradient passe entier. Le prix : pour z₁ = −3 la pente de ReLU vaut <b>0</b>, L₁ n\'apprend rien de cet exemple, et un neurone négatif pour tous les exemples est un <i>dead neuron</i>.',
-      show: ['act'], chart: { act: [relu, sigm, dot(3, 3, 'green'), say(3.25, 2.5, 'ReLU : pente 1', 'green', 'start'), { dot: [3, sig(3)], color: 'red', label: 'sigmoid : pente 0,045' }, dot(-3, 0, 'red'), say(-4.4, -0.8, 'ReLU : pente 0', 'red', 'start')] },
+    { name: 'Ce que le gradient traverse', text: 'Au retour, le gradient est multiplié par la pente de l\'activation. Pour z₁ = 3, la pente de sigmoid vaut 0,953 × 0,047 = <b>0,045</b> ; celle de ReLU vaut <b>1</b>, le gradient passe entier. Le prix : pour z₁ = −3 la pente de ReLU vaut <b>0</b>, ce neurone n\'apprend rien de cet exemple, et un neurone négatif pour tous les exemples est un <i>dead neuron</i>.',
+      show: ['act'], chart: { act: [relu, sigm, dot(3, 3, 'green'), say(3.25, 2.5, 'ReLU : pente 1', 'green', 'start'), dot(3, sig(3), 'red'), say(2.8, 1.5, 'sigmoid : pente 0,045', 'red', 'end'), dot(-3, 0, 'green'), say(-4.4, -0.8, 'ReLU : pente 0', 'green', 'start')] },
       metrics: { 'Entrée x': '−2', 'Deux couches': '−4', 'Une couche, 6x − 1': '−13' } },
   ],
 }

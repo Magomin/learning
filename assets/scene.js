@@ -239,7 +239,7 @@
       const line = m.seg || m.arrow
       if (line) {
         const [[ax, ay], [bx, by]] = line.map(([x, y]) => [X(x), Y(y)])
-        svg('line', { class: `c-line${m.dash ? ' dash' : ''}`, x1: ax, y1: ay, x2: bx, y2: by, style: `stroke:${c}` }, g)
+        svg('line', { class: `c-line${m.dash ? ' dash' : ''}`, x1: ax, y1: ay, x2: bx, y2: by, style: `stroke:${c}`, ...(m.seg ? { 'clip-path': `url(#${clip})` } : {}) }, g)
         if (m.arrow) {
           const a = Math.atan2(by - ay, bx - ax), tip = (d, w) => `${bx - d * Math.cos(a) + w * Math.sin(a)},${by - d * Math.sin(a) - w * Math.cos(a)}`
           svg('polygon', { class: 'c-head', points: `${bx},${by} ${tip(11, 5)} ${tip(11, -5)}`, style: `fill:${c}` }, g)
@@ -292,13 +292,13 @@
     svg('text', { 'text-anchor': 'middle', dy: '.35em' }, g)
     return g
   }
-  const setPill = (g, text) => {
+  // k: how much larger text is drawn because the whole picture is shown smaller (see go)
+  const setPill = (g, text, k = 1) => {
     g.style.display = text ? '' : 'none'
     if (!text) return
     g.lastChild.textContent = text
-    const w = g.lastChild.getComputedTextLength() + 18
-    g.firstChild.setAttribute('x', -w / 2)
-    g.firstChild.setAttribute('width', w)
+    const w = g.lastChild.getComputedTextLength() + 18 * k
+    for (const [name, value] of [['x', -w / 2], ['width', w], ['y', -10 * k], ['height', 20 * k], ['rx', 10 * k]]) g.firstChild.setAttribute(name, value)
   }
 
   const flows = (step) => (step.flow || []).map((f) => (Array.isArray(f) ? { path: f } : f))
@@ -433,14 +433,18 @@
     const go = (n) => {
       current = Math.max(0, Math.min(cfg.steps.length - 1, n))
       const step = cfg.steps[current], shown = new Set(step.show || ids)
+      // A wide drawing on a narrow screen is shown at half size: its text is drawn up to 1.7 times larger to stay readable.
+      const box = picture.getBoundingClientRect(), view = picture.viewBox.baseVal
+      const k = box.width ? Math.min(1.7, Math.max(1, view.width / box.width, view.height / box.height)) : 1
+      root.style.setProperty('--k', k); root.style.setProperty('--k2', Math.min(k, 1.25))
 
       ids.forEach((id) => {
         const state = step.state?.[id], [x, y] = iso(...place(id, step))
         nodeEl[id].setAttribute('class', `node${shown.has(id) ? '' : ' gone'}${state ? ` is-${state}` : ''}`)
         nodeEl[id].style.transform = labelEl[id].style.transform = `translate(${x}px,${y}px)`
         labelEl[id].setAttribute('class', `tags${shown.has(id) ? '' : ' gone'}`)
-        setPill(labelEl[id].firstChild, labelEl[id].dataset.label)
-        setPill(badgeEl[id], step.badge?.[id])
+        setPill(labelEl[id].firstChild, labelEl[id].dataset.label, k)
+        setPill(badgeEl[id], step.badge?.[id], k)
         badgeEl[id].setAttribute('class', `pill badge${state ? ` is-${state}` : ''}`)
       })
       for (const id in stepEl) {
@@ -498,11 +502,20 @@
       const step = cfg.steps[current], seen = (step.show || ids).flatMap((id) => reachOf(id, place(id, step)))
       const x0 = Math.min(...seen.map((p) => p[0])) - 1.4 * U, y0 = Math.min(...seen.map((p) => p[1])) - 2.3 * U
       picture.setAttribute('viewBox', `${x0} ${y0} ${Math.max(...seen.map((p) => p[0])) + 1.4 * U - x0} ${Math.max(...seen.map((p) => p[1])) + 1.7 * U - y0}`)
+      go(current)
     }
     // page.html#4 opens on step 4.
     go((Number(location.hash.slice(1)) || 1) - 1)
     // Pill widths are measured from the text: measure again once the page's font has arrived.
-    document.fonts?.ready.then(() => go(current))
+    // The title and the text keep the height of the longest step, so the buttons under them stay where the thumb is.
+    const settle = () => {
+      const tallest = (el, write) => { el.style.minHeight = ''; el.style.minHeight = Math.max(...cfg.steps.map((s) => (write(s), el.offsetHeight))) + 'px' }
+      tallest(title, (s) => { title.textContent = s.name }); tallest(words, (s) => { words.innerHTML = s.text || '' })
+      go(current)
+    }
+    document.fonts?.ready.then(settle)
+    let wide = 0
+    new ResizeObserver(() => { const w = picture.getBoundingClientRect().width; if (Math.abs(w - wide) > 1) { wide = w; settle() } }).observe(picture)
     return { go, fit }
   }
 })()

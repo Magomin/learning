@@ -26,6 +26,9 @@ a { color: inherit; }
 .sidebar .subject { justify-content: space-between; min-height: 36px; margin-top: 2px; font-weight: 500; }
 .sidebar .subject:hover, .sidebar summary:hover, .sidebar li a:hover { background: var(--rule); }
 .sidebar [aria-current="page"] { background: var(--active); }
+.sidebar .subject[aria-current="true"] { background: var(--rule); }
+.sidebar summary > span:first-child::before { content: "▸"; display: inline-block; width: 14px; color: var(--muted); transition: transform .15s; }
+.sidebar details[open] > summary > span:first-child::before { transform: rotate(90deg); }
 .sidebar .count { flex: none; color: var(--muted); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
 /* The open subject's tree hangs from one line: chapters, then the lessons of the chapter that is open. */
 .sidebar .tree { margin: 2px 0 10px 15px; padding-left: 6px; border-left: 1px solid var(--border); }
@@ -96,8 +99,8 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
 .chapter h2 { margin: 0; font-size: 17px; }
 .chapter header span { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chapter ol { margin: 0; padding: 6px; list-style: none; }
-.chapter li a { display: grid; grid-template-columns: 16px 20px minmax(0, 1fr); gap: 12px; padding: 10px 14px; border-radius: 6px; text-decoration: none; }
-.chapter li a:hover { background: var(--ground); }
+.chapter ol a { display: grid; grid-template-columns: 16px 20px minmax(0, 1fr); gap: 12px; padding: 10px 14px; border-radius: 6px; text-decoration: none; }
+.chapter ol a:hover { background: var(--ground); }
 .chapter .tick { margin-top: 3px; }
 .chapter .n { text-align: right; line-height: 22px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .chapter .what { color: var(--muted); }
@@ -119,7 +122,7 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
 .lesson h1 { font-size: 30px; line-height: 38px; letter-spacing: -0.02em; }
 .lesson .lede { font-size: 16px; line-height: 26px; max-width: 760px; }
 #scene.scene { margin: 28px 0 var(--gap); }
-#scene .scene-grid { gap: 0; overflow: hidden; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; grid-template-areas: "steps" "stage" "metrics" "side"; }
+#scene .scene-grid { gap: 0; overflow: clip; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; grid-template-areas: "steps" "stage" "metrics" "side"; }
 #scene .scene-metrics, #scene .scene-stage, #scene .scene-side { border: 0; border-radius: 0; background: none; }
 #scene .scene-metrics, #scene .scene-side { border-top: 1px solid var(--border); }
 #scene .scene-stage { padding: 4px 20px 12px; }
@@ -129,6 +132,8 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
 #scene .scene-text p { font-size: 16px; line-height: 26px; }
 #scene .scene-side { padding: 24px; }
 #scene .scene-nav button { height: 48px; }
+/* stacked (phone, narrow window): the buttons stay at the foot of the screen while the scene is in view */
+#scene .scene-nav { position: sticky; bottom: 0; margin: 16px -24px -24px; padding: 10px 24px; background: var(--surface); border-top: 1px solid var(--rule); }
 /* the rail: one segment per step, filled up to the step shown; each is a button a thumb can hit */
 #scene .scene-steps { flex-wrap: nowrap; gap: 4px; padding: 10px 20px 0; }
 #scene .scene-steps li { flex: 1; }
@@ -139,6 +144,7 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
 @container (min-width: 820px) {
   #scene .scene-grid { grid-template-columns: minmax(0, 1fr) 360px; grid-template-areas: "steps steps" "stage side" "metrics side"; }
   #scene .scene-side { border-top: 0; border-left: 1px solid var(--border); }
+  #scene .scene-nav { position: static; margin: 16px 0 0; padding: 0; border: 0; }
 }
 .after { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); align-items: start; }
 .after h2 { font-size: 18px; margin-bottom: 14px; }
@@ -195,12 +201,21 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
   .lesson h1 { font-size: 24px; line-height: 32px; }
   #scene .scene-stage { padding: 0 8px 8px; }
   #scene .scene-side { padding: 20px 16px; }
+  #scene .scene-nav { margin: 16px -16px -20px; padding: 10px 16px; }
+  #scene .scene-steps button { height: 44px; }
+  #scene .scene-steps button::before { inset: 20px 0; }
+  .subjects .picture { height: 170px; }
+  .picture svg { height: 154px; }
+  .subjects li a span { white-space: normal; text-align: right; }
+  .button { height: 44px; }
+  .crumb a { display: inline-block; padding: 10px 0; margin: -10px 0; }
   #scene .scene-steps { padding: 8px 16px 0; }
   .subjects { grid-template-columns: minmax(0, 1fr); }
-  .chapter li a { padding: 10px 8px; }
+  .chapter ol a { padding: 10px 8px; }
   .planned ul { columns: 1; }
   .scene .tile { padding: 10px 12px; }
-  .scene .tile b { font-size: 18px; line-height: 26px; }
+  .scene .tile b { font-size: 16px; line-height: 22px; white-space: normal; overflow-wrap: anywhere; }
+  #scene svg { max-height: 620px; }
   .scene-stage { padding: 4px 8px 12px; }
 }
 @media (min-width: 641px) and (max-width: 1000px) { .subjects { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

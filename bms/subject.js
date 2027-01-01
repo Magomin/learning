@@ -8,14 +8,14 @@ COURSE.push({
   about: "La gestion technique du bâtiment : capteurs, automates, protocoles et supervision. Savoir général, rien de propre à un client.",
   sources: [["BACnet (ASHRAE 135)", "https://bacnet.org/"], ["Modbus Organization", "https://www.modbus.org/"], ["KNX Association", "https://www.knx.org/"]],
   chapters: [
-    { name: "What a BMS Does", lessons: [
+    { name: "À quoi sert une GTB", lessons: [
       { file: "0001-trois-niveaux", title: "Les trois niveaux d'une GTB", pitch: "Placer n'importe quel appareil sur le terrain, l'automatisation ou la gestion, et dire ce qui circule entre eux.", preview: 7 },
     ], planned: [
       "GTB, GTC, BMS, BAS, DDC : le vocabulaire",
       "La liste de points : l'inventaire de ce que la GTB lit et commande",
       "Qui fait quoi dans un projet : bureau d'études, intégrateur, installateur, exploitant",
     ] },
-    { name: "Field Level: Sensors & Actuators", lessons: [
+    { name: "Terrain : capteurs et actionneurs", lessons: [
       { file: "0002-chaine-de-regulation", title: "La chaîne de régulation", pitch: "Suivre une mesure de la sonde à la vanne, et voir la boucle se corriger toute seule.", preview: 6 },
       { file: "0009-sondes-de-temperature", title: "Sondes de température : NTC, PT100, PT1000, et où les poser", pitch: "Lire « PT1000 » ou « NTC » sur une liste de points, dire pourquoi le câble fausse une PT100, et repérer une sonde mal placée.", preview: 2 },
       { file: "0010-vannes-2-et-3-voies", title: "Vannes 2 voies et 3 voies : mélange, répartition, Kvs", pitch: "Suivre l'eau dans une vanne 3 voies d'après ses lettres A, B et AB, et lire un Kvs sur une fiche technique.", preview: 2 },
@@ -28,7 +28,7 @@ COURSE.push({
       "Détecteurs tout ou rien : thermostat, pressostat, contact, présence",
       "Registres d'air, leurs moteurs et le ressort de rappel",
     ] },
-    { name: "Signals & I/O", lessons: [
+    { name: "Signaux et entrées/sorties", lessons: [
       { file: "0003-ai-ao-di-do", title: "AI, AO, DI, DO : les quatre sortes de points", pitch: "Classer chaque fil d'un automate en entrée ou sortie, analogique ou tout ou rien, et lire du 0-10 V et du 4-20 mA.", preview: 7 },
     ], planned: [
       "Entrée résistive : lire une PT1000 ou une NTC sans convertisseur",
@@ -38,7 +38,7 @@ COURSE.push({
       "Commande et retour de marche : vérifier qu'un ordre a été suivi",
       "Manuel, auto, arrêt : le commutateur en façade et ce que la GTB en sait",
     ] },
-    { name: "Controllers & DDC", lessons: [
+    { name: "Automates", lessons: [
       { file: "0004-cycle-de-l-automate", title: "Le cycle de l'automate", pitch: "Lire, calculer, écrire : prédire à quel moment une sortie change quand une entrée bouge.", preview: 2 },
     ], planned: [
       "Automate, régulateur, contrôleur de zone : trois tailles",
@@ -48,7 +48,7 @@ COURSE.push({
       "Horloge, programmes horaires et calendriers",
       "Coupure de courant : valeurs de repli et redémarrage",
     ] },
-    { name: "Control Loops", lessons: [
+    { name: "Boucles de régulation", lessons: [
       { file: "0005-tout-ou-rien-p-pi", title: "Tout ou rien, P, PI", pitch: "Trois règles de régulation sur la même pièce : celle qui oscille, celle qui s'arrête trop tôt, celle qui atteint la consigne.", preview: 2 },
       { file: "0013-loi-d-eau", title: "Loi d'eau : la consigne de départ suit la température extérieure", pitch: "Lire une loi d'eau, dire quelle température d'eau elle demande pour un temps donné, et savoir s'il faut retoucher la pente ou le décalage.", preview: 3 },
       { file: "0014-zone-neutre-chaud-froid", title: "Zone neutre et séquence chaud/froid", pitch: "Dire laquelle des deux vannes travaille pour une température de pièce donnée, et pourquoi on laisse un écart entre le chaud et le froid.", preview: 3 },
@@ -60,7 +60,7 @@ COURSE.push({
       "Limites, rampes et anti-windup",
       "Asservissements et sécurités : ce qui passe avant la régulation",
     ] },
-    { name: "HVAC Basics", lessons: [
+    { name: "Bases du CVC", lessons: [
       { file: "0006-centrale-de-traitement-d-air", title: "La centrale de traitement d'air", pitch: "Les organes d'une CTA dans le sens de l'air, et pour chacun ce que la GTB commande ou lit.", preview: 6 },
       { file: "0015-boucle-d-eau-chaude", title: "La boucle d'eau chaude : chaudière, pompe, vanne trois voies, émetteurs", pitch: "Suivre l'eau de la chaudière aux émetteurs et retour, et expliquer comment une vanne trois voies fabrique de l'eau tiède.", preview: 5 },
       { file: "0016-cta-recyclage-free-cooling", title: "CTA : recyclage, free cooling et récupération de chaleur", pitch: "Dire comment la GTB place les trois registres d'une CTA selon le temps dehors : recycler, rafraîchir à l'air neuf, récupérer la chaleur.", preview: 1 },
@@ -75,7 +75,7 @@ COURSE.push({
       "Eau chaude sanitaire : bouclage et légionelle",
       "Éclairage et stores : ce que la GTB en pilote",
     ] },
-    { name: "Panels & Power", lessons: [
+    { name: "Armoires et puissance", lessons: [
       { file: "0020-relais-et-contacteurs", title: "Relais et contacteurs", pitch: "Suivre une commande de la sortie de l'automate jusqu'au moteur, et lire un « commande sans retour ».", preview: 5 },
     ], planned: [
       "Ce qu'il y a dans une armoire d'automatisme",
@@ -86,7 +86,7 @@ COURSE.push({
       "Bornes, repérage et câblage lisible",
       "Essais d'une armoire avant son départ",
     ] },
-    { name: "Protocols: Modbus", lessons: [
+    { name: "Protocole Modbus", lessons: [
       { file: "0007-modbus", title: "Modbus : un maître interroge", pitch: "Lire une question et une réponse Modbus octet par octet, et savoir où trouver le sens du nombre reçu.", preview: 5 },
       { file: "0017-modbus-quatre-tables", title: "Modbus : les quatre tables", pitch: "Devant une ligne d'une table de registres, dire dans laquelle des quatre tables Modbus elle se trouve et quel function code la lit ou l'écrit.", preview: 5 },
     ], planned: [
@@ -97,7 +97,7 @@ COURSE.push({
       "Régler une ligne RTU : vitesse, parité, adresse, terminaison",
       "Dépanner un esclave muet",
     ] },
-    { name: "Protocols: BACnet", lessons: [
+    { name: "Protocole BACnet", lessons: [
       { file: "0008-bacnet", title: "BACnet : devices, objets, propriétés", pitch: "Comment un appareil BACnet se décrit, se fait découvrir par Who-Is et répond à ReadProperty.", preview: 6 },
       { file: "0018-bacnet-tableau-de-priorites", title: "BACnet : le tableau de priorités", pitch: "Quand plusieurs programmes et personnes commandent la même sortie, dire lequel a la main et comment la rendre.", preview: 6 },
       { file: "0019-bacnet-mstp", title: "BACnet MS/TP : le jeton sur RS-485", pitch: "Dire qui a le droit de parler sur un bus BACnet MS/TP et quels réglages (adresses MAC, Max_Master, Max_Info_Frames) le ralentissent.", preview: 3 },
@@ -112,7 +112,7 @@ COURSE.push({
       "PICS et BIBBs : lire ce qu'un appareil sait faire",
       "BACnet/SC : le même protocole, chiffré",
     ] },
-    { name: "Protocols: KNX", lessons: [], planned: [
+    { name: "Protocole KNX", lessons: [], planned: [
       "Un bus sans maître : capteurs et actionneurs se parlent directement",
       "Adresse individuelle et adresse de groupe",
       "Topologie : lignes, zones, coupleurs",
@@ -122,7 +122,7 @@ COURSE.push({
       "KNX TP, KNX IP et le routeur",
       "Relier KNX à la GTB : la passerelle",
     ] },
-    { name: "Other Buses & Integration", lessons: [], planned: [
+    { name: "Autres bus et intégration", lessons: [], planned: [
       "M-Bus : relever des compteurs",
       "DALI : adresser des luminaires",
       "LonWorks : ce qu'on croise encore sur l'existant",
@@ -141,7 +141,7 @@ COURSE.push({
       "Utilisateurs et droits",
       "Rapports et tableaux de bord d'énergie",
     ] },
-    { name: "Commissioning", lessons: [], planned: [
+    { name: "Mise en service", lessons: [], planned: [
       "L'analyse fonctionnelle : le document qui dit ce que l'installation doit faire",
       "L'essai point par point",
       "Les essais fonctionnels : dérouler une séquence",
@@ -150,7 +150,7 @@ COURSE.push({
       "Réception, réserves et dossier des ouvrages exécutés",
       "Maintenance : ce qu'on surveille après la livraison",
     ] },
-    { name: "Energy & Standards", lessons: [], planned: [
+    { name: "Énergie et normes", lessons: [], planned: [
       "Où part l'énergie d'un bâtiment",
       "Comptage et sous-comptage",
       "Réduit de nuit et optimiseur de relance",
@@ -160,7 +160,7 @@ COURSE.push({
       "ASHRAE Guideline 36 : des séquences standard",
       "Ce que la réglementation impose : directive EPBD et ses transpositions",
     ] },
-    { name: "Cybersecurity", lessons: [], planned: [
+    { name: "Cybersécurité", lessons: [], planned: [
       "Pourquoi une GTB est une cible",
       "Séparer le réseau de la GTB : VLAN et pare-feu",
       "Accès distant : un VPN, jamais un port ouvert",

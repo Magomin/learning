@@ -25,7 +25,7 @@
 <li>Surprise d'un événement de probabilité p : <b>−log(p)</b>. Rare = surprenant, certain = 0.</li>
 <li><i>Entropy</i> : la surprise moyenne d'une source, − somme des p × log(p). C'est l'incertitude qu'aucun modèle ne peut enlever.</li>
 <li><i>Cross-entropy</i> : la surprise moyenne quand la réalité suit P et que tu paries avec Q, − somme des p × log(q). Elle vaut l'entropy plus la KL divergence, donc jamais moins que l'entropy.</li>
-<li>En classification, la vérité est un one-hot : la loss d'un exemple est <b>−log(q(vraie classe))</b>, rien d'autre.</li>
+<li>En classification, la vérité est un <i>one-hot</i> (1 pour la vraie classe, 0 pour les autres) : la loss d'un exemple est <b>−log(q(vraie classe))</b>, rien d'autre.</li>
 <li>La scène compte en bits (log base 2) pour calculer de tête. Le code utilise le logarithme naturel : 1 bit = 0,693 nat, la forme de la courbe est la même.</li>
 </ul>
 <p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/09-information-theory">AI Engineering from Scratch, « Information Theory »</a> (phase 01, leçon 09). Les formules de la surprise, de l'entropy, de la cross-entropy et de la KL divergence en viennent ; la météo, les trois photos et leurs chiffres sont des exemples inventés ici. Mutual information, perplexity et label smoothing ne sont pas dans la scène.</p>

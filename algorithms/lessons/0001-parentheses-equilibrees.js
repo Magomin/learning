@@ -1,17 +1,18 @@
 // The scene of the lesson: the string "([])" read left to right, and the stack beside it.
-// The input cells sit on the line x + y = 3 (horizontal on screen); the stack stands in front of them, its cells piled along z.
+// Each character is a chip, in a row; the stack is a column between brackets on the right, its chips piled from the bottom.
+{
+  // a place from its offset on screen, in px; a higher layer is drawn over a lower one
+  const px = (sx, sy, layer = 0) => [sx / 76.21 + sy / 44 + layer, sy / 44 - sx / 76.21 + layer, layer]
+  const char = (n, text) => ({ at: px(-150 + 48 * n, -15), kind: 'token', text })
+  const piled = (n, text) => ({ at: px(95, -1 - 30 * n, 9), kind: 'token', size: 0.9, text }) // the n-th place of the stack, from the bottom
 window.SCENE = {
   nodes: {
-    i1: { at: [0, 3], kind: 'cell', text: '(' },
-    i2: { at: [1.15, 1.85], kind: 'cell', text: '[' },
-    i3: { at: [2.3, 0.7], kind: 'cell', text: ']' },
-    i4: { at: [3.45, -0.45], kind: 'cell', text: ')' },
-    j1: { at: [1.15, 1.85], kind: 'cell', text: '(' },
-    j2: { at: [2.3, 0.7], kind: 'cell', text: ']' },
-    pile: { at: [5.4, 2.6], kind: 'slab', color: 'grey', label: 'Pile' },
-    s1: { at: [5.4, 2.6, 0.15], kind: 'cell', color: 'blue', text: '(' },
-    s2: { at: [5.4, 2.6, 0.75], kind: 'cell', color: 'yellow', text: '[' },
+    i1: char(0, '('), i2: char(1, '['), i3: char(2, ']'), i4: char(3, ')'),
+    j1: char(1, '('), j2: char(2, ']'),
+    pile: { at: px(95, 0), kind: 'matrix', cw: 50, rows: [[''], ['']], label: 'Pile' },
+    s1: piled(0, '('), s2: piled(1, '['),
   },
+  legend: { 'caractère lu': '#cfe0f7', 'paire fermée': '#cdeed6', 'rejeté': '#ffd0c9' },
   metrics: ['Caractère lu', 'Taille de la pile', 'Verdict'],
   steps: [
     { name: 'Le problème', text: 'Chaque fermante doit fermer la <b>dernière ouvrante encore ouverte</b>, et du même type. « ([]) » est correct ; « ([)] » ne l\'est pas, même s\'il a autant d\'ouvrantes que de fermantes.',
@@ -36,4 +37,5 @@ window.SCENE = {
       show: ['j1', 'j2', 'pile', 's1'], state: { j1: 'off', j2: 'hot', s1: 'hot' },
       metrics: { 'Caractère lu': ']', 'Taille de la pile': '1', Verdict: ['rejetée', 'bad'] } },
   ],
+}
 }

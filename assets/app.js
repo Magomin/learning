@@ -44,7 +44,7 @@
       if (subject !== hereSubject) return
       sidebar.append(el('div', { class: 'tree' }, ...subject.chapters.filter((chapter) => chapter.lessons.length).map((chapter) => {
         const own = mine.filter((lesson) => lesson.chapter === chapter)
-        const box = el('details', { 'data-id': chapter.name }, el('summary', {}, el('span', {}, chapter.name), el('span', { class: 'count' }, String(own.length))),
+        const box = el('details', { 'data-id': chapter.name }, el('summary', {}, el('span', {}, chapter.name), el('span', { class: 'count' }, `${own.filter((lesson) => done.has(lesson.id)).length}/${own.length}`)),
           el('ul', {}, ...own.map((lesson) => {
             const a = el('a', { href: lesson.href }, el('span', { class: 'n' }, String(lesson.n)), el('span', {}, lesson.title), tick(lesson))
             if (lesson === here) a.setAttribute('aria-current', 'page')
@@ -59,13 +59,34 @@
   }
   drawSidebar()
 
+  // No icon file: without this line every first visit asks the server for one it does not have.
+  document.head.append(el('link', { rel: 'icon', href: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23111'/%3E%3Cpath d='M5 3v10h6' fill='none' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" }))
   const menu = el('button', { type: 'button', 'aria-controls': 'sidebar', 'aria-expanded': 'false' }, 'Menu')
   menu.addEventListener('click', () => {
     const open = document.body.classList.toggle('menu-open')
     menu.setAttribute('aria-expanded', String(open))
     menu.textContent = open ? 'Fermer' : 'Menu'
+    if (open) sidebar.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'center' })
   })
   document.body.prepend(el('header', { class: 'topbar' }, brand(), menu), sidebar)
+
+  const stage = here && document.getElementById('scene')
+  if (stage) {
+    localStorage.setItem('learning:last', here.subject.id)
+    const onward = stage.querySelector('.scene-nav .next'), back = stage.querySelector('.scene-nav .back'), recap = document.querySelector('.after')
+    const atEnd = () => stage.querySelector('.scene-steps li:last-child').classList.contains('here')
+    const label = () => { if (recap && atEnd()) { onward.disabled = false; onward.textContent = 'Vérifie ce que tu as retenu ↓' } }
+    let wasAtEnd = false
+    stage.addEventListener('click', () => { wasAtEnd = atEnd() }, true)
+    onward.addEventListener('click', () => { if (wasAtEnd && recap) recap.scrollIntoView({ behavior: 'smooth' }) })
+    stage.addEventListener('scene:step', (event) => { history.replaceState(null, '', `#${event.detail.step + 1}`); label() })
+    label()
+    document.addEventListener('keydown', (event) => {
+      if (stage.contains(event.target) || event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.key === 'ArrowRight' && !atEnd()) onward.click()
+      if (event.key === 'ArrowLeft') back.click()
+    })
+  }
 
   // A quiz: <div class="quiz"> with buttons, the right one carrying data-right, and a <p class="why">.
   const quizzes = [...document.querySelectorAll('.quiz')]
@@ -77,7 +98,7 @@
     const card = (lesson, label, cls) => el('a', { class: cls, href: lesson.href }, el('small', {}, label), el('b', {}, lesson.title))
     const before = mine[mine.indexOf(here) - 1]
     onward.replaceChildren(
-      el('span', {}, left ? `Encore ${plural(left, 'question')} pour terminer la leçon.` : 'Leçon terminée.'),
+      el('span', {}, done.has(here.id) || !left ? 'Leçon terminée.' : `Encore ${plural(left, 'question')} pour terminer la leçon.`),
       before ? card(before, '← Leçon précédente', 'prev') : el('i'),
       after ? card(after, 'Leçon suivante →', 'next') : el('a', { class: 'next', href: `${root}${here.subject.id}/index.html` }, el('small', {}, 'Dernière leçon écrite'), el('b', {}, 'Retour au programme')),
     )
@@ -115,7 +136,7 @@
     if (next) bar.append(el('p', {}, el('small', {}, `${finished ? 'Continuer' : 'Commencer'} · leçon ${next.n}, ${next.chapter.name}`), el('b', {}, next.title), next.pitch), el('a', { class: 'button', href: next.href }, finished ? 'Continuer' : 'Commencer'))
     else bar.remove()
     // planned: lessons still to write, a title or [title, where to read it meanwhile]
-    const planned = (chapter) => el('ul', {}, ...(chapter.planned || []).map((item) => el('li', {}, Array.isArray(item) ? el('a', { href: (hereSubject.plannedBase || '') + item[1] }, item[0]) : item)))
+    const planned = (chapter) => el('ul', {}, ...(chapter.planned || []).map((item) => el('li', {}, Array.isArray(item) ? el('a', { href: (hereSubject.plannedBase || '') + item[1], target: '_blank', rel: 'noopener' }, `${item[0]} ↗`) : item)))
     const later = hereSubject.chapters.filter((chapter) => !chapter.lessons.length)
     subjectPage.querySelector('.chapters').append(
       ...hereSubject.chapters.filter((chapter) => chapter.lessons.length).map((chapter) => {
@@ -134,10 +155,11 @@
 
   if (!home) return
   const finished = lessons.filter((lesson) => done.has(lesson.id)).length
-  const next = lessons.find((lesson) => !done.has(lesson.id)) || lessons[0]
+  const last = localStorage.getItem('learning:last')
+  const next = lessons.find((lesson) => lesson.subject.id === last && !done.has(lesson.id)) || lessons.find((lesson) => !done.has(lesson.id)) || lessons[0]
   home.querySelector('.lede').textContent = finished === lessons.length
     ? `Les ${lessons.length} leçons écrites sont terminées.`
-    : `${plural(lessons.length, 'leçon')} dans ${COURSE.length} matières, ${finished} terminée${finished > 1 ? 's' : ''}. La prochaine : ${next.title}.`
+    : `${plural(lessons.length, 'leçon')} dans ${COURSE.length} matières, ${finished} terminée${finished > 1 ? 's' : ''}.`
   home.querySelector('.next-up').append(
     el('p', {}, el('b', {}, next.title), ` · ${next.subject.name}, ${next.chapter.name}. ${next.pitch}`),
     el('a', { class: 'button', href: next.href }, finished === lessons.length ? 'Revoir la leçon' : 'Commencer la leçon'),

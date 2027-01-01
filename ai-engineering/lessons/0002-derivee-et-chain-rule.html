@@ -25,6 +25,7 @@
 <li>La dérivée ∂y/∂x dit de combien y bouge quand x bouge un peu.</li>
 <li>À l'aller (<i>forward</i>) on calcule et on <b>garde</b> chaque valeur. Au retour (<i>backward</i>) on part de ∂y/∂y = 1 et on remonte.</li>
 <li><i>Chain rule</i> : à chaque nœud, gradient reçu × dérivée locale. Pour + : 1 vers chaque entrée. Pour × : l'autre entrée. Pour relu : 1 si son entrée est positive, 0 sinon.</li>
+<li>Quand une même valeur entre par deux chemins, ses gradients s'additionnent.</li>
 <li>Un aller et un retour donnent le gradient de toutes les entrées d'un coup (<i>reverse mode</i>) : c'est ce qu'il faut à un réseau, qui a des millions de poids et une seule loss.</li>
 </ul>
 <p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/05-chain-rule-and-autodiff">AI Engineering from Scratch, « Chain Rule &amp; Automatic Differentiation »</a> (phase 01, leçon 05). Le graphe, ses valeurs et ses gradients sont son exemple ; tu y construis ensuite le moteur qui fait ce calcul.</p>

@@ -40,7 +40,7 @@ window.SCENE = {
     { name: 'Un x trop court : erreur', text: 'Si x n\'a que 2 nombres, le 3 et le 6 de W n\'ont personne en face : le produit n\'existe pas. C\'est le <i>shape mismatch</i> que PyTorch t\'affichera. La règle : colonnes de W = taille de x.',
       show: BASE, rows: { x: [[2, 0, '?']] }, cells: { x: { '0,2': 'hot' }, W: { '*,2': 'hot' } }, badge: { x: '3 × ? et 6 × ?' },
       metrics: { Calcul: '(2 × 3) @ (2)', Sortie: ['erreur', 'bad'] } },
-    { name: 'Plus le bias : une layer', text: 'Retour au bon x. On ajoute un <i>bias</i> b = [1, −4], case par case : 5 + 1 = <b>6</b> et 14 − 4 = <b>10</b>. W @ x + b est tout le calcul d\'une <i>dense layer</i> ; le dépôt lui ajoute ensuite une activation.',
+    { name: 'Plus le bias : une layer', text: 'Retour au bon x. On ajoute un <i>bias</i> b = [1, −4], case par case : 5 + 1 = <b>6</b> et 14 − 4 = <b>10</b>. W @ x + b est tout le calcul d\'une <i>dense layer</i> (une couche de réseau) ; le dépôt lui ajoute ensuite une activation.',
       show: [...BASE, 'y', 'b', 'z'], cells: { z: { '*,0': 'ok' } },
       metrics: { 'Ligne de W': '–', Calcul: '[5, 14] + [1, −4]', Sortie: ['[6, 10]', 'good'] } },
   ],

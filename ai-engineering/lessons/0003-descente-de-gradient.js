@@ -30,7 +30,7 @@ window.SCENE = {
       chart: { plot: [was(0), hop(0, 1.5), was(1.5), hop(1.5, 2.25), was(2.25), hop(2.25, 2.625), at(2.625, 'green', 'w = 2,625')] },
       metrics: { w: '2,625', Loss: ['0,14', 'good'] } },
     { name: 'Pas trop grand : on saute', text: 'On repart de w = 0 avec un learning rate de <b>1</b>. Le pas vaut 1 × 6 = 6 : on saute par-dessus le fond et on atterrit à w = 6, de l\'autre côté. La loss vaut toujours 9 : rien gagné.',
-      chart: { plot: [was(0), hop(0, 6, 'red'), at(6, 'red', 'w = 6, loss 9')] },
+      chart: { plot: [was(0), hop(0, 6, 'red'), { dot: [6, L(6)], color: 'red' }, { text: [5.8, 9.5], label: 'w = 6, loss 9', color: 'red', anchor: 'end' }] },
       metrics: { 'Learning rate': ['1', 'bad'], w: '6', Loss: ['9', 'bad'] } },
     { name: 'Et on revient', text: 'À w = 6 la pente vaut +6 : le pas suivant ramène à 6 − 1 × 6 = <b>0</b>. Puis 6, puis 0, sans fin. Un learning rate encore plus grand ferait pire : chaque saut irait plus loin que le précédent.',
       chart: { plot: [was(6), hop(6, 0, 'red'), at(0, 'red', 'retour à w = 0')] },

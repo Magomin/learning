@@ -12,7 +12,7 @@ window.SCENE = {
     x1: { at: G(0, 0), kind: 'neuron', size: 0.7, color: 'blue', label: 'x₁' },
     x2: { at: G(0, 3.2), kind: 'neuron', size: 0.7, color: 'blue', label: 'x₂' },
     b: { at: G(2.2, 5.2), kind: 'neuron', size: 0.55, color: 'yellow', label: 'biais' },
-    n: { at: G(4.2, 2.1), kind: 'neuron', size: 1.3, label: 'somme z' },
+    n: { at: G(4.2, 2.1), kind: 'neuron', size: 1.3 },
     act: { at: G(8, 2.9), kind: 'chart', w: 3.6, h: 2.6, x: [-2, 2], y: [0, 1.4], ticks: { x: [-0.5, 0.5], y: [1] }, axes: { x: 'z', y: 'step(z)' },
       draw: [{ curve: [[-2, 0], [0, 0]], color: 'ink' }, { seg: [[0, 0], [0, 1]], dash: true, color: 'ink' }, { curve: [[0, 1], [2, 1]], color: 'ink' }] },
   },
