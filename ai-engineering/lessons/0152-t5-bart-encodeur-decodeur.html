@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T5 et BART : un encodeur, un décodeur · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>T5 et BART : un encodeur, un décodeur</h1>
+<p class="lede">Ce que tu gagnes : suivre un texte à travers un encodeur-décodeur en comptant les passes, fabriquer à la main la paire d'entraînement de T5 et celle de BART, et savoir quand cette architecture vaut mieux qu'un GPT.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <b>encodeur-décodeur</b> : l'encodeur lit toute la source une seule fois, dans les deux sens ; le décodeur écrit un token par passe, avec son causal mask, et va chercher la source par la <i>cross-attention</i>, sa seule porte d'entrée.</li>
+<li><b>T5</b> : toute tâche est « texte → texte », la tâche s'écrit en préfixe de l'entrée. Pré-entraînement par <i>span corruption</i> : 15 % du texte retiré par morceaux de 3 tokens en moyenne, une sentinelle par morceau dans l'entrée, et une cible qui ne contient que les morceaux.</li>
+<li><b>BART</b> : on abîme l'entrée (masquer, supprimer, remplacer un morceau par un seul &lt;mask&gt;, mélanger les phrases, faire tourner le document) et le décodeur réécrit tout l'original. Le mélange qui marche le mieux : morceaux masqués et phrases mélangées.</li>
+<li>L'encodeur-décodeur garde la traduction et les cas où l'entrée n'est pas de la même nature que la sortie (la parole de <a href="0133-whisper-architecture-et-fine-tuning.html">Whisper</a>) ; depuis 2022 environ, les <a href="0151-gpt-masque-causal-et-token-suivant.html">GPT</a> ont pris la conversation, le code et le reste, parce qu'un prompt suffit à leur donner une tâche.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : Flan-T5 (un T5 ré-entraîné sur plus de 1 800 tâches données comme des consignes), et le <i>beam search</i> (garder 4 ou 5 débuts de phrase en course au lieu d'un seul), habituel en traduction et en résumé.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/08-t5-bart-encoder-decoder">AI Engineering from Scratch, « T5, BART — Encoder-Decoder Models »</a> (phase 07, leçon 08). L'encodeur qui ne tourne qu'une fois, l'article de 5 000 tokens, la règle de la span corruption et ses 15 %, les dégâts de BART et le préfixe de traduction en viennent ; « the cat sleeps », les poids de cross-attention et la phrase du chat sont des exemples inventés ici. Le calcul de la cross-attention est refait dans <a href="0109-attention-le-decodeur-regarde-la-source.html">« Attention : le décodeur regarde toute la source »</a>.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/1910.10683">Raffel et al. (2019), « Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer »</a>, l'article de T5.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>T5 pré-entraîne sur « la vanne du circuit nord reste ouverte ». Il retire « du circuit » (sentinelle &lt;A&gt;) et « ouverte » (sentinelle &lt;B&gt;), et ferme la cible par &lt;C&gt;. Quelle cible le décodeur doit-il écrire ?</p>
+<button type="button">la vanne &lt;A&gt; nord reste &lt;B&gt;</button>
+<button type="button" data-right>&lt;A&gt; du circuit &lt;B&gt; ouverte &lt;C&gt;</button>
+<button type="button">&lt;A&gt; &lt;B&gt; &lt;C&gt; du circuit ouverte</button>
+<p class="why">La cible ne contient que les morceaux retirés, chacun juste après sa sentinelle, puis la sentinelle de fin. « la vanne &lt;A&gt; nord reste &lt;B&gt; » est l'entrée, celle que lit l'encodeur.</p>
+</div>
+<div class="quiz">
+<p>Un encodeur-décodeur résume un article de 5000 tokens en 200 tokens, token de fin compris. Combien de passes pour l'encodeur, puis pour le décodeur ?</p>
+<button type="button" data-right>1 et 200</button>
+<button type="button">200 et 200</button>
+<button type="button">5000 et 200</button>
+<p class="why">L'encodeur lit toute la source en une seule passe ; le décodeur écrit un token par passe, donc 200. À chaque passe il regarde la même sortie de l'encodeur, qu'on garde en mémoire.</p>
+</div>
+<div class="quiz">
+<p>Un encodeur-décodeur écrit des phrases correctes, mais toujours la même traduction, quelle que soit la source. Quelle pièce est en panne ?</p>
+<button type="button">Le causal mask manque</button>
+<button type="button">Le vocabulaire est petit</button>
+<button type="button" data-right>La cross-attention est coupée</button>
+<p class="why">La cross-attention est la seule porte par où la source entre dans le décodeur. Sans elle, il écrit comme un GPT sans prompt : du texte plausible, mais qui ne dépend plus de l'entrée.</p>
+</div>
+<div class="quiz">
+<p>T5 retire 15 % des tokens, par morceaux de 3 tokens, une sentinelle par morceau, plus une sentinelle de fin dans la cible. Pour un texte de 200 tokens, combien de tokens le décodeur doit-il écrire ?</p>
+<button type="button">30</button>
+<button type="button" data-right>41</button>
+<button type="button">200</button>
+<p class="why">15 % de 200 = 30 tokens retirés, en 30 / 3 = 10 morceaux. La cible : 30 tokens + 10 sentinelles + 1 de fin = 41. 30 oublie les sentinelles ; 200 serait la cible de BART, qui réécrit tout.</p>
+</div>
+<div class="quiz">
+<p>T5 retire 15 % des tokens, par morceaux de 3 tokens, et remplace chaque morceau par une seule sentinelle. Pour un texte de 40 tokens, quelle longueur fait l'entrée de l'encodeur ?</p>
+<button type="button">40</button>
+<button type="button">34</button>
+<button type="button" data-right>36</button>
+<p class="why">15 % de 40 = 6 tokens retirés, en 2 morceaux. Il reste 34 tokens, plus 2 sentinelles : 36. 34 oublie les sentinelles, qui sont des tokens comme les autres.</p>
+</div>
+<div class="quiz">
+<p>BART reçoit « la pompe du sous-sol tourne trop vite » (7 tokens), où « du sous-sol » a été remplacé par un seul &lt;mask&gt;. Combien de tokens son décodeur doit-il écrire ?</p>
+<button type="button" data-right>7</button>
+<button type="button">2</button>
+<button type="button">3</button>
+<p class="why">BART réécrit toute la phrase d'origine, pas seulement le trou : 7 tokens. Écrire seulement le morceau retiré, précédé de son repère, c'est la cible de T5.</p>
+</div>
+<div class="quiz">
+<p>Le même T5, avec les mêmes poids, traduit une phrase puis en résume une autre. Comment sait-il quoi faire ?</p>
+<button type="button">Chaque tâche a son propre décodeur</button>
+<button type="button" data-right>La tâche est écrite dans l'entrée</button>
+<button type="button">Chaque tâche a ses propres poids</button>
+<p class="why">T5 ramène toute tâche à « texte → texte » : le nom de la tâche est un préfixe de l'entrée, comme « translate English to French: ». Une seule architecture, un seul vocabulaire, une seule loss.</p>
+</div>
+<div class="quiz">
+<p>Tu dois transcrire de la parole : du son entre, du texte sort. Quelle architecture convient le mieux, et pourquoi ?</p>
+<button type="button" data-right>Encodeur-décodeur : entrée et sortie diffèrent</button>
+<button type="button">Decoder-only : une seule suite suffit</button>
+<button type="button">Encoder-only : il suffit de lire</button>
+<p class="why">Quand l'entrée n'est pas de la même nature que la sortie, un encodeur met l'entrée en forme et un décodeur écrit : c'est Whisper. Un encoder-only lit mais n'écrit pas de texte.</p>
+</div>
+<div class="quiz">
+<p>Un encodeur-décodeur traduit une phrase de 12 tokens en une phrase de 9 tokens. À chaque passe, combien de vecteurs de l'encodeur le décodeur peut-il regarder ?</p>
+<button type="button">9</button>
+<button type="button">1</button>
+<button type="button" data-right>12</button>
+<p class="why">L'encodeur sort un vecteur par token de la source : 12. Le décodeur regarde ces 12 mêmes vecteurs à chacune de ses passes ; c'est dans sa propre sortie qu'il ne voit que le passé.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0152-t5-bart-encodeur-decodeur.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

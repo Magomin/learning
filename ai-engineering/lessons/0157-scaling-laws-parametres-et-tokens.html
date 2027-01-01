@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scaling laws : partager le budget entre paramètres et tokens · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>Scaling laws : partager le budget entre paramètres et tokens</h1>
+<p class="lede">Ce que tu gagnes : pour un budget de calcul donné, calculer à la main la loss que prédit la loi de Chinchilla pour plusieurs tailles de modèle, trouver le bon partage, et dire quand il vaut mieux un modèle plus petit entraîné plus longtemps.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Coût d'entraînement ≈ 6 × N × D FLOPs, avec N le nombre de paramètres et D le nombre de tokens lus. À budget fixe, un modèle 10 fois plus gros lit 10 fois moins de tokens.</li>
+<li>Loi de Chinchilla (Hoffmann et al., 2022) : loss = 406,4 ÷ N<sup>0,34</sup> + 410,7 ÷ D<sup>0,28</sup> + 1,69. Un terme baisse avec N, l'autre avec D, et 1,69 est un plancher qu'aucun budget ne traverse.</li>
+<li>Le bon partage se résume à une règle : environ <b>20 tokens par paramètre</b>. Le creux est plat : s'en écarter un peu coûte des millièmes, s'en écarter beaucoup (GPT-3 : 1,7) coûte cher.</li>
+<li><i>Over-training</i> : un modèle plus petit, entraîné bien au-delà de 20 tokens par paramètre, perd un peu de loss et coûte beaucoup moins à chaque réponse. C'est le choix dès que l'usage pèse plus que l'entraînement (Llama 3 8B : 1875).</li>
+<li>Le reste de la leçon du dépôt, en une ligne : une capacité qui « émerge » d'un coup est souvent un barème tout-ou-rien qui cache un progrès régulier de la loss ; de meilleures données ou un meilleur optimizer déplacent la courbe sans changer sa forme.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/13-scaling-laws">AI Engineering from Scratch, « Scaling Laws »</a> (phase 07, leçon 13). La formule et ses constantes, le coût 6 × N × D, la règle des 20, l'over-training (N ÷ 10, D × 10) et les chiffres de GPT-3, Chinchilla et Llama 3 8B en viennent. Le budget N × D = 10²¹ et ses trois partages sont un exemple inventé ; toutes les valeurs de loss sont recalculées ici avec la formule. Avec ces constantes le creux tombe vers 60 tokens par paramètre et non 20 : le dépôt le signale aussi, la règle des 20 vient des mesures directes de l'article.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2203.15556">Hoffmann et al. (2022), « Training Compute-Optimal Large Language Models »</a>, l'article de Chinchilla, que le dépôt donne en lecture.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Le coût d'un entraînement vaut environ 6 × N × D (N paramètres, D tokens lus). À budget fixe, tu multiplies N par 10. Que devient D ?</p>
+<button type="button" data-right>Il est divisé par 10</button>
+<button type="button">Il est multiplié par 10</button>
+<button type="button">Il reste exactement le même</button>
+<p class="why">Le produit N × D est fixé par le budget : si N est multiplié par 10, D est divisé par 10. Grossir le modèle lui retire des données.</p>
+</div>
+<div class="quiz">
+<p>Règle de Chinchilla : environ 20 tokens d'entraînement par paramètre. Ton modèle a 3 milliards de paramètres. Combien de tokens lui faut-il ?</p>
+<button type="button">150 millions de tokens</button>
+<button type="button" data-right>60 milliards de tokens</button>
+<button type="button">23 milliards de tokens</button>
+<p class="why">20 × 3 milliards = 60 milliards. Le 150 millions divise au lieu de multiplier ; le 23 milliards additionne.</p>
+</div>
+<div class="quiz">
+<p>La loi de Chinchilla dit : loss = terme des paramètres + terme des données + 1,69. Pour un modèle, les deux termes valent 0,20 et 0,30. Quelle loss prédit-elle ?</p>
+<button type="button">0,50</button>
+<button type="button">1,19</button>
+<button type="button" data-right>2,19</button>
+<p class="why">0,20 + 0,30 + 1,69 = 2,19. Le 0,50 oublie le plancher 1,69, la part du texte qu'aucun modèle ne devine ; le 1,19 le soustrait.</p>
+</div>
+<div class="quiz">
+<p>Coût d'entraînement ≈ 6 × N × D FLOPs. Un modèle de 2 milliards de paramètres (2 × 10⁹) lit 50 milliards de tokens (5 × 10¹⁰). Quel coût ?</p>
+<button type="button">1 × 10²⁰ FLOPs</button>
+<button type="button">6 × 10¹⁹ FLOPs</button>
+<button type="button" data-right>6 × 10²⁰ FLOPs</button>
+<p class="why">N × D = 2 × 10⁹ × 5 × 10¹⁰ = 10²⁰, et 6 × 10²⁰ avec le facteur 6. Le 1 × 10²⁰ oublie ce facteur ; le 6 × 10¹⁹ perd une puissance de 10.</p>
+</div>
+<div class="quiz">
+<p>Un modèle de 40 milliards de paramètres est entraîné sur 120 milliards de tokens. Que dit la règle des 20 tokens par paramètre ?</p>
+<button type="button" data-right>Sous-entraîné : 3 tokens par paramètre</button>
+<button type="button">Sur-entraîné : 3 paramètres par token</button>
+<button type="button">Équilibré : 20 tokens par paramètre</button>
+<p class="why">120 ÷ 40 = 3 tokens par paramètre, près de sept fois moins que 20 : le modèle est trop gros pour ses données. Pour le même budget, un modèle plus petit nourri de plus de tokens ferait mieux.</p>
+</div>
+<div class="quiz">
+<p>Ton budget fixe N × D = 2 × 10¹⁹ (N paramètres, D tokens). Tu appliques la règle D = 20 × N. Que vaut N ?</p>
+<button type="button">10 milliards de paramètres</button>
+<button type="button" data-right>1 milliard de paramètres</button>
+<button type="button">100 millions de paramètres</button>
+<p class="why">N × 20 × N = 2 × 10¹⁹, donc N² = 10¹⁸ et N = 10⁹ : 1 milliard de paramètres, nourri de 20 milliards de tokens.</p>
+</div>
+<div class="quiz">
+<p>Deux modèles ont coûté le même entraînement. A : 50 milliards de paramètres, loss 2,00. B : 5 milliards, loss 2,03. Tu dois servir des milliards de requêtes. Lequel déployer ?</p>
+<button type="button">A : sa loss est nettement plus basse</button>
+<button type="button" data-right>B : chaque réponse coûte dix fois moins</button>
+<button type="button">Peu importe : même facture, donc même coût</button>
+<p class="why">Le coût d'une réponse suit à peu près N : B est dix fois moins cher à chaque requête, pour 0,03 de loss. L'entraînement se paie une fois, les réponses tous les jours : c'est l'over-training.</p>
+</div>
+<div class="quiz">
+<p>Une loi prédit : loss = 406,4 ÷ N<sup>0,34</sup> + 410,7 ÷ D<sup>0,28</sup> + 1,69. N et D grandissent sans limite. Vers quoi tend la loss ?</p>
+<button type="button">Vers 0</button>
+<button type="button">Vers l'infini</button>
+<button type="button" data-right>Vers 1,69</button>
+<p class="why">Les deux fractions tendent vers 0 quand N et D grandissent ; il reste le 1,69, le plancher. Aucun budget ne descend dessous : c'est ce que le texte a d'imprévisible.</p>
+</div>
+<div class="quiz">
+<p>Entre deux tailles de modèle, un benchmark noté en <i>exact match</i> (tout juste ou zéro) saute de 2 % à 60 %, alors que la cross-entropy baissait régulièrement. Explication la plus probable ?</p>
+<button type="button" data-right>Le barème tout-ou-rien cachait les progrès</button>
+<button type="button">Une capacité est apparue d'un coup</button>
+<button type="button">La cross-entropy est mal calculée ici</button>
+<p class="why">Une réponse presque juste vaut zéro en exact match : le progrès reste invisible jusqu'au seuil, puis tout bascule. La loss continue, elle, montrait la pente. On planifie un budget sur la mesure continue.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0157-scaling-laws-parametres-et-tokens.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

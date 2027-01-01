@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Variantes d'attention : fenêtre, sparse, différentielle · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>Variantes d'attention : fenêtre, sparse, différentielle</h1>
+<p class="lede">Ce que tu gagnes : dessiner à la main le motif d'une attention à fenêtre glissante ou sparse, compter ce qu'il économise en calcul et en mémoire, et calculer un poids de differential attention.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>L'attention complète note une case par paire de tokens : son coût grandit comme le carré de la longueur.</li>
+<li><i>Sliding window attention</i> (SWA) : chaque token ne regarde que les W derniers, lui compris. Le coût devient W cases par token, et le <i>KV cache</i> d'une couche ne garde que W tokens.</li>
+<li>Ce qu'une fenêtre perd au loin se retrouve de trois façons : empiler des couches (chacune porte une fenêtre plus loin), ajouter des sauts réguliers (attention <i>sparse</i>), ou intercaler des couches complètes (Gemma 3 : 5 à fenêtre pour 1 complète).</li>
+<li><i>Differential attention</i> : poids = première carte − λ × deuxième carte. Elle retire l'<i>attention sink</i>, le poids que softmax force à verser sur le premier token, au prix de deux cartes à calculer.</li>
+<li>Le dépôt cite aussi Longformer et BigBird (fenêtre + quelques tokens globaux que tous regardent), la Native Sparse Attention de DeepSeek (le motif est appris) et FlexAttention de PyTorch (le motif s'écrit comme une fonction).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/15-attention-variants">AI Engineering from Scratch, « Attention Variants — Sliding Window, Sparse, Differential »</a> (phase 07, leçon 15). Les trois motifs sur 8 tokens, la règle première carte − λ × deuxième, le mélange 5 : 1 de Gemma 3 et les tailles de KV cache en viennent ; tous les comptes sont recalculés ici. Les poids des trois dernières étapes (0,40, 0,70…) sont un exemple inventé. Le dépôt arrondit la portée de L couches à L × W ; ici la fenêtre compte le token lui-même, d'où W − 1 par couche.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2410.05258">Ye et al. (2024), <i>Differential Transformer</i></a>, l'article que le dépôt donne pour la differential attention.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Attention causale à fenêtre glissante, W = 3 (le token et les 2 précédents), sur 6 tokens. Combien de cases reçoivent un score ?</p>
+<button type="button" data-right>15</button>
+<button type="button">18</button>
+<button type="button">21</button>
+<p class="why">Les deux premiers tokens n'ont pas 3 tokens à regarder : 1 + 2 + 3 + 3 + 3 + 3 = 15. Le 18 compte 6 × 3 sans ce début ; le 21 est l'attention causale complète, 1 + 2 + … + 6.</p>
+</div>
+<div class="quiz">
+<p>Un token n'a rien d'utile à chercher dans le contexte, et pourtant il pose 40 % de son poids sur le tout premier token. Quelle cause ?</p>
+<button type="button">Le premier token est toujours utile</button>
+<button type="button" data-right>Softmax impose 100 % par ligne</button>
+<button type="button">La fenêtre a coupé les autres</button>
+<p class="why">Softmax oblige chaque ligne à faire 100 % : même sans rien à chercher, le poids doit aller quelque part, et il s'accumule sur le premier token. C'est l'<i>attention sink</i>.</p>
+</div>
+<div class="quiz">
+<p>Differential attention, λ = 0,5. Sur le premier token, la première carte donne 0,5 et la deuxième 0,8. Quel est son poids final ?</p>
+<button type="button">−0,3</button>
+<button type="button">0,9</button>
+<button type="button" data-right>0,1</button>
+<p class="why">Première − λ × deuxième = 0,5 − 0,5 × 0,8 = 0,5 − 0,4 = 0,1. Le −0,3 oublie λ ; le 0,9 additionne au lieu de soustraire.</p>
+</div>
+<div class="quiz">
+<p>Contexte de 4 096 tokens, fenêtre glissante de 512. Par combien le KV cache d'une couche est-il divisé ?</p>
+<button type="button">Par 512</button>
+<button type="button" data-right>Par 8</button>
+<button type="button">Par 64</button>
+<p class="why">La couche ne garde que les 512 derniers tokens au lieu des 4 096 : 4 096 ÷ 512 = 8. La taille du cache suit le nombre de tokens gardés, pas son carré.</p>
+</div>
+<div class="quiz">
+<p>Motif sparse : chaque token regarde une fenêtre de 2 (lui et le précédent), plus un token sur 4 depuis le début (positions 0, 4, 8…). Combien de positions regarde le token 9 ?</p>
+<button type="button" data-right>4 positions</button>
+<button type="button">2 positions</button>
+<button type="button">5 positions</button>
+<p class="why">La fenêtre donne 8 et 9, les sauts donnent 0, 4 et 8. La position 8 est dans les deux : 0, 4, 8, 9, soit 4 positions. Le 5 la compte deux fois ; le 2 oublie les sauts.</p>
+</div>
+<div class="quiz">
+<p>Fenêtre glissante de 5 (le token et les 4 précédents), 3 couches empilées. De combien de tokens en arrière l'information peut-elle venir, au plus ?</p>
+<button type="button">4 tokens</button>
+<button type="button">64 tokens</button>
+<button type="button" data-right>12 tokens</button>
+<p class="why">Chaque couche porte 4 tokens plus loin, et les portées s'ajoutent : 3 × 4 = 12. Le 4 oublie que les couches se relaient ; le 64 multiplie au lieu d'ajouter.</p>
+</div>
+<div class="quiz">
+<p>Un modèle de 12 couches, toutes à fenêtre glissante de 1 024, ne retrouve pas un chiffre donné 50 000 tokens plus tôt. Quel remède ?</p>
+<button type="button" data-right>Intercaler des couches complètes</button>
+<button type="button">Réduire encore la fenêtre</button>
+<button type="button">Retirer le causal mask</button>
+<p class="why">12 couches de 1 024 ne portent qu'à environ 12 000 tokens en arrière. Une couche d'attention complète de temps en temps voit tout le contexte d'un coup : c'est le mélange de Gemma 3, 5 couches à fenêtre pour 1 complète.</p>
+</div>
+<div class="quiz">
+<p>Le KV cache d'un modèle tout en attention complète pèse 60 Go. On passe 3 couches sur 4 en fenêtre glissante, dont le cache est 100 fois plus petit. Nouveau total ?</p>
+<button type="button">0,6 Go</button>
+<button type="button" data-right>15,45 Go</button>
+<button type="button">45,15 Go</button>
+<p class="why">Le quart resté complet garde 60 ÷ 4 = 15 Go ; les trois quarts à fenêtre gardent 45 ÷ 100 = 0,45 Go. Total 15,45 Go. Le 0,6 divise tout par 100 ; le 45,15 inverse les deux parts.</p>
+</div>
+<div class="quiz">
+<p>Differential attention : poids final = première carte − λ × deuxième carte. Que devient-elle si λ vaut 0 ?</p>
+<button type="button">Une attention nulle</button>
+<button type="button">Une fenêtre glissante</button>
+<button type="button" data-right>Une attention ordinaire</button>
+<p class="why">Avec λ = 0 la deuxième carte ne retire rien : il reste la première, une attention ordinaire avec son sink. Plus λ est grand, plus on retire de bruit.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0159-variantes-d-attention-fenetre-sparse-differentielle.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
