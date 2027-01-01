@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PPO : le ratio clippé · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Reinforcement Learning</p>
+<h1>PPO : le ratio clippé</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main l'objectif de PPO pour un pas de jeu, dire quand il cesse de pousser une action, et lire une clip fraction pour régler le nombre de passes.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le <b>ratio</b> r = probabilité que la nouvelle policy donne à l'action jouée ÷ celle que donnait l'ancienne, notée une fois au moment du rollout. r = 1 : rien n'a bougé.</li>
+<li>L'objectif de PPO pour un pas : <b>min(r × A, clip(r) × A)</b>, clip ramenant r dans [1 − ε ; 1 + ε]. Avec ε = 0,2, la valeur courante : [0,8 ; 1,2].</li>
+<li>Le clip ne coupe que du côté où l'on croit gagner : action bonne (A &gt; 0) et r au-dessus de 1,2, ou action ratée (A &lt; 0) et r sous 0,8. Là, plus de gradient. Dans l'autre sens, rien n'est coupé.</li>
+<li>La boucle : jouer un rollout, calculer les avantages et les figer, faire K passes dessus par petits lots (le dépôt donne K = 10 et des lots de 64 comme réglage courant), jeter, recommencer.</li>
+<li>Le dépôt ajoute : à cet objectif s'ajoutent l'erreur du critic (coefficient 0,5) et un bonus d'entropie qui garde de l'exploration (0,01), comme dans A2C ; on normalise les avantages de chaque lot ; on surveille la clip fraction (0,1 à 0,3) et l'écart KL moyen entre ancienne et nouvelle policy (sous 0,02) ; au-delà de 20 passes la policy dérive.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/09-reinforcement-learning/08-ppo">AI Engineering from Scratch, « Proximal Policy Optimization (PPO) »</a> (phase 09, leçon 08). Le ratio, l'objectif clippé, ε = 0,2, la règle « gradient nul une fois la borne franchie », les 1 024 pas par rollout et les plages des diagnostics en viennent ; le carrefour à trois actions, la policy 0,5 / 0,3 / 0,2, les avantages +2 et −2, le learning rate 0,05, les dix ratios du dernier pas et tous les chiffres qui en sortent sont un exemple inventé et calculé ici.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://arxiv.org/abs/1707.06347">Schulman et al. (2017), « Proximal Policy Optimization Algorithms »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>PPO avec ε = 0,2. L'ancienne policy donnait 0,4 à l'action jouée, la nouvelle lui donne 0,6. Avantage A = +3. Que vaut l'objectif min(r × A, clip(r) × A) ?</p>
+<button type="button">4,5</button>
+<button type="button" data-right>3,6</button>
+<button type="button">3</button>
+<p class="why">r = 0,6 ÷ 0,4 = 1,5. Sans clip : 1,5 × 3 = 4,5. Avec : r ramené à 1,2, donc 1,2 × 3 = 3,6. Le min garde 3,6.</p>
+</div>
+<div class="quiz">
+<p>PPO avec ε = 0,2. L'ancienne policy donnait 0,5 à l'action jouée, la nouvelle lui donne 0,25. Avantage A = −4. Que vaut l'objectif min(r × A, clip(r) × A) ?</p>
+<button type="button">−2</button>
+<button type="button">−4</button>
+<button type="button" data-right>−3,2</button>
+<p class="why">r = 0,25 ÷ 0,5 = 0,5. Sans clip : 0,5 × (−4) = −2. Avec : r ramené à 0,8, donc 0,8 × (−4) = −3,2. Le min garde le plus petit, −3,2 : c'est le plancher, l'action n'est plus enfoncée.</p>
+</div>
+<div class="quiz">
+<p>PPO, zone du ratio [0,8 ; 1,2]. Une action a un avantage négatif, et pourtant son ratio est monté à 1,5 : elle est devenue plus probable. Le clip limite-t-il la pénalité ?</p>
+<button type="button" data-right>Non, pénalité entière gardée</button>
+<button type="button">Oui, plafonnée à 1,2</button>
+<button type="button">Oui, gradient devenu nul</button>
+<p class="why">Avec A négatif, r × A est plus petit que clip(r) × A dès que r dépasse 1,2, et le min garde le plus petit. Le clip ne coupe que du côté où l'on croit gagner ; l'erreur se paie en entier et le gradient ramène l'action vers le bas.</p>
+</div>
+<div class="quiz">
+<p>PPO avec ε = 0,2. L'ancienne policy donnait 0,1 à l'action jouée, la nouvelle lui donne 0,13, et l'avantage est positif. Que vaut le ratio, et ce pas pousse-t-il encore l'action ?</p>
+<button type="button" data-right>1,3 : ne pousse plus</button>
+<button type="button">0,77 : ne pousse plus</button>
+<button type="button">1,3 : pousse toujours autant</button>
+<p class="why">r = nouvelle ÷ ancienne = 0,13 ÷ 0,1 = 1,3, au-dessus de 1,2 avec un avantage positif : l'objectif est plat, le gradient nul. 0,77 est la division faite à l'envers.</p>
+</div>
+<div class="quiz">
+<p>PPO avec ε = 0,2. Les ratios de huit pas d'un rollout : 0,9 · 1,05 · 1,3 · 0,75 · 1,1 · 1,0 · 1,25 · 0,95. Que vaut la clip fraction ?</p>
+<button type="button">0,25</button>
+<button type="button">0,625</button>
+<button type="button" data-right>0,375</button>
+<p class="why">La zone est [0,8 ; 1,2]. En sortent 1,3, 0,75 et 1,25 : trois pas sur huit, soit 0,375. Oublier 0,75, sorti par le bas, donne 0,25.</p>
+</div>
+<div class="quiz">
+<p>Ton entraînement PPO affiche une clip fraction de 0,6 à chaque rollout, alors que la plage saine va de 0,1 à 0,3. Que changes-tu ?</p>
+<button type="button">Plus de passes par rollout</button>
+<button type="button" data-right>Moins de passes par rollout</button>
+<button type="button">Un learning rate plus grand</button>
+<p class="why">Six pas sur dix hors zone : la policy s'est trop éloignée de celle qui a joué le rollout, on le sur-apprend. Moins de passes, ou un learning rate plus petit. Les deux autres réponses l'éloigneraient encore.</p>
+</div>
+<div class="quiz">
+<p>A2C fait un seul pas de gradient par rollout, puis le jette. Pourquoi ne pas refaire dix pas sur les mêmes données, sans rien changer d'autre ?</p>
+<button type="button" data-right>La policy quitte ses données</button>
+<button type="button">Le critic oublie ses valeurs</button>
+<button type="button">Les avantages deviennent tous nuls</button>
+<p class="why">Le gradient suppose des données jouées par la policy actuelle. Après un pas elle a changé ; à chaque pas de plus elle s'éloigne de celle qui a joué, et rien ne la retient. PPO mesure cet écart par le ratio et arrête de pousser au-delà de la zone.</p>
+</div>
+<div class="quiz">
+<p>PPO réglé plus serré, avec ε = 0,1. Le ratio d'un pas vaut 1,15 et son avantage A = +2. Que vaut l'objectif min(r × A, clip(r) × A) ?</p>
+<button type="button">2,3</button>
+<button type="button" data-right>2,2</button>
+<button type="button">2</button>
+<p class="why">La zone devient [0,9 ; 1,1]. 1,15 en sort : clip(r) = 1,1 et 1,1 × 2 = 2,2, plus petit que 1,15 × 2 = 2,3. Avec ε = 0,2 ce pas n'aurait pas été coupé.</p>
+</div>
+<div class="quiz">
+<p>PPO avec ε = 0,2. Une action a un avantage A = +5, mais après quelques passes son ratio est descendu à 0,6. Que vaut l'objectif, et le gradient agit-il encore sur ce pas ?</p>
+<button type="button">4, gradient devenu nul</button>
+<button type="button">3, gradient devenu nul</button>
+<button type="button" data-right>3, gradient toujours actif</button>
+<p class="why">r × A = 0,6 × 5 = 3 ; clip(r) × A = 0,8 × 5 = 4 ; le min garde 3, la valeur non coupée. Une bonne action devenue moins probable est une erreur : rien n'est coupé de ce côté, le gradient la remonte.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0183-ppo-le-ratio-clippe.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

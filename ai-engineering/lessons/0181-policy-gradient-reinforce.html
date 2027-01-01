@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Policy gradient : REINFORCE · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Reinforcement Learning</p>
+<h1>Policy gradient : REINFORCE</h1>
+<p class="lede">Ce que tu gagnes : faire à la main la mise à jour qui règle directement une politique après un épisode, et dire pourquoi on retire une baseline au return.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le <i>policy gradient</i> règle la politique elle-même : des scores, un softmax, et l'agent tire son action au sort. Pas de plus grande valeur à chercher, donc il marche aussi quand les actions sont des nombres continus.</li>
+<li>Toute la règle de REINFORCE : <b>score ← score + learning rate × G × (1 pour l'action prise, 0 pour les autres, moins les probabilités)</b>, avec G le return compté à partir du pas.</li>
+<li>Retirer une <i>baseline</i> à G (un return moyen) ne change pas la direction moyenne, mais une action n'est plus punie pour la seule raison que tous les returns sont négatifs.</li>
+<li>Ses défauts : des returns très dispersés, donc beaucoup d'épisodes, et chaque épisode ne sert qu'une fois, parce qu'il a été joué avec la politique d'avant (<i>on-policy</i>).</li>
+<li>Le dépôt nomme aussi le bonus d'entropie, qui empêche la politique de se figer trop tôt sur une seule action, et la politique gaussienne pour les actions continues.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/09-reinforcement-learning/06-policy-gradients-reinforce">AI Engineering from Scratch, « Policy Gradient — REINFORCE from Scratch »</a> (phase 09, leçon 06). La politique softmax, la règle de mise à jour, le return compté à partir du pas et la baseline en viennent ; la grille 2 × 2, γ = 1, le learning rate 0,1, l'épisode, la baseline prise comme moyenne de ses trois returns et tous les chiffres, courbes comprises, sont un exemple inventé et calculé ici (le dépôt travaille sur une grille 4 × 4 avec γ = 0,99 et une moyenne glissante comme baseline).</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://spinningup.openai.com/en/latest/algorithms/vpg.html">OpenAI Spinning Up, « VPG / REINFORCE »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Dans un état, trois actions ont les probabilités 0,5, 0,3 et 0,2. L'agent tire la deuxième. Avec la règle « 1 pour l'action prise, 0 pour les autres, moins les probabilités », dans quel sens bougent les trois scores ?</p>
+<button type="button">+0,5 ; −0,7 ; +0,2</button>
+<button type="button" data-right>−0,5 ; +0,7 ; −0,2</button>
+<button type="button">−0,5 ; +0,3 ; −0,2</button>
+<p class="why">Action prise : 1 − 0,3 = +0,7. Les deux autres : 0 − 0,5 = −0,5 et 0 − 0,2 = −0,2. Les trois font 0 : ce qu'une action gagne, les autres le perdent.</p>
+</div>
+<div class="quiz">
+<p>REINFORCE : score ← score + learning rate × G × (1 − probabilité) pour l'action prise. Elle avait une probabilité de 0,4, le return qui a suivi vaut G = +5, le learning rate 0,1. De combien bouge son score ?</p>
+<button type="button">+0,2</button>
+<button type="button">+0,5</button>
+<button type="button" data-right>+0,3</button>
+<p class="why">0,1 × 5 × (1 − 0,4) = 0,1 × 5 × 0,6 = +0,3. +0,2 multiplie par la probabilité au lieu de 1 − probabilité ; +0,5 oublie le sens.</p>
+</div>
+<div class="quiz">
+<p>Dans un jeu où chaque pas coûte −1, REINFORCE sans baseline fait baisser, après un épisode, la probabilité d'une bonne action que l'agent a jouée. Pourquoi ?</p>
+<button type="button" data-right>Tous les returns sont négatifs</button>
+<button type="button">Le learning rate est négatif</button>
+<button type="button">Le softmax inverse les scores</button>
+<p class="why">La règle multiplie le sens par le return. Un return négatif pousse à l'opposé de l'action prise, même bonne ; les actions non jouées montent à sa place. Une baseline corrige ça.</p>
+</div>
+<div class="quiz">
+<p>Un épisode de quatre pas donne les rewards −1, −1, −1 et +10, sans discount (γ = 1). Quel return G REINFORCE attribue-t-il à l'action du troisième pas ?</p>
+<button type="button" data-right>9</button>
+<button type="button">7</button>
+<button type="button">10</button>
+<p class="why">On compte à partir du pas : −1 + 10 = 9. Le 7 est le total de l'épisode entier : les deux premières rewards sont tombées avant cette action, elle n'y est pour rien.</p>
+</div>
+<div class="quiz">
+<p>Les trois pas d'un épisode ont les returns 4, 6 et 11. On prend leur moyenne comme baseline. Par quoi REINFORCE multiplie-t-il le sens du pas dont le return vaut 6 ?</p>
+<button type="button">+6</button>
+<button type="button" data-right>−1</button>
+<button type="button">+1</button>
+<p class="why">Moyenne : (4 + 6 + 11) / 3 = 7. Return moins baseline : 6 − 7 = −1. Ce pas a fait un peu moins bien que la moyenne, son action est un peu freinée, alors que sans baseline elle serait poussée par +6.</p>
+</div>
+<div class="quiz">
+<p>Deux actions, de probabilités 0,8 et 0,2. Le sens pour le score de la première vaut +0,2 quand elle est tirée (8 fois sur 10) et −0,8 quand c'est l'autre (2 fois sur 10). Que vaut ce sens en moyenne sur beaucoup de tirages ?</p>
+<button type="button">−0,3</button>
+<button type="button">+0,2</button>
+<button type="button" data-right>0</button>
+<p class="why">0,8 × 0,2 + 0,2 × (−0,8) = 0,16 − 0,16 = 0. C'est pour ça qu'une baseline, multipliée par ce sens, ne déplace rien en moyenne. −0,3 est la moyenne simple des deux valeurs, sans leurs chances.</p>
+</div>
+<div class="quiz">
+<p>Avec REINFORCE, deux épisodes joués avec la même politique poussent les scores d'un état dans des sens opposés. D'où vient ce désaccord ?</p>
+<button type="button">Le learning rate est trop petit</button>
+<button type="button" data-right>Le return d'un épisode varie beaucoup</button>
+<button type="button">Le softmax arrondit mal les probabilités</button>
+<p class="why">Le return dépend de tous les tirages qui suivent l'action : chanceux dans un épisode, malchanceux dans l'autre. La règle multiplie par ce nombre dispersé, d'où le besoin de beaucoup d'épisodes.</p>
+</div>
+<div class="quiz">
+<p>Un bras de robot choisit un couple moteur parmi une infinité de valeurs. Q-learning demande l'action de plus grande valeur Q. Pourquoi le policy gradient convient-il mieux ici ?</p>
+<button type="button">Il se passe des rewards</button>
+<button type="button">Il apprend sans jouer d'épisodes</button>
+<button type="button" data-right>Pas de maximum à chercher</button>
+<p class="why">Chercher la meilleure parmi une infinité d'actions est un problème en soi. Une politique réglée directement tire son action dans une distribution. Elle a toujours besoin des rewards et d'épisodes joués.</p>
+</div>
+<div class="quiz">
+<p>Dans un état, deux actions ont chacune une probabilité de 0,5. L'agent tire la première ; le return vaut G = −2, la baseline −5, le learning rate 0,1. De combien bouge le score de l'action tirée ?</p>
+<button type="button" data-right>+0,15</button>
+<button type="button">−0,1</button>
+<button type="button">−0,35</button>
+<p class="why">Return moins baseline : −2 − (−5) = +3, mieux que d'habitude. 0,1 × 3 × (1 − 0,5) = +0,15. −0,1 oublie la baseline ; −0,35 l'ajoute au lieu de la retirer.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0181-policy-gradient-reinforce.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

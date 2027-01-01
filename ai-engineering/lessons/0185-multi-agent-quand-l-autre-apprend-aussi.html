@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-agent RL : quand l'autre apprend aussi · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Reinforcement Learning</p>
+<h1>Multi-agent RL : quand l'autre apprend aussi</h1>
+<p class="lede">Ce que tu gagnes : dérouler à la main ce qui arrive à deux agents qui apprennent chacun de leur côté, voir pourquoi ils se bloquent sur un mauvais accord, et choisir entre une table jointe, un critique centralisé, le self-play ou une league.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>À plusieurs, la reward dépend de l'<b>action jointe</b>. Pour un agent, la même action change de valeur quand l'autre change : son monde est <b>non stationnaire</b>, et la garantie du Q-learning ne tient plus.</li>
+<li><i>Independent Q-learning</i> : une table par agent, l'autre traité comme du décor. Simple, parfois suffisant quand les agents se gênent peu ; quand ils doivent s'accorder, ils se poursuivent ou se bloquent sur un accord médiocre.</li>
+<li>Une table <b>jointe</b> voit juste, mais compte (actions)<sup>agents</sup> cases : 16 pour deux agents de 4 actions, 1 048 576 pour dix.</li>
+<li><b>CTDE</b> : un critique qui voit tout pendant l'entraînement, des acteurs qui n'agissent que sur ce qu'ils observent. MAPPO en est la forme courante ; QMIX et COMA répondent à la même question, « qui a mérité la reward ? ».</li>
+<li>Entre adversaires : <i>self-play</i> contre une copie de soi, et une <i>league</i> d'anciennes versions quand les stratégies tournent en rond.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/09-reinforcement-learning/10-multi-agent-rl">AI Engineering from Scratch, « Multi-Agent RL »</a> (phase 09, leçon 10). Le Markov game, la non-stationnarité, les quatre régimes et les 16 actions jointes en viennent ; le jeu de la planche, ses rewards (+10, +4, −20), le learning rate 0,5 et l'ordre des coups sont un exemple inventé ici.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://arxiv.org/abs/2103.01955">Yu et al. (2022). The Surprising Effectiveness of PPO in Cooperative Multi-Agent Games (MAPPO)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Jeu en un coup, reward commune aux deux agents. L'agent 1 a Q(gauche) = 0 et applique Q ← Q + 0,5 × (reward − Q). Il joue gauche, l'autre joue droite, la reward vaut −8. Que vaut son nouveau Q(gauche) ?</p>
+<button type="button">−8</button>
+<button type="button" data-right>−4</button>
+<button type="button">4</button>
+<p class="why">0 + 0,5 × (−8 − 0) = −4. La table ne fait que la moitié du chemin vers la reward, et elle note « gauche » sans savoir que c'est la paire (gauche, droite) qui a coûté −8.</p>
+</div>
+<div class="quiz">
+<p>Deux agents apprennent chacun avec son propre Q-learning. Pour l'agent 1, la même action dans le même état rapporte +10 un jour et −20 le lendemain, alors que les règles du jeu n'ont pas changé. Quelle est la cause ?</p>
+<button type="button" data-right>L'autre agent a changé</button>
+<button type="button">Sa table s'est vidée</button>
+<button type="button">La reward est bruitée</button>
+<p class="why">La reward dépend de la paire d'actions. L'autre apprend, donc joue autrement : vu par l'agent 1, le monde n'est plus stationnaire.</p>
+</div>
+<div class="quiz">
+<p>Une table jointe a une case par combinaison d'actions de tous les agents. Combien de cases pour 4 agents qui ont chacun 3 actions ?</p>
+<button type="button">12</button>
+<button type="button">64</button>
+<button type="button" data-right>81</button>
+<p class="why">3 × 3 × 3 × 3 = 3⁴ = 81 : une action par agent, donc on multiplie. 12 additionne (4 × 3) ; 64 inverse les rôles (4³).</p>
+</div>
+<div class="quiz">
+<p>Reward commune : l'action A de l'agent 1 rapporte +12 quand l'autre joue A aussi, et −30 quand l'autre joue B. L'autre explore encore et joue A une fois sur deux. Quelle valeur moyenne l'agent 1 apprend-il pour A ?</p>
+<button type="button" data-right>−9</button>
+<button type="button">12</button>
+<button type="button">−18</button>
+<p class="why">(12 − 30) / 2 = −9. Sa table n'a qu'une case pour deux situations : il conclut que A est mauvaise, alors que « A avec A » est peut-être la meilleure paire.</p>
+</div>
+<div class="quiz">
+<p>Table jointe, reward commune : Q(A, A) = 10, Q(A, B) = −20, Q(B, A) = 2, Q(B, B) = 4 (action de l'agent 1, puis de l'agent 2). Quelle reward si chacun joue son action de la meilleure case ? Et si l'agent 2 joue A pendant que l'agent 1 choisit la ligne de plus grande moyenne ?</p>
+<button type="button">10 puis 4</button>
+<button type="button">10 puis −5</button>
+<button type="button" data-right>10 puis 2</button>
+<p class="why">Meilleure case : (A, A) = 10. Moyennes des lignes de l'agent 1 : A = (10 − 20) / 2 = −5, B = (2 + 4) / 2 = 3, il joue donc B ; face à A, la case (B, A) vaut 2.</p>
+</div>
+<div class="quiz">
+<p>Deux agents indépendants sont bloqués sur un accord médiocre ; en sortir demande que les deux essaient l'autre action au même coup. Chacun l'essaie avec une probabilité de 10 % par coup, sans se concerter. Quelle est la chance que ça arrive à un coup donné ?</p>
+<button type="button">10 %</button>
+<button type="button" data-right>1 %</button>
+<button type="button">20 %</button>
+<p class="why">0,1 × 0,1 = 0,01, soit 1 % : il faut les deux à la fois. Les 99 autres coups, celui qui essaie seul est puni et s'en détourne un peu plus.</p>
+</div>
+<div class="quiz">
+<p>Un agent entraîné en self-play bat sa version d'hier, qui battait celle d'avant-hier, qui bat pourtant celle d'aujourd'hui. Les stratégies tournent en rond. Que faut-il ajouter ?</p>
+<button type="button" data-right>Une league d'adversaires variés</button>
+<button type="button">Un critique plus grand</button>
+<button type="button">Une reward plus forte</button>
+<p class="why">Contre une seule copie, l'agent oublie comment battre les anciennes stratégies. Une league garde une population de versions passées et tire l'adversaire dedans : il doit rester bon contre toutes.</p>
+</div>
+<div class="quiz">
+<p>En CTDE, le critique lit l'état entier et les actions de tous les agents pendant l'entraînement. Sur le terrain, chaque robot n'a que ses propres capteurs. Pourquoi cela fonctionne-t-il quand même ?</p>
+<button type="button">Le critique tourne à distance</button>
+<button type="button">Les robots partagent leurs capteurs</button>
+<button type="button" data-right>Seuls les acteurs sont déployés</button>
+<p class="why">Le critique ne sert qu'à corriger les acteurs pendant l'entraînement. Chaque acteur a appris une politique qui ne lit que son observation : le critique peut disparaître.</p>
+</div>
+<div class="quiz">
+<p>Deux agents apprennent chacun seul sur une tâche où ils doivent s'accorder. La reward d'équipe oscille sans fin : dès que l'un s'adapte à l'autre, l'autre vient de changer. Quelle cause ?</p>
+<button type="button">Le discount est trop faible</button>
+<button type="button" data-right>Chacun poursuit une cible mouvante</button>
+<button type="button">La table jointe est pleine</button>
+<p class="why">C'est le policy chasing : la meilleure réponse de chacun dépend de l'autre, qui bouge en même temps. Remèdes du dépôt : un critique centralisé, des learning rates plus lents, ou n'entraîner qu'un agent à la fois.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0185-multi-agent-quand-l-autre-apprend-aussi.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
