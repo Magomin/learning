@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision temps réel : déployer sur l'edge · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Vision temps réel : déployer sur l'edge</h1>
+<p class="lede">Ce que tu gagnes : traduire « 30 images par seconde » en un budget en millisecondes, mesurer une latence sans te mentir (warm-up, p50, p95), et connaître les trois leviers qui font tenir un modèle de vision dans un téléphone.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le budget vient de la caméra : 1 000 / images par seconde = millisecondes par image. Trois budgets se mesurent <b>sur l'appareil cible</b>, jamais sur le poste : la latence, le pic de mémoire (pas la moyenne : un dépassement plante l'appareil) et l'énergie.</li>
+<li>Mesurer : jeter les passages de <i>warm-up</i>, garder la taille d'image de la production, trier les temps et lire <b>p50, p95, p99</b>. La moyenne cache la queue, et c'est la queue qui fait perdre des images. Sur GPU, attendre la fin du calcul (<code>torch.cuda.synchronize()</code>) avant d'arrêter le chrono.</li>
+<li>Trois leviers : un modèle plus petit, la quantisation <i>INT8</i> (4 fois moins de place, 2 à 4 fois plus vite sur un matériel qui calcule en entiers, 0,1 à 1 point de précision perdu), et le bon <i>runtime</i>, atteint par un export ONNX.</li>
+<li>Les <i>FLOPs</i> (opérations par image) servent à comparer des architectures sur le papier ; la décision se prend sur la latence mesurée.</li>
+<li>Le reste du dépôt, en une ligne : la quantisation est dynamique (poids seuls), statique (on règle aussi les plages des activations sur quelques vraies images) ou apprise (<i>QAT</i>, quand la précision chute trop) ; le <i>pruning</i> coupe les poids inutiles ; la <i>distillation</i> entraîne un petit modèle à imiter un grand.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/15-real-time-edge">AI Engineering from Scratch, « Real-Time Vision: Edge Deployment »</a> (phase 04, leçon 15). Les trois leviers, les règles de mesure, les indices de p50 et p95, le tableau des modèles et les gains annoncés pour INT8 en viennent. Le modèle de 2,5 millions de paramètres, toutes les latences de la scène et les quatre poids quantisés avec un pas de 0,01 sont un exemple inventé.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://onnxruntime.ai/docs/">ONNX Runtime docs</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une caméra industrielle sort 25 images par seconde. Le modèle doit avoir fini une image avant que la suivante arrive. Quel est son budget par image ?</p>
+<button type="button">25 ms</button>
+<button type="button" data-right>40 ms</button>
+<button type="button">4 ms</button>
+<p class="why">1 000 ms / 25 = 40 ms. 25 confond le nombre d'images et le temps ; 4 divise 100 au lieu de 1 000.</p>
+</div>
+<div class="quiz">
+<p>Dix temps triés, en ms : 12, 12, 13, 13, 14, 14, 15, 15, 16, 60. Règle du code : p95 = times[int(n × 0,95)], le premier temps portant le numéro 0. Que vaut p95 ?</p>
+<button type="button" data-right>60 ms</button>
+<button type="button">14 ms</button>
+<button type="button">18,4 ms</button>
+<p class="why">int(10 × 0,95) = int(9,5) = 9 : le temps numéro 9 est le dernier, 60 ms. 14 est p50 (le numéro 5) ; 18,4 est la moyenne, qui ne dit pas qu'une image sur dix attend 60 ms.</p>
+</div>
+<div class="quiz">
+<p>Tu lances un modèle dix fois de suite sur un téléphone. Premier passage : 90 ms. Les neuf suivants : autour de 20 ms. Quelle cause ?</p>
+<button type="button">Le réseau est trop gros</button>
+<button type="button">Le tri est mal fait</button>
+<button type="button" data-right>Le modèle était encore froid</button>
+<p class="why">Au premier passage, les caches sont vides et le moteur finit de se préparer. C'est pour cela qu'on jette quelques passages de warm-up avant de chronométrer. Un réseau trop gros serait lent à chaque passage.</p>
+</div>
+<div class="quiz">
+<p>Un modèle a 12 millions de paramètres. En FP32 chaque paramètre prend 4 octets ; en INT8, 1 octet. Combien pèse le modèle une fois en INT8 ?</p>
+<button type="button" data-right>12 Mo</button>
+<button type="button">48 Mo</button>
+<button type="button">1,5 Mo</button>
+<p class="why">12 millions × 1 octet = 12 Mo. 48 Mo est son poids en FP32 (12 M × 4) ; 1,5 Mo divise par 8, comme si un paramètre INT8 tenait sur un bit.</p>
+</div>
+<div class="quiz">
+<p>Tu chronomètres un gros modèle sur une carte graphique (GPU). Le GPU reçoit le travail et rend la main aussitôt, avant d'avoir fini. Ton chrono affiche 0,3 ms. Quelle cause ?</p>
+<button type="button">Le GPU va vite</button>
+<button type="button" data-right>Le chrono n'attend pas</button>
+<button type="button">Le warm-up a manqué</button>
+<p class="why">Sans attendre la fin du calcul (torch.cuda.synchronize() avant et après), tu mesures le temps de confier le travail au GPU, pas le temps de le faire. Un warm-up manquant donnerait un temps trop long, pas trop court.</p>
+</div>
+<div class="quiz">
+<p>Un modèle A demande 10 % de FLOPs (opérations par image) de plus qu'un modèle B. Sur ton téléphone, A tourne pourtant deux fois plus vite. Quel chiffre décide du choix ?</p>
+<button type="button">Le compte de FLOPs</button>
+<button type="button">Le nombre de paramètres</button>
+<button type="button" data-right>La latence mesurée dessus</button>
+<p class="why">Les FLOPs comptent les opérations, pas la façon dont le matériel les exécute : certaines se compilent bien, d'autres mal. Ils servent à comparer des architectures sur le papier ; on livre sur la latence mesurée sur la cible.</p>
+</div>
+<div class="quiz">
+<p>Un poids vaut 0,437. On le range sur un entier avec un pas de 0,02 : entier = poids / pas, arrondi au plus proche ; valeur relue = entier × pas. Que donne-t-il ?</p>
+<button type="button" data-right>22, relu 0,44</button>
+<button type="button">21, relu 0,42</button>
+<button type="button">22, relu 0,437</button>
+<p class="why">0,437 / 0,02 = 21,85, arrondi à 22 ; 22 × 0,02 = 0,44. L'erreur est de 0,003 : la quantisation perd un peu de précision sur chaque poids. 21 coupe la virgule au lieu d'arrondir.</p>
+</div>
+<div class="quiz">
+<p>Après une quantisation INT8 faite sans réentraîner, ton modèle perd 4 points de précision : trop. Trois pistes : allonger le warm-up (les passages de chauffe), changer de runtime, ou le QAT, qui réentraîne le modèle en simulant INT8. Laquelle répare la précision ?</p>
+<button type="button">Allonger le warm-up</button>
+<button type="button">Changer de runtime</button>
+<button type="button" data-right>Passer au QAT</button>
+<p class="why">Le QAT (quantisation-aware training) laisse le modèle apprendre avec les arrondis : ses poids s'y adaptent. Le warm-up ne touche qu'à la mesure du temps, et un autre runtime exécute les mêmes poids arrondis.</p>
+</div>
+<div class="quiz">
+<p>Ton modèle occupe 1,6 Go de mémoire en moyenne, avec un pic à 2,2 Go. L'appareil cible a 2 Go de mémoire. Peux-tu livrer ?</p>
+<button type="button">Oui, la moyenne passe</button>
+<button type="button" data-right>Non, le pic dépasse</button>
+<button type="button">Oui, après un warm-up</button>
+<p class="why">C'est le pic qui compte : au moment où le modèle demande 2,2 Go sur un appareil qui en a 2, le programme est tué. Sur un appareil embarqué, un dépassement de mémoire est fatal, même s'il ne dure qu'un instant.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0086-vision-temps-reel-sur-l-edge.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

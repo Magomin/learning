@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générer des images : les GANs · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Générer des images : les GANs</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main les deux loss d'un GAN à partir des notes de son juge, et reconnaître sur ces chiffres un entraînement sain, un juge qui a trop gagné ou un générateur qui se répète.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un GAN, c'est deux réseaux : le <b>générateur</b> G transforme du bruit en image, le <b>discriminateur</b> D note chaque image entre 0 (fausse) et 1 (vraie). G n'apprend que par la note de D.</li>
+<li>Loss de D : −ln(D(vraie)) − ln(1 − D(fausse)). Loss de G : <b>−ln(D(fausse))</b>, la forme <i>non-saturating</i>, qui donne un signal fort même quand D rejette tout.</li>
+<li>Un tour : un pas pour D (G figé), puis un pas pour G. À l'équilibre D répond 0,5 partout : loss de D 1,39, loss de G 0,69. Elles ne tombent pas à zéro, et c'est normal.</li>
+<li>Trois pannes : D gagne trop (loss de D vers 0, celle de G énorme et figée) ; <i>mode collapse</i> (G ne sort plus qu'une sorte d'image) ; oscillation (les deux loss font des montagnes russes, remède : un learning rate 2 à 4 fois plus grand pour D, la règle TTUR).</li>
+<li>Le reste, en une ligne : les règles d'architecture DCGAN (des convolutions à stride à la place du pooling, batch norm, tanh en sortie de G), et le FID, la mesure standard de qualité (plus bas = mieux). Dans tous les cas : regarder les images générées à chaque epoch.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/09-image-generation-gans">AI Engineering from Scratch, « Image Generation — GANs »</a> (phase 04, leçon 09). Les deux loss, la forme non-saturating, l'équilibre à 0,5 et les trois pannes en viennent ; les images 4 × 4, les notes du juge, les quatre formes et tous les chiffres de la scène sont un exemple inventé ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1406.2661">Goodfellow et al., « Generative Adversarial Networks » (2014)</a> : l'article qui a lancé les GANs, d'après le dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Le juge D note 0,8 une vraie image et 0,2 une fausse. Sa loss vaut −ln(D(vraie)) − ln(1 − D(fausse)). On donne −ln(0,8) = 0,22 et −ln(0,2) = 1,61. Combien vaut-elle ?</p>
+<button type="button" data-right>0,44</button>
+<button type="button">1,83</button>
+<button type="button">0,22</button>
+<p class="why">1 − 0,2 = 0,8, donc les deux termes valent 0,22 : 0,22 + 0,22 = 0,44. 1,83 oublie le « 1 − » pour la fausse ; 0,22 oublie un des deux termes.</p>
+</div>
+<div class="quiz">
+<p>La loss du générateur est −ln(D(fausse)). Le juge note sa fausse image 0,25. On donne −ln(0,25) = 1,39 et −ln(0,75) = 0,29. Combien vaut la loss de G ?</p>
+<button type="button">0,29</button>
+<button type="button">0,25</button>
+<button type="button" data-right>1,39</button>
+<p class="why">G lit la note donnée à sa fausse image : −ln(0,25) = 1,39. 0,29 serait −ln(1 − 0,25), le terme du juge, pas celui de G.</p>
+</div>
+<div class="quiz">
+<p>Depuis vingt epochs, la loss de G tourne autour de 0,7 et celle de D autour de 1,4, et les images générées s'améliorent. Sachant que −ln(0,5) = 0,69, que se passe-t-il ?</p>
+<button type="button">L'entraînement est resté complètement bloqué</button>
+<button type="button" data-right>D hésite : c'est sain</button>
+<button type="button">Le learning rate est nul</button>
+<p class="why">0,69 et 2 × 0,69 = 1,39 sont les loss d'un juge qui répond 0,5 partout : il ne distingue plus les fausses des vraies. Dans un GAN, des loss qui ne tombent pas à zéro sont normales ; ce sont les images qu'on regarde.</p>
+</div>
+<div class="quiz">
+<p>La loss de D est tombée à 0,01 et celle de G reste collée à 5,3 depuis des heures. Les images générées sont de la bouillie. Ton diagnostic ?</p>
+<button type="button">Le générateur se répète toujours</button>
+<button type="button" data-right>Le juge a trop gagné</button>
+<button type="button">L'équilibre parfait est enfin atteint</button>
+<p class="why">Une loss de D presque nulle : il ne se trompe plus jamais. Celle de G énorme et figée : tout est rejeté pareil, il n'a plus de signal. À l'équilibre on lirait environ 1,39 et 0,69 ; un générateur qui se répète fait de belles images, toutes pareilles.</p>
+</div>
+<div class="quiz">
+<p>Ton GAN apprend sur dix sortes d'objets. Les 64 images générées sont nettes, mais montrent toutes le même objet. Que s'est-il passé ?</p>
+<button type="button">Le juge rejette tout en bloc</button>
+<button type="button">Le bruit z est toujours identique</button>
+<button type="button" data-right>G répète ce qui trompe D</button>
+<p class="why">C'est le mode collapse : G a trouvé une image qui passe auprès du juge et ne produit plus qu'elle. Si le juge rejetait tout, les images seraient de la bouillie, pas nettes.</p>
+</div>
+<div class="quiz">
+<p>La loss de G est −ln(D(fausse)). La note de sa fausse image passe de 0,2 à 0,4. On donne −ln(0,2) = 1,61 et −ln(0,4) = 0,92. De combien sa loss baisse-t-elle ?</p>
+<button type="button" data-right>0,69</button>
+<button type="button">0,2</button>
+<button type="button">2,53</button>
+<p class="why">1,61 − 0,92 = 0,69. 0,2 est la hausse de la note, pas la baisse de la loss ; 2,53 additionne au lieu de soustraire.</p>
+</div>
+<div class="quiz">
+<p>Dans un tour d'entraînement, on corrige D puis G. Pendant le pas de D, les poids de G restent figés. Pourquoi ?</p>
+<button type="button">G a déjà fini d'apprendre</button>
+<button type="button">Les fausses images sont inutiles</button>
+<button type="button" data-right>Ce pas n'entraîne que D</button>
+<p class="why">Le pas de D sert à rendre le juge meilleur : si sa loss corrigeait aussi G, elle le pousserait à faire des images faciles à rejeter. Les fausses images restent nécessaires : D apprend en les comparant aux vraies.</p>
+</div>
+<div class="quiz">
+<p>Les vraies images montrent 4 formes, 25 % chacune. Ton générateur sort 70 % de ronds, 30 % de carrés, aucun triangle, aucune étoile. Quelle part des formes réelles ne produit-il jamais ?</p>
+<button type="button">30 %</button>
+<button type="button" data-right>50 %</button>
+<button type="button">70 %</button>
+<p class="why">Deux formes sur quatre manquent : 2 / 4 = 50 %. C'est un mode collapse partiel : les images peuvent être belles, la moitié de la variété a disparu.</p>
+</div>
+<div class="quiz">
+<p>Les loss de G et de D montent et descendent fort depuis des heures, sans tendance : chacun gagne à son tour. Quel réglage le dépôt cite-t-il contre cette oscillation ?</p>
+<button type="button" data-right>Learning rate de D plus grand</button>
+<button type="button">Learning rate de G plus grand</button>
+<button type="button">Ne plus entraîner D du tout</button>
+<p class="why">C'est la règle TTUR : deux learning rates, celui de D deux à quatre fois plus grand que celui de G. Sans juge entraîné, G n'aurait plus personne pour le noter.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0080-generer-des-images-les-gans.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

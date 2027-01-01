@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diffusion : générer une image en débruitant · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Diffusion : générer une image en débruitant</h1>
+<p class="lede">Ce que tu gagnes : bruiter un pixel à n'importe quel pas avec une seule ligne de calcul, noter le réseau qui devine ce bruit, et refaire à la main un pas de génération.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Bruiter est une formule fixe, sans rien à apprendre : mélange = part d'image × image + part de bruit × ε, avec part d'image² + part de bruit² = 1. Le dépôt note ces parts √ᾱ<sub>t</sub> et √(1 − ᾱ<sub>t</sub>) (« alpha barre »).</li>
+<li>Le <i>noise schedule</i> donne les parts à chaque pas : avec β de 0,0001 à 0,02 sur 1 000 pas, l'image domine au début et a disparu à la fin.</li>
+<li>Le réseau apprend une seule chose : deviner le bruit mis dans le mélange, à un pas t tiré au hasard. La loss est une MSE entre le bruit tiré et le bruit deviné.</li>
+<li>Générer, c'est partir d'un bruit pur et reculer. DDPM recule de 1 000 petits pas avec du hasard à chacun ; DDIM saute des pas sans hasard, avec le même réseau, en 50 passages environ.</li>
+<li>Le reste de la leçon du dépôt en une ligne : le numéro du pas est donné au réseau par un <i>time embedding</i> (des sinus et cosinus de t), et un schedule en cosinus abîme l'image moins vite que le schedule en ligne droite.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/10-image-generation-diffusion">AI Engineering from Scratch, « Image Generation — Diffusion Models »</a> (phase 04, leçon 10). Le schedule (β de 0,0001 à 0,02, 1 000 pas), la formule du mélange, la loss et les deux samplers en viennent ; les parts à chaque pas sont recalculées ici à partir de ce schedule. L'image 2 × 2, les bruits et les réponses du réseau sont des exemples inventés.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://arxiv.org/abs/2006.11239">Ho et al., 2020, <i>Denoising Diffusion Probabilistic Models</i></a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Diffusion : mélange = part d'image × pixel + part de bruit × bruit. À t = 315 les parts valent 0,6 (image) et 0,8 (bruit). Pixel 0,5, bruit −1. Que vaut le mélange ?</p>
+<button type="button">1,1</button>
+<button type="button" data-right>−0,5</button>
+<button type="button">−0,2</button>
+<p class="why">0,6 × 0,5 + 0,8 × (−1) = 0,3 − 0,8 = −0,5. Le 1,1 oublie le signe du bruit ; le −0,2 échange les deux parts.</p>
+</div>
+<div class="quiz">
+<p>Un diffusion model s'entraîne avec une simple MSE (moyenne des écarts au carré). Entre quoi et quoi est-elle mesurée ?</p>
+<button type="button" data-right>Bruit tiré, bruit deviné</button>
+<button type="button">Image vraie, image générée</button>
+<button type="button">Pas tiré, pas deviné</button>
+<p class="why">On bruite une image avec un bruit qu'on a tiré soi-même, et le réseau doit le retrouver dans le mélange. Aucune image n'est générée pendant l'entraînement, et le pas t est donné au réseau, pas deviné.</p>
+</div>
+<div class="quiz">
+<p>Sur quatre pixels, le bruit tiré vaut [1 ; 0 ; −1 ; 0,5] et le réseau devine [0,5 ; 0 ; −1 ; 1]. Que vaut la loss MSE ?</p>
+<button type="button">0,25</button>
+<button type="button">0,5</button>
+<button type="button" data-right>0,125</button>
+<p class="why">Écarts : 0,5, 0, 0 et −0,5. Carrés : 0,25 + 0 + 0 + 0,25 = 0,5, divisé par 4 pixels = 0,125. Le 0,5 oublie de diviser ; le 0,25 fait la moyenne des écarts sans les mettre au carré.</p>
+</div>
+<div class="quiz">
+<p>Image devinée = (mélange − part de bruit × bruit deviné) / part d'image. Parts : 0,6 (image) et 0,8 (bruit). Mélange 0,7, bruit deviné 0,5. Image devinée ?</p>
+<button type="button" data-right>0,5</button>
+<button type="button">0,18</button>
+<button type="button">0,33</button>
+<p class="why">(0,7 − 0,8 × 0,5) / 0,6 = 0,3 / 0,6 = 0,5. Le 0,18 multiplie par 0,6 au lieu de diviser ; le 0,33 retire le bruit deviné sans le multiplier par sa part.</p>
+</div>
+<div class="quiz">
+<p>Dans un diffusion model, part d'image² + part de bruit² = 1. À t = 368 la part d'image vaut 0,5. Que vaut la part de bruit ?</p>
+<button type="button">0,5</button>
+<button type="button">0,75</button>
+<button type="button" data-right>0,87</button>
+<p class="why">1 − 0,5² = 0,75, et √0,75 = 0,87. Le 0,5 suppose que les parts s'additionnent à 1 ; le 0,75 oublie la racine.</p>
+</div>
+<div class="quiz">
+<p>Un passage du réseau prend 0,1 s. Temps pour générer une image avec DDPM (1 000 pas) puis avec DDIM (50 pas) ?</p>
+<button type="button">50 s contre 5 s</button>
+<button type="button" data-right>100 s contre 5 s</button>
+<button type="button">100 s contre 20 s</button>
+<p class="why">1 000 × 0,1 = 100 s et 50 × 0,1 = 5 s : vingt fois moins, avec le même réseau. Le 20 est le rapport entre les deux, pas une durée.</p>
+</div>
+<div class="quiz">
+<p>Tu prépares un exemple d'entraînement d'un diffusion model au pas t = 400. Combien de fois faut-il ajouter du bruit à l'image ?</p>
+<button type="button">Quatre cents fois</button>
+<button type="button" data-right>Une seule fois</button>
+<button type="button">Exactement mille fois</button>
+<p class="why">Des bruits gaussiens ajoutés bout à bout font un seul bruit gaussien : on lit les deux parts du pas 400 dans le schedule et on mélange en une ligne. C'est ce qui rend l'entraînement rapide.</p>
+</div>
+<div class="quiz">
+<p>Depuis t = 1000, image devinée = (mélange − part de bruit × bruit deviné) / 0,006. Le réseau se trompe de 0,01 sur le bruit, dont la part vaut 1. Erreur sur l'image ?</p>
+<button type="button">0,00006</button>
+<button type="button">0,01</button>
+<button type="button" data-right>1,67</button>
+<p class="why">0,01 × 1 / 0,006 = 1,67 : presque toute l'échelle d'un pixel, qui va de −1 à 1. Diviser par une part d'image minuscule amplifie la moindre erreur ; c'est pour ça qu'on recule en beaucoup de pas.</p>
+</div>
+<div class="quiz">
+<p>Ton diffusion model est entraîné. Tu remplaces le sampler DDPM (1 000 pas) par DDIM (50 pas). Que faut-il réentraîner ?</p>
+<button type="button" data-right>Rien du tout</button>
+<button type="button">Le réseau entier</button>
+<button type="button">Le noise schedule</button>
+<p class="why">Le sampler n'est que la façon de reculer à partir du bruit deviné. Le réseau, sa loss et le schedule restent les mêmes : on change de sampler sans toucher aux poids.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0081-modeles-de-diffusion.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

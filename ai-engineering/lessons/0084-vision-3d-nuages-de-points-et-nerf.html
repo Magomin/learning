@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision 3D : nuages de points et NeRF · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Vision 3D : nuages de points et NeRF</h1>
+<p class="lede">Ce que tu gagnes : expliquer pourquoi un max rend un réseau indifférent à l'ordre des points, et calculer à la main la couleur d'un pixel le long d'un rayon de NeRF.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <i>point cloud</i> est une liste de points sans grille et sans ordre. <b>PointNet</b> : le même réseau sur chaque point, puis le max de chaque colonne. L'ordre ne compte plus, le nombre de points non plus.</li>
+<li>Un <b>NeRF</b> est un réseau qui est la scène : pour un endroit et une direction de regard, il rend une densité σ et une couleur.</li>
+<li>Un pixel se calcule le long d'un rayon : opacité = 1 − exp(−σ × δ), poids = opacité × lumière restante, pixel = somme des poids × couleurs. Ce qui est derrière un point opaque ne pèse presque rien.</li>
+<li>Il apprend à partir de photos seulement : la <i>loss</i> compare le pixel rendu au pixel photographié.</li>
+<li>Le reste du dépôt, en une ligne : avant le réseau, chaque coordonnée passe par des sinus et cosinus de fréquences qui doublent (<i>positional encoding</i>, 3 × 2 × 10 = 60 nombres pour un point), sans quoi le rendu est flou ; un NeRF pur est lent, et le <i>3D Gaussian splatting</i>, qui rend en temps réel, l'a remplacé en production.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/13-3d-vision-nerf">AI Engineering from Scratch, « 3D Vision — Point Clouds &amp; NeRFs »</a> (phase 04, leçon 13). L'idée de PointNet, les formules du rendu le long d'un rayon et le <i>positional encoding</i> en viennent ; le nuage de 4 points, les features x + y et x − y, le rayon de 4 points et tous leurs chiffres sont un exemple inventé et calculé ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2003.08934">Mildenhall et al., 2020, l'article NeRF</a>, que le dépôt cite.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un réseau calcule deux features par point, puis garde le max de chaque colonne. Trois points donnent (2, 5), (7, 1) et (4, 3). Quel vecteur décrit le nuage ?</p>
+<button type="button">(7, 1)</button>
+<button type="button">(4, 3)</button>
+<button type="button" data-right>(7, 5)</button>
+<p class="why">Le max se prend colonne par colonne : 7 dans la première, 5 dans la seconde. Les deux ne viennent pas du même point. (7, 1) garde un seul point ; (4, 3) n'est le max d'aucune colonne.</p>
+</div>
+<div class="quiz">
+<p>Le long d'un rayon, trois points ont pour opacité 0,5, puis 0,5, puis 1. Le poids d'un point = son opacité × la part de lumière que les points d'avant ont laissé passer. Quel est le poids du troisième ?</p>
+<button type="button" data-right>0,25</button>
+<button type="button">1</button>
+<button type="button">0,5</button>
+<p class="why">Le premier laisse passer 0,5, le deuxième encore la moitié : il reste 0,5 × 0,5 = 0,25 de lumière. Poids : 1 × 0,25 = 0,25. Son opacité de 1 ne suffit pas : il est derrière les autres.</p>
+</div>
+<div class="quiz">
+<p>Dans un réseau qui lit un nuage de points, on remplace « le max de chaque colonne » par « les features du premier point de la liste ». Qu'est-ce qui casse ?</p>
+<button type="button">Le calcul devient lent</button>
+<button type="button" data-right>L'ordre change la réponse</button>
+<button type="button">Les couleurs sont perdues</button>
+<p class="why">Le même objet, ses points rangés autrement, donnerait un autre premier point, donc une autre réponse. Le max, lui, ne dépend pas de l'ordre.</p>
+</div>
+<div class="quiz">
+<p>Sur un rayon, deux points pèsent 0,6 et 0,3. Leurs couleurs, en niveau de gris, valent 0,5 et 1,0. Le pixel est la somme des poids × couleurs. Que vaut-il ?</p>
+<button type="button">0,75</button>
+<button type="button" data-right>0,6</button>
+<button type="button">1,5</button>
+<p class="why">0,6 × 0,5 + 0,3 × 1,0 = 0,3 + 0,3 = 0,6. 0,75 est la moyenne simple des deux couleurs, 1,5 leur somme : ni l'une ni l'autre ne tient compte des poids.</p>
+</div>
+<div class="quiz">
+<p>Un NeRF reçoit les coordonnées x, y, z telles quelles, sans les passer d'abord par des sinus et cosinus de fréquences qui doublent. À quoi ressemble l'image qu'il rend ?</p>
+<button type="button">Nette, mais trop sombre</button>
+<button type="button">Nette, mais en gris</button>
+<button type="button" data-right>Floue, sans détails fins</button>
+<p class="why">Un réseau simple apprend d'abord les variations lentes. Les sinus et cosinus de haute fréquence lui donnent de quoi dessiner les détails ; sans eux, le rendu reste flou.</p>
+</div>
+<div class="quiz">
+<p>Avant d'entrer dans le réseau, chaque coordonnée devient un sinus et un cosinus pour chacune de L fréquences. Une direction a 3 coordonnées et L = 4. Combien de nombres entrent ?</p>
+<button type="button" data-right>24</button>
+<button type="button">12</button>
+<button type="button">7</button>
+<p class="why">3 coordonnées × 2 (sinus et cosinus) × 4 fréquences = 24. 12 oublie que chaque fréquence donne deux nombres ; 7 additionne au lieu de multiplier.</p>
+</div>
+<div class="quiz">
+<p>Un NeRF apprend une scène en 3D sans qu'on lui donne jamais une mesure en 3D. Qu'est-ce qui corrige ses poids ?</p>
+<button type="button" data-right>L'écart aux pixels photographiés</button>
+<button type="button">Un nuage de points</button>
+<button type="button">Des étiquettes par objet</button>
+<p class="why">Il rend un pixel le long d'un rayon, le compare au même pixel de la vraie photo, et l'écart remonte jusqu'à ses poids. Ni laser ni étiquette.</p>
+</div>
+<div class="quiz">
+<p>Un réseau calcule 1 024 features par point, puis garde le max de chaque colonne. Un nuage a 500 points, un autre 2 000. Quelle taille a le vecteur obtenu pour chacun ?</p>
+<button type="button">500, puis 2 000</button>
+<button type="button" data-right>1 024, deux fois</button>
+<button type="button">2 500 en tout</button>
+<p class="why">Le max garde un nombre par colonne, et il y a 1 024 colonnes, quel que soit le nombre de lignes. C'est ce qui permet au même réseau de lire des nuages de tailles différentes.</p>
+</div>
+<div class="quiz">
+<p>Un NeRF rend un pixel à 0,4 ; sur la photo, ce pixel vaut 0,7. La <i>loss</i> est l'écart au carré. Que vaut-elle ?</p>
+<button type="button">0,3</button>
+<button type="button">0,6</button>
+<button type="button" data-right>0,09</button>
+<p class="why">(0,4 − 0,7)² = (−0,3)² = 0,09. 0,3 est l'écart sans le carré ; 0,6 le double de l'écart, pas son carré.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0084-vision-3d-nuages-de-points-et-nerf.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

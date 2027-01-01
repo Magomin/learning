@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un pipeline de vision complet · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Un pipeline de vision complet</h1>
+<p class="lede">Ce que tu gagnes : suivre une photo de l'envoi jusqu'à la réponse JSON, savoir quoi faire d'une boîte qui dépasse ou trop petite, et trouver par la mesure l'étape qu'il faut accélérer en premier.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un produit de vision est une chaîne : décoder, détecter, découper, classer, assembler, valider, répondre. Deux étapes sont des modèles et coûtent le temps ; les cinq autres cachent les bugs.</li>
+<li>Avant de découper : <b>clamp</b> de la boîte dans l'image (rien sous 0, rien au-delà du bord), et pas de classification sous la taille minimale. Chaque classification porte le numéro de sa boîte, car les deux listes n'ont pas la même longueur.</li>
+<li>Un <i>data contract</i> refuse à la frontière ce qu'il énonce, et rien d'autre : une règle qu'on n'a pas écrite (x2 &gt; x1) n'est pas vérifiée.</li>
+<li>Chaque panne a sa réponse nommée : 400 avec un motif pour un fichier illisible, une liste vide pour zéro détection, un arrêt au démarrage pour un modèle qui ne se charge pas.</li>
+<li>On chronomètre par étape, on accélère la plus lourde, puis on mesure à nouveau. En service, grouper les requêtes pendant une courte attente (jusqu'à 20 ms dans le dépôt) augmente le débit contre un peu de latence ; le dépôt ajoute la version du modèle et un identifiant de requête dans chaque réponse.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/16-vision-pipeline-capstone">AI Engineering from Scratch, « Build a Complete Vision Pipeline »</a> (phase 04, leçon 16). L'image 600 × 400 et ses trois boîtes, le clamp, le minimum de 32 pixels, le contrat, la réponse 400 et les fourchettes de temps en viennent. Le rayon et ses noms de classes, les boîtes n° 3 et n° 4, le score 1,3 et les temps 3, 400 et 30 ms sont des exemples inventés ici ; les tailles de crop et les totaux sont calculés ici.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://fullstackdeeplearning.com/course/2022/lecture-5-deployment/">Full Stack Deep Learning, « Deploying Models »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Image de 800 pixels de large et 600 de haut. Le detector rend la boîte (x1, y1, x2, y2) = (−15, 520, 130, 640). Après le clamp (rien sous 0, rien au-delà de l'image), quelle est la taille du crop, largeur × hauteur ?</p>
+<button type="button">145 × 120</button>
+<button type="button" data-right>130 × 80</button>
+<button type="button">145 × 80</button>
+<p class="why">x1 remonte à 0 et y2 redescend à 600 : la boîte devient (0, 520, 130, 600), soit 130 − 0 = 130 de large et 600 − 520 = 80 de haut. 145 × 120 est la boîte sans clamp.</p>
+</div>
+<div class="quiz">
+<p>Règle : on ne classe pas une boîte de moins de 32 pixels de large ou de haut. Trois boîtes (x1, y1, x2, y2) : A = (100, 50, 160, 80), B = (10, 10, 50, 45), C = (200, 200, 231, 300). Combien partent au classifier ?</p>
+<button type="button" data-right>Une seule</button>
+<button type="button">Deux boîtes</button>
+<button type="button">Toutes trois</button>
+<p class="why">A fait 60 × 30 : trop basse. C fait 31 × 100 : trop étroite, à un pixel près. Seule B (40 × 35) passe. Il suffit qu'un des deux côtés soit sous 32.</p>
+</div>
+<div class="quiz">
+<p>Temps mesurés pour une image : prétraitement 5 ms, detector 240 ms, classifier 55 ms. Tu rends le detector 4 fois plus rapide, sans toucher au reste. Nouveau total ?</p>
+<button type="button">75 ms</button>
+<button type="button">60 ms</button>
+<button type="button" data-right>120 ms</button>
+<p class="why">Le detector passe à 240 / 4 = 60 ms ; le reste ne bouge pas : 5 + 60 + 55 = 120 ms. 75 ms, c'est diviser tout le total par 4 : seule l'étape accélérée rétrécit.</p>
+</div>
+<div class="quiz">
+<p>Un pipeline rend 5 détections et 4 classifications, parce qu'une boîte trop petite n'a pas été classée. Pourquoi chaque classification porte-t-elle un champ <code>detection_index</code> ?</p>
+<button type="button" data-right>Pour retrouver sa boîte</button>
+<button type="button">Pour trier par score</button>
+<button type="button">Pour compter les classes</button>
+<p class="why">Les deux listes n'ont plus la même longueur : la 3<sup>e</sup> classification n'est pas forcément celle de la 3<sup>e</sup> boîte. Le numéro de la boîte rétablit le lien.</p>
+</div>
+<div class="quiz">
+<p>Temps par image : prétraitement 12 ms, detector 300 ms, classifier 48 ms. Le detector passe sur GPU et devient 10 fois plus rapide. Quelle étape est maintenant la plus lourde ?</p>
+<button type="button">Le detector</button>
+<button type="button" data-right>Le classifier</button>
+<button type="button">Le prétraitement</button>
+<p class="why">Le detector tombe à 300 / 10 = 30 ms, sous les 48 ms du classifier. Le goulot a changé d'étape : c'est pour ça qu'on mesure à nouveau après chaque gain.</p>
+</div>
+<div class="quiz">
+<p>Un classifier traite une image seule en 40 ms, ou un lot (<i>batch</i>) de 8 images en 80 ms. Combien d'images par seconde traite-t-il en lots de 8 ?</p>
+<button type="button">25 images</button>
+<button type="button">12,5 images</button>
+<button type="button" data-right>100 images</button>
+<p class="why">8 images en 0,08 s : 8 / 0,08 = 100 par seconde, contre 1 / 0,04 = 25 une par une. 12,5 compte les lots, pas les images. Le prix : chaque image attend que son lot soit prêt.</p>
+</div>
+<div class="quiz">
+<p>Image de 400 lignes. Pour une boîte dont y1 = −12 et y2 = 90, la découpe <code>image[y1:y2]</code> en Python revient vide, sans erreur. Quelle est la cause ?</p>
+<button type="button" data-right>Indice négatif, lu depuis la fin</button>
+<button type="button">Score trop bas pour le classifier</button>
+<button type="button">Boîte plus petite que le minimum</button>
+<p class="why">−12 désigne la ligne 388 : de 388 à 90 il n'y a rien à prendre. Un clamp à 0 avant la découpe donne les lignes 0 à 90. La boîte fait 102 lignes de haut : elle n'est pas trop petite.</p>
+</div>
+<div class="quiz">
+<p>Codes de réponse d'un service web : 200 = tout va bien, 400 = la requête du client est mauvaise, 500 = panne du serveur. Un client envoie un fichier qui n'est pas une image lisible. Que doit répondre le service ?</p>
+<button type="button">Un 500 générique du serveur</button>
+<button type="button">Un 200, liste vide renvoyée</button>
+<button type="button" data-right>Un 400 au motif nommé</button>
+<p class="why">La faute est dans la requête : 400, avec un motif précis comme « cannot decode image », pour que le client sache quoi corriger. Un 500 accuse le serveur ; un 200 avec une liste vide ferait croire qu'il n'y a aucun objet sur une vraie photo.</p>
+</div>
+<div class="quiz">
+<p>Un contrat exige pour chaque boîte (x1, y1, x2, y2) : x2 &gt; x1 et y2 &gt; y1. Par erreur, le detector envoie (centre x, centre y, largeur, hauteur). Laquelle de ces boîtes le contrat refuse-t-il ?</p>
+<button type="button">(150, 140, 180, 200)</button>
+<button type="button" data-right>(420, 240, 240, 240)</button>
+<button type="button">(100, 90, 240, 120)</button>
+<p class="why">Seule (420, 240, 240, 240) viole la règle : 240 n'est pas plus grand que 420. Les deux autres passent, 180 &gt; 150 et 240 &gt; 100, et donneront des crops faux en silence : un contrat réduit les erreurs de format, il ne les attrape pas toutes.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0087-pipeline-de-vision-complet.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

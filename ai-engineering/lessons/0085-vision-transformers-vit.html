@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision Transformers (ViT) · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Vision Transformers (ViT)</h1>
+<p class="lede">Ce que tu gagnes : suivre à la main une image qui devient une phrase de tokens, compter ces tokens pour n'importe quelle taille de patch, et dire pourquoi un seul token, [CLS], suffit à classer toute l'image.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un ViT découpe l'image en <i>patches</i>, met chaque patch à plat et le projette en un <i>token</i> : une convolution dont le kernel et le stride valent la taille du patch. Nombre de patches : (taille de l'image / taille du patch)².</li>
+<li>Il ajoute en tête un token appris, <b>[CLS]</b>, puis additionne à chaque token son <i>positional embedding</i> : sans lui, des patches mélangés donneraient le même résultat.</li>
+<li>Dans chaque bloc, l'attention laisse chaque token peser tous les autres : [CLS] ramasse le résumé de l'image, et la tête de classification ne lit que lui.</li>
+<li>Le prix : n tokens font n² paires. Diviser la taille du patch par deux multiplie les tokens par 4 et les paires par 16.</li>
+<li>Le reste du dépôt, en une ligne : un bloc = attention puis petit réseau dense (MLP), chacun avec son raccourci et une normalisation placée avant (<i>pre-LN</i>) ; ViT-B/16 empile 12 blocs de 12 têtes sur des tokens de 768 nombres, environ 86 millions de paramètres ; un ViT n'a pas la localité d'un CNN et demande beaucoup de données ou une recette d'entraînement forte (DeiT, MAE) ; Swin remet des fenêtres locales, ConvNeXt est un CNN modernisé qui fait jeu égal.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/14-vision-transformers">AI Engineering from Scratch, « Vision Transformers (ViT) »</a> (phase 04, leçon 14). Les étapes du ViT et les comptes de tokens pour une image de 224 × 224 en viennent ; le compte de 86 millions de paramètres est recalculé ici. L'image 4 × 4, la matrice W, le vecteur [CLS], les positions et l'attention simplifiée (sans matrices apprises) sont un exemple inventé.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2010.11929">An Image is Worth 16x16 Words (Dosovitskiy et al., 2020)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un ViT reçoit une image de 96 × 96 pixels et la découpe en patches de 16 × 16. Il ajoute ensuite le token [CLS]. Combien de tokens entrent dans le premier bloc ?</p>
+<button type="button" data-right>37</button>
+<button type="button">36</button>
+<button type="button">7</button>
+<p class="why">(96 / 16)² = 6 × 6 = 36 patches, plus [CLS] : 37. 36 oublie [CLS] ; 7 compte les patches sur un seul côté.</p>
+</div>
+<div class="quiz">
+<p>Un patch de 16 × 16 pixels d'une image couleur (3 canaux : rouge, vert, bleu) est mis à plat avant d'être projeté. Combien de nombres contient-il ?</p>
+<button type="button">256</button>
+<button type="button" data-right>768</button>
+<button type="button">48</button>
+<p class="why">16 × 16 × 3 = 768 : chaque pixel apporte trois nombres. 256 oublie les canaux ; 48 multiplie un seul côté par 3.</p>
+</div>
+<div class="quiz">
+<p>Un ViT donne exactement la même réponse pour une photo et pour la même photo dont on a mélangé les patches. Quelle pièce a été oubliée ?</p>
+<button type="button">Le token [CLS]</button>
+<button type="button">La tête dense</button>
+<button type="button" data-right>Le positional embedding</button>
+<p class="why">L'attention pèse les tokens sans savoir d'où ils viennent : seul le vecteur de position, additionné à chaque token, dit où était le patch. Sans lui, l'ordre ne change rien.</p>
+</div>
+<div class="quiz">
+<p>Image de 224 × 224. Avec des patches de 16, un ViT a 196 patches ; avec des patches de 8, il en a 784. L'attention compare chaque patch à tous les patches. Combien de paires en plus avec les patches de 8 ?</p>
+<button type="button">2 fois plus</button>
+<button type="button">4 fois plus</button>
+<button type="button" data-right>16 fois plus</button>
+<p class="why">784² / 196² = 614 656 / 38 416 = 16. Quatre fois plus de tokens, donc 4 × 4 fois plus de paires : le coût de l'attention suit le carré du nombre de tokens.</p>
+</div>
+<div class="quiz">
+<p>Un patch 2 × 2 mis à plat vaut [2, 6, 2, 6]. La projection W a deux lignes : [0,25 ; 0,25 ; 0,25 ; 0,25] et [0,5 ; −0,5 ; 0,5 ; −0,5]. Chaque ligne fait un dot product (produits puis somme) avec le patch. Quel token sort ?</p>
+<button type="button" data-right>[4 ; −4]</button>
+<button type="button">[16 ; −4]</button>
+<button type="button">[4 ; 4]</button>
+<p class="why">Ligne 1 : 0,25 × (2 + 6 + 2 + 6) = 4. Ligne 2 : 1 − 3 + 1 − 3 = −4. 16 est la somme sans le 0,25 ; +4 oublie les signes moins.</p>
+</div>
+<div class="quiz">
+<p>[CLS] donne les parts 0,5, 0,25 et 0,25 à trois tokens qui valent [2, 0], [4, 4] et [0, 8]. Son nouveau vecteur est la somme des tokens, chacun multiplié par sa part. Lequel ?</p>
+<button type="button">[6 ; 12]</button>
+<button type="button" data-right>[2 ; 3]</button>
+<button type="button">[2 ; 4]</button>
+<p class="why">0,5 × [2, 0] + 0,25 × [4, 4] + 0,25 × [0, 8] = [1 + 1 + 0 ; 0 + 1 + 2] = [2 ; 3]. [6 ; 12] additionne sans les parts ; [2 ; 4] fait une moyenne simple, comme si les parts étaient égales.</p>
+</div>
+<div class="quiz">
+<p>Tu veux qu'une seule convolution découpe une image de 224 × 224 en 14 × 14 patches de 16 pixels, sans chevauchement. Règle : (taille − kernel) / stride + 1 poses par côté. Quel réglage ?</p>
+<button type="button">Kernel 16, stride 1</button>
+<button type="button" data-right>Kernel 16, stride 16</button>
+<button type="button">Kernel 3, stride 16</button>
+<p class="why">(224 − 16) / 16 + 1 = 14 poses par côté, et chaque pose commence où la précédente finit. Avec un stride de 1, les fenêtres se chevauchent : 209 poses par côté. Un kernel de 3 ne lirait que 3 pixels sur 16.</p>
+</div>
+<div class="quiz">
+<p>Un petit ViT : image de 64 × 64, patches de 16, tokens de 192 nombres, plus un token [CLS]. Le positional embedding garde un vecteur de 192 nombres par token. Combien de paramètres pour lui seul ?</p>
+<button type="button">4 352</button>
+<button type="button">3 072</button>
+<button type="button" data-right>3 264</button>
+<p class="why">(64 / 16)² = 16 patches, plus [CLS] : 17 tokens, et 17 × 192 = 3 264. 3 072 oublie la place de [CLS] ; 4 352 compte 17 × 256, les pixels d'un patch au lieu des 192 nombres d'un token.</p>
+</div>
+<div class="quiz">
+<p>Entraîné sur un petit jeu d'images, sans aucun pré-entraînement, un ViT fait moins bien qu'un CNN de même taille. Sur un jeu énorme, il le rattrape. Quelle cause ?</p>
+<button type="button" data-right>Il doit apprendre la localité</button>
+<button type="button">Ses patches sont trop grands</button>
+<button type="button">Il a trop de poids</button>
+<p class="why">Un CNN sait d'avance que des pixels voisins vont ensemble : son kernel ne regarde que des voisins. Un ViT compare tout à tout et doit découvrir cette règle dans les données ; avec peu d'images, il n'y arrive pas.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0085-vision-transformers-vit.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

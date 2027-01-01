@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLIP : la vision à vocabulaire ouvert · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>CLIP : la vision à vocabulaire ouvert</h1>
+<p class="lede">Ce que tu gagnes : classer une image dans des classes que le modèle n'a jamais apprises, en écrivant une phrase par classe, et refaire à la main le calcul qui le permet.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>CLIP, ce sont deux encodeurs (un pour l'image, un pour le texte) qui sortent des vecteurs de longueur 1 dans le <b>même espace</b>. Leur ressemblance est la <i>cosine similarity</i> : multiplier nombre à nombre, additionner.</li>
+<li><i>Zero-shot</i> : un prompt par classe (« a photo of a dog »), une similarité par prompt, on garde la plus grande. Ajouter une classe, c'est ajouter une phrase.</li>
+<li>L'entraînement : une table N × N des similarités d'un batch, la diagonale pour les vraies paires. La loss est la cross-entropy des lignes et celle des colonnes, en moyenne ; elle monte la diagonale et baisse le reste.</li>
+<li>Avant le softmax, les similarités sont multipliées par une échelle, que CLIP apprend (au départ 1 / 0,07 ≈ 14,3). Sans elle, les probabilités restent molles.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : faire la moyenne des vecteurs de 80 tournures de prompt par classe gagne 1 à 3 points ; SigLIP remplace le softmax par un oui/non par paire et s'entraîne mieux en petits batchs ; le même espace sert à la recherche d'images, à la détection par texte, aux VLM et à la génération d'images.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/18-open-vocab-clip">AI Engineering from Scratch, « Open-Vocabulary Vision — CLIP »</a> (phase 04, leçon 18). Les deux encodeurs, le zero-shot, la table et sa loss dans les deux sens, la température 0,07, le × 100 et les 400 millions de paires en viennent ; les vecteurs à 2 nombres, les deux tables 3 × 3 et l'échelle 10 sont un exemple inventé ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2103.00020">Radford et al., 2021, « CLIP: Learning Transferable Visual Models from Natural Language Supervision »</a>, l'article d'origine cité par la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une image donne le vecteur (0,6 ; 0,8). Trois prompts donnent : plane (1 ; 0), boat (0 ; 1), train (−0,6 ; 0,8). Tous sont de longueur 1. Quelle classe CLIP choisit-il ?</p>
+<button type="button">plane</button>
+<button type="button" data-right>boat</button>
+<button type="button">train</button>
+<p class="why">Similarités : plane 0,6 × 1 + 0,8 × 0 = 0,6 ; boat 0,6 × 0 + 0,8 × 1 = 0,8 ; train −0,36 + 0,64 = 0,28. La plus grande gagne : boat.</p>
+</div>
+<div class="quiz">
+<p>Ton classifieur zero-shot CLIP connaît « dog », « cat » et « car ». Il te faut aussi « zebra ». Que dois-tu faire ?</p>
+<button type="button" data-right>Écrire une phrase</button>
+<button type="button">Réentraîner la tête</button>
+<button type="button">Étiqueter mille images</button>
+<p class="why">Une classe est un prompt : « a photo of a zebra » passe dans le text encoder et donne une flèche de plus à comparer. Rien n'est réentraîné, aucune image étiquetée n'est nécessaire.</p>
+</div>
+<div class="quiz">
+<p>À l'entraînement de CLIP, un batch contient 4 paires (image, légende). On calcule la similarité de chaque image avec chaque légende. Combien de cases, dont combien de vraies paires ?</p>
+<button type="button">8 cases, 4 vraies</button>
+<button type="button">16 cases, 12 vraies</button>
+<button type="button" data-right>16 cases, 4 vraies</button>
+<p class="why">4 images × 4 légendes = 16 cases. Seule la diagonale, 4 cases, contient les vraies paires ; les 12 autres sont les fausses que la loss pousse vers le bas.</p>
+</div>
+<div class="quiz">
+<p>Une ligne de la table de CLIP, échelle déjà appliquée : 2 pour la bonne légende, 0 et 0 pour les deux autres. Avec e² ≈ 7,39 et e⁰ = 1, quelle probabilité le softmax donne-t-il à la bonne légende ?</p>
+<button type="button" data-right>0,79</button>
+<button type="button">0,88</button>
+<button type="button">1,00</button>
+<p class="why">7,39 / (7,39 + 1 + 1) = 7,39 / 9,39 = 0,79. 0,88 oublie une des deux mauvaises légendes ; 1,00 divise les notes brutes (2 / 2) sans passer par e.</p>
+</div>
+<div class="quiz">
+<p>Un CLIP tout neuf, jamais entraîné, reçoit un batch de 8 paires. Sa loss vaut environ 2,08, c'est-à-dire ln(8). Que faut-il en penser ?</p>
+<button type="button">Un bug de signe</button>
+<button type="button" data-right>Le hasard, c'est normal</button>
+<button type="button">Un modèle déjà entraîné</button>
+<p class="why">Sans rien savoir, le modèle donne environ 1 chance sur 8 à chaque légende : −ln(1/8) = ln(8) = 2,08. C'est le point de départ attendu ; la loss doit ensuite descendre.</p>
+</div>
+<div class="quiz">
+<p>Avant d'être ramenés à la longueur 1, l'image donne le vecteur (3 ; 4) et le texte (4 ; 3). Chacun a pour longueur 5. Quelle est leur cosine similarity ?</p>
+<button type="button">24</button>
+<button type="button">4,8</button>
+<button type="button" data-right>0,96</button>
+<p class="why">On divise chaque vecteur par sa longueur : (0,6 ; 0,8) et (0,8 ; 0,6), puis 0,48 + 0,48 = 0,96. 24 est le dot product sans rien diviser ; 4,8 ne divise que par une des deux longueurs. Un cosine ne dépasse jamais 1.</p>
+</div>
+<div class="quiz">
+<p>Les similarités d'une image avec trois prompts sont 0,96, 0,60 et 0. Tu passes ces nombres au softmax en oubliant de les multiplier par 100. Que vois-tu ?</p>
+<button type="button">Le gagnant presque certain</button>
+<button type="button" data-right>Des probabilités peu tranchées</button>
+<button type="button">Un autre gagnant choisi</button>
+<p class="why">Un cosine reste entre −1 et 1 : des notes aussi serrées donnent 0,48, 0,34 et 0,18. L'ordre ne change pas, le gagnant reste le même ; mais il faut l'échelle (× 100) pour qu'il prenne presque toute la probabilité.</p>
+</div>
+<div class="quiz">
+<p>Batch de 2 paires, échelle déjà appliquée. Ligne de l'image 1 : 3 pour sa légende, 1 pour l'autre. Avec e³ ≈ 20,09 et e¹ ≈ 2,72, quelle probabilité reçoit la bonne légende ?</p>
+<button type="button">0,75</button>
+<button type="button">0,50</button>
+<button type="button" data-right>0,88</button>
+<p class="why">20,09 / (20,09 + 2,72) = 20,09 / 22,81 = 0,88, soit une loss de −ln(0,88) = 0,13. 0,75 est 3 / (3 + 1) : les notes divisées sans passer par e.</p>
+</div>
+<div class="quiz">
+<p>On entraîne un CLIP avec la seule loss des lignes de la table : pour chaque image, retrouver sa légende parmi celles du batch. Quel usage en souffre le plus ?</p>
+<button type="button" data-right>Retrouver une image par texte</button>
+<button type="button">Classer une image par prompts</button>
+<button type="button">Calculer un cosine entre vecteurs</button>
+<p class="why">Les lignes entraînent le sens image → texte, celui du classement par prompts. Retrouver une image à partir d'un texte est le sens des colonnes (pour chaque légende, choisir parmi les images) : c'est pour lui que CLIP ajoute la seconde moitié de la loss.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0089-clip-vision-a-vocabulaire-ouvert.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
