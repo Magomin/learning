@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Every step of one lesson</title>
+<link rel="stylesheet" href="../assets/scene.css">
+<link rel="stylesheet" href="../assets/app.css">
+<style>
+/* sheet.html#<subject>/<file>: every step of that lesson's scene side by side, to check a whole lesson in one screenshot. */
+body { padding: 16px; } h1 { margin-bottom: 12px; font-size: 16px; }
+#steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+#steps > div { background: #fff; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+#steps .scene { margin: 0; } #steps .scene-grid { display: block; }
+#steps .scene-side, #steps .scene-steps { display: none; }
+#steps .scene-stage, #steps .scene-metrics { border: 0; padding: 0; } #steps .tile { padding: 4px 8px; } #steps .tile b { font-size: 15px; line-height: 20px; }
+#steps svg { height: 250px; } #steps > div > b { display: block; margin-top: 6px; } #steps p { margin: 2px 0 0; font-size: 13px; }
+#problem { color: var(--negative); font-weight: 500; }
+</style>
+</head>
+<body>
+<h1></h1><p id="problem"></p><div id="steps"></div>
+<script src="../assets/scene.js"></script>
+<script>
+const lesson = location.hash.slice(1), [subject, file] = lesson.split('/')
+history.replaceState(null, '', location.pathname) // the hash is the lesson here, not a step
+document.querySelector('h1').textContent = lesson
+addEventListener('error', (event) => { document.getElementById('problem').textContent = event.message })
+const data = document.createElement('script')
+data.src = `../${subject}/lessons/${file}.js`
+data.onerror = () => { document.getElementById('problem').textContent = `No scene at ${data.src}` }
+data.onload = () => SCENE.steps.forEach((step, n) => {
+  const box = document.createElement('div'), stage = document.createElement('div')
+  box.append(stage)
+  document.getElementById('steps').append(box)
+  const still = scene(stage, SCENE)
+  still.go(n)
+  still.fit()
+  const name = document.createElement('b'), text = document.createElement('p')
+  name.textContent = `${n + 1}. ${step.name}`
+  text.innerHTML = step.text
+  box.append(name, text)
+})
+document.head.append(data)
+</script>
+</body>
+</html>

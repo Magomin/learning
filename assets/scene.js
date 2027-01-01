@@ -132,15 +132,17 @@
     const depth = (id) => { const [x, y, z = 0] = cfg.nodes[id].at; return x + y + z * 0.001 }
     const nodeEl = {}, labelEl = {}, badgeEl = {}
     ;[...ids].sort((a, b) => depth(a) - depth(b)).forEach((id) => {
-      const node = cfg.nodes[id], tall = HEIGHT[kind(id)] * size(id) * U
+      const node = cfg.nodes[id], tall = (node.dims ? node.dims[2] : HEIGHT[kind(id)] * size(id)) * U
       nodeEl[id] = svg('g', {}, nodeLayer)
       if (node.color) nodeEl[id].style.setProperty('--fill', COLORS[node.color] || node.color)
-      SHAPES[kind(id)](nodeEl[id], size(id))
+      if (node.dims) prism(nodeEl[id], ...node.dims)
+      else SHAPES[kind(id)](nodeEl[id], size(id))
       if (node.text) svg('text', { class: 'face', 'text-anchor': 'middle', dy: '.35em', y: -tall }, nodeEl[id]).textContent = node.text
       labelEl[id] = svg('g', {}, labelLayer)
       labelEl[id].dataset.label = node.label || ''
-      pill(labelEl[id], size(id) * U * 0.8 + 14, 'label')
-      badgeEl[id] = pill(labelEl[id], -tall - size(id) * U * 0.75 - 14, 'badge')
+      const reach = node.dims ? (node.dims[0] + node.dims[1]) / 2 * 0.62 : size(id) * 0.8
+      pill(labelEl[id], reach * U + 14, 'label')
+      badgeEl[id] = pill(labelEl[id], -tall - reach * U * 0.94 - 14, 'badge')
     })
 
     const key = html('ul', 'scene-legend', stage)

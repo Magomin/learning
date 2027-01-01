@@ -21,8 +21,13 @@ a { color: inherit; }
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px 20px; font-size: 16px; font-weight: 500; text-decoration: none; }
 .brand svg { flex: none; }
-.sidebar h2 { margin: 20px 8px 6px; font-size: 13px; line-height: 20px; font-weight: 400; color: var(--muted); }
-.sidebar ul { margin: 0; padding: 0; list-style: none; }
+.sidebar details { margin-top: 4px; }
+.sidebar summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 6px 8px; border-radius: 8px; font-weight: 500; cursor: pointer; list-style: none; }
+.sidebar summary::-webkit-details-marker { display: none; }
+.sidebar summary:hover { background: var(--rule); }
+.sidebar details[open] > summary { margin-bottom: 2px; }
+.sidebar ul { margin: 0 0 8px; padding: 0; list-style: none; }
+.sidebar .chapter { margin: 10px 8px 2px; font-size: 12px; line-height: 16px; color: var(--muted); }
 .sidebar li a {
   display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 6px 8px;
   border-radius: 8px; text-decoration: none;
@@ -68,8 +73,23 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
 .subjects li a { display: flex; justify-content: space-between; gap: 12px; padding: 12px 8px; border-radius: 6px; text-decoration: none; }
 .subjects li a:hover { background: var(--ground); }
 .subjects li a span { color: var(--muted); white-space: nowrap; }
-.subjects .later { margin: 12px 0 16px; padding-top: 12px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--muted); }
-.subjects .source { margin: auto 0 0; font-size: 13px; color: var(--muted); }
+.subjects .about { margin: 0 0 8px; font-size: 13px; line-height: 20px; color: var(--muted); }
+.subjects h2 a { text-decoration: none; } .subjects h2 a:hover { text-decoration: underline; }
+.subjects .source { margin: auto 0 0; padding-top: 12px; font-size: 13px; }
+.subjects a.picture:empty { height: 0; margin-bottom: 20px; border: 0; }
+
+/* A subject's page: the whole programme, chapter by chapter. */
+.chapters { margin-top: var(--gap); padding: 4px 20px; }
+.chapters section { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 4px 24px; padding: 14px 0; border-top: 1px solid var(--rule); }
+.chapters section:first-child { border-top: 0; }
+.chapters h2 { margin: 6px 0 0; font-size: 14px; line-height: 20px; }
+.chapters ul { margin: 0; padding: 0; list-style: none; }
+.chapters li a { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) auto; gap: 16px; padding: 6px 8px; margin: 0 -8px; border-radius: 6px; text-decoration: none; }
+.chapters li a:hover { background: var(--ground); }
+.chapters li b { font-weight: 500; }
+.chapters li span, .chapters li i, .chapters .empty p, .chapters .empty h2 { color: var(--muted); font-style: normal; }
+.chapters .empty p { margin: 6px 0 0; }
+.chapters .empty h2 { font-weight: 400; }
 
 /* Lesson: the scene across the canvas, then what to keep (7 of 12) beside the questions (5 of 12). */
 .after { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); align-items: start; }
@@ -113,6 +133,8 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
   .next-up { flex-direction: column; align-items: flex-start; }
   .onward { flex-direction: column; align-items: flex-start; }
   .subjects { grid-template-columns: minmax(0, 1fr); }
+  .chapters section, .chapters li a { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .chapters li a { padding: 8px; }
   .scene .tile { padding: 10px 12px; }
   .scene .tile b { font-size: 18px; line-height: 26px; }
   .scene-stage { padding: 4px 8px 12px; }

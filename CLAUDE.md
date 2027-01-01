@@ -4,25 +4,30 @@ Matthieu's lessons, every subject in one site, published at https://magomin.gith
 
 ## Layout
 
-- `index.html`: the home. One card per subject, with its lessons and its sources, and the next lesson to take.
-- `assets/course.js`: every subject, chapter and lesson. The sidebar and the home are drawn from it: a lesson missing from it cannot be reached.
-- `assets/app.js`, `assets/app.css`: the shell (sidebar, phone menu), the quizzes, and which lessons are finished (kept in the browser).
+- `index.html`: the home. One card per subject, and the next lesson to take.
+- `assets/course.js`: the list of subjects, in the order Matthieu ranked them (2027-01-01: AI Engineering, System design, Algorithms, Operating systems, Networking, BMS). It loads each `<subject>/subject.js`.
+- `assets/app.js`, `assets/app.css`: the shell (sidebar, phone menu), the quizzes, which lessons are finished (kept in the browser), the home and the subject pages.
 - `assets/scene.js`, `assets/scene.css`: the stepped isometric scenes.
-- `<subject>/`: one `/teach` workspace per subject (`system-design/`, `operating-systems/`, `algorithms/`, and each new thing he wants to learn), with its `MISSION.md`, `NOTES.md`, `RESOURCES.md`, `learning-records/` and `reference/`.
-- `<subject>/lessons/NNNN-name.html` with its scene's data in `NNNN-name.js` (it sets `window.SCENE`; the home reuses it as the subject's picture).
+- `<subject>/`: one `/teach` workspace per subject, with its `MISSION.md`, `NOTES.md`, `RESOURCES.md`, `learning-records/` and `reference/`, and:
+  - `subject.js`: its chapters and its lessons. The sidebar, the home and the subject's page are drawn from it: a lesson missing from it cannot be reached.
+  - `index.html`: the subject's page, its whole programme. The same file in every subject but for its name and `data-subject`.
+  - `lessons/NNNN-name.html` with its scene's data in `lessons/NNNN-name.js` (it sets `window.SCENE`; the home reuses it as the subject's picture).
+- `tools/sheet.sh`, `tools/sheet.html`: every step of one lesson in a single screenshot, to check it.
+
+`bms/` holds general knowledge of building management systems (sensors, controllers, BACnet, Modbus, KNX), from public sources. What is Cad&Lan's own stays in `cadlan-hub`.
 
 ## Where this differs from the teach skill
 
 - `/teach` is launched from a subject's folder, never from the root.
 - A new lesson is a copy of an existing one (`algorithms/lessons/0001-parentheses-equilibrees.html` and `.js`): the same page structure, the shared assets linked as `../../assets/…`, no stylesheet or script of its own. A component a second lesson would reuse goes in the root `assets/`.
-- A new lesson gets its line in `assets/course.js`, under its chapter, with a `pitch` (one sentence) and `preview` (the step its picture freezes on). A new subject gets its entry there, with its chapters and sources.
+- A new lesson gets its line in its subject's `subject.js`, under its chapter, with a `pitch` (one sentence) and `preview` (the step its picture freezes on, counted from 0). A new subject is a new folder with its `subject.js` and `index.html`, and its id added to `assets/course.js`.
 - A lesson is written for Matthieu's mission, in French, in his words. The free courses named as sources are read, cited and linked; their text and pictures are never copied.
-- Each answer of a quiz has the same number of words. A figure in a scene comes from the cited source, or the lesson says it is an invented example.
+- Each answer of a quiz has the same number of words, and the right answer is not always in the same place. A figure in a scene comes from the cited source, or the lesson says it is an invented example.
 - A change to `scene.js` or `scene.css` is copied back to `cadlan-hub/setup/claude/skills/teach/kit/`.
 - The look is one decision, recorded at the top of `assets/app.css` (style `achromatic-ledger` of the `design-taste-frontend` skill): no colour in the chrome, colour only in the scenes. A page that needs another look goes through that skill, not around it.
 
 ## Checking and shipping
 
-Open the lesson in a browser before showing it, at desktop and phone width, and walk every step: `python -m http.server` from the root, then `…/lessons/NNNN-name.html#4` opens on step 4. Overlapping labels and crossing lines show only there.
+From the root, with `python -m http.server 8765` running: `bash tools/sheet.sh <subject>/<file>` writes two pictures in `.context/sheets/`, every step of the scene with its text, and the lesson at phone width. Read both before showing the lesson: overlapping labels, lines through a box and a node outside the frame show only there. `…/lessons/NNNN-name.html#4` opens the lesson on step 4.
 
 Lessons and their assets are committed and pushed straight to `main`, which publishes them (GitHub Pages, from the root of `main`). Done when the lesson opens at its `magomin.github.io/learning/…` address and is listed on the home.
