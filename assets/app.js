@@ -41,6 +41,17 @@
     history.replaceState(null, '', location.pathname)
   }
 
+  // Spaced review: a finished lesson's questions come back 1, 3 then 7 days later; three reviews without a slip and it is mastered.
+  // A slip sends it back to tomorrow. REVIEW holds { lesson id: [reviews passed, day it is due] }; a finished lesson with no entry is due now.
+  // shortcut: the link to another device carries the finished lessons, not these dates; there, every carried lesson is due at once.
+  const REVIEW = 'learning:review', GAPS = [1, 3, 7]
+  const review = JSON.parse(localStorage.getItem(REVIEW) || '{}')
+  const day = (ahead = 0) => new Date(Date.now() + ahead * 864e5).toLocaleDateString('sv') // 2027-01-01, in his own time zone
+  const passed = (lesson) => (review[lesson.id] || [0])[0]
+  const mastered = (lesson) => done.has(lesson.id) && passed(lesson) >= GAPS.length
+  const due = (lesson) => done.has(lesson.id) && !mastered(lesson) && (review[lesson.id]?.[1] || '') <= day()
+  const plan = (lesson, n) => { review[lesson.id] = [n, day(GAPS[n] || 0)]; localStorage.setItem(REVIEW, JSON.stringify(review)) }
+
   // Where he stands is read from the finished lessons alone: a level every 5 lessons, six medals for the whole course,
   // and three per subject (a first lesson, half of those written, all of them).
   const PER_LEVEL = 5
@@ -149,6 +160,10 @@
 
   // A quiz: <div class="quiz"> with buttons, the right one carrying data-right, and a <p class="why">.
   const quizzes = [...document.querySelectorAll('.quiz')]
+  // the answers change place at each visit, so a review is not passed by remembering where the right one was
+  quizzes.forEach((quiz) => [...quiz.querySelectorAll('button')].sort(() => Math.random() - 0.5).forEach((button) => quiz.querySelector('.why').before(button)))
+  let slipped = false, verdict = ''
+  if (here && new URLSearchParams(location.search).has('revue')) addEventListener('load', () => quizzes[0]?.scrollIntoView())
   const onward = document.querySelector('.onward')
   const drawOnward = () => {
     if (!onward || !here) return
@@ -157,7 +172,7 @@
     const card = (lesson, label, cls) => el('a', { class: cls, href: lesson.href }, el('small', {}, label), el('b', {}, lesson.title))
     const before = mine[mine.indexOf(here) - 1]
     onward.replaceChildren(
-      el('span', {}, done.has(here.id) || !left ? 'Leçon terminée.' : `Encore ${plural(left, 'question')} pour terminer la leçon.`),
+      el('span', {}, left && due(here) ? `À réviser : ${plural(left, 'question')}.` : verdict || (done.has(here.id) || !left ? 'Leçon terminée.' : `Encore ${plural(left, 'question')} pour terminer la leçon.`)),
       before ? card(before, '← Leçon précédente', 'prev') : el('i'),
       after ? card(after, 'Leçon suivante →', 'next') : el('a', { class: 'next', href: `${root}${here.subject.id}/index.html` }, el('small', {}, 'Dernière leçon écrite'), el('b', {}, 'Retour au programme')),
     )
@@ -165,13 +180,20 @@
   quizzes.forEach((quiz) => quiz.querySelectorAll('button').forEach((button) => button.addEventListener('click', () => {
     if (quiz.classList.contains('done')) return
     // a wrong answer is struck out and the question stays open: a lesson is finished on three right answers, not three clicks
-    if (!button.hasAttribute('data-right')) { button.classList.add('wrong'); button.disabled = true; return }
+    if (!button.hasAttribute('data-right')) { button.classList.add('wrong'); button.disabled = true; slipped = true; return }
     quiz.classList.add('done')
     button.classList.add('right')
+    if (here && due(here) && quizzes.every((each) => each.classList.contains('done'))) {
+      const n = slipped ? 0 : passed(here) + 1
+      plan(here, n)
+      verdict = slipped ? 'Une erreur : la leçon revient demain.' : n >= GAPS.length ? 'Leçon maîtrisée : trois révisions sans erreur.' : `Révision réussie : la prochaine dans ${GAPS[n]} jours.`
+    }
     if (here && !done.has(here.id) && quizzes.every((each) => each.classList.contains('done'))) {
       const before = earned()
       done.add(here.id)
       save()
+      plan(here, 0)
+      verdict = 'Leçon terminée. Ses questions reviennent demain.'
       drawSidebar()
       // what this lesson has just unlocked, said once
       const fresh = earned().filter((name) => !before.includes(name))
@@ -237,6 +259,12 @@
     el('a', { class: 'button', href: left ? `${left.href}#${leftStep}` : next.href }, left ? `Reprendre à l'étape ${leftStep}` : finished === lessons.length ? 'Revoir la leçon' : 'Commencer la leçon'),
   )
 
+  const toReview = lessons.filter(due)
+  // put in place once the progress panel below is there, so that it sits above it
+  if (toReview.length) queueMicrotask(() => home.querySelector('.next-up').after(el('section', { class: 'panel review' },
+    el('header', {}, el('h2', {}, 'À réviser aujourd\'hui'), el('span', {}, plural(toReview.length, 'leçon'))),
+    el('ul', {}, ...toReview.map((lesson) => el('li', {}, el('a', { href: `${lesson.href}?revue` }, lesson.title, el('span', {}, `${lesson.subject.name} · révision ${passed(lesson) + 1} sur ${GAPS.length}`))))))))
+
   // Where he stands: the level, the medals of the whole course, one medal per subject with its three tiers as pips, and the link that carries it all to another device.
   const { n: lv, into } = level()
   const link = el('button', { type: 'button' }, 'Copier le lien pour un autre appareil')
@@ -248,7 +276,8 @@
   })
   home.querySelector('.next-up').after(el('section', { class: 'panel progress' },
     el('div', { class: 'level' }, el('small', {}, 'Niveau'), el('b', {}, String(lv)),
-      el('div', { class: 'meter' }, el('div', {}, el('i', { style: `width:${100 * into / PER_LEVEL}%` })), finished === lessons.length ? 'Tout est terminé' : `${plural(PER_LEVEL - into, 'leçon')} avant le niveau ${lv + 1}`)),
+      el('div', { class: 'meter' }, el('div', {}, el('i', { style: `width:${100 * into / PER_LEVEL}%` })), finished === lessons.length ? 'Tout est terminé' : `${plural(PER_LEVEL - into, 'leçon')} avant le niveau ${lv + 1}`),
+      el('p', {}, `${lessons.filter(mastered).length} sur ${finished} maîtrisée${lessons.filter(mastered).length > 1 ? 's' : ''} (trois révisions sans erreur)`)),
     el('div', {},
       el('ul', { class: 'medals' }, ...awards().map((award) => card(award))),
       el('ul', { class: 'medals' }, ...written().map((subject) => {

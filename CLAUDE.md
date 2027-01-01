@@ -6,7 +6,7 @@ Matthieu's lessons, every subject in one site, published at https://magomin.gith
 
 - `index.html`: the home. One card per subject, and the next lesson to take.
 - `assets/course.js`: the list of subjects, in the order Matthieu ranked them (2027-01-01: AI Engineering, System design, Algorithms, Operating systems, Networking, BMS). It loads each `<subject>/subject.js`.
-- `assets/app.js`, `assets/app.css`: the shell (sidebar, phone menu), the quizzes, which lessons are finished (kept in the browser), the home and the subject pages. A lesson is finished on its three right answers; the level (one every 5 lessons) and the medals are computed from the finished lessons, never stored; `index.html#p=…` carries the progress to another device.
+- `assets/app.js`, `assets/app.css`: the shell (sidebar, phone menu), the quizzes, which lessons are finished (kept in the browser), the home and the subject pages. A lesson is finished on its three right answers; the level (one every 5 lessons) and the medals are computed from the finished lessons, never stored; `index.html#p=…` carries the progress to another device. A finished lesson's questions come back 1, 3 then 7 days later (« À réviser aujourd'hui » on the home); three reviews without a slip and it is mastered.
 - `assets/scene.js`, `assets/scene.css`: the stepped isometric scenes.
 - `<subject>/`: one `/teach` workspace per subject, with its `MISSION.md`, `NOTES.md`, `RESOURCES.md`, `learning-records/` and `reference/`, and:
   - `subject.js`: its chapters and its lessons. The sidebar, the home and the subject's page are drawn from it: a lesson missing from it cannot be reached.
