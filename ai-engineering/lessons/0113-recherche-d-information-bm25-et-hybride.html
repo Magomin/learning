@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recherche d'information : BM25, dense, fusion · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Recherche d'information : BM25, dense, fusion</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main le score BM25 d'une fiche, fusionner deux classements avec RRF, et dire quel étage d'un moteur de recherche rattrape quel raté.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>BM25</b> note une fiche mot par mot : IDF (le mot rare pèse plus) × f × 2,5 / (f + 1,5 × frein de longueur). Répéter un mot rapporte de moins en moins (<i>k1</i> = 1,5), une fiche longue est freinée (<i>b</i> = 0,75). Il retrouve un code ou un nom au caractère près, et rate tout ce qui est dit avec d'autres mots.</li>
+<li>La recherche <b>dense</b> compare des vecteurs (<i>embeddings</i>) par cosinus : elle retrouve une reformulation sans aucun mot commun, et rate le code exact.</li>
+<li><b>RRF</b> fusionne deux classements sans toucher aux scores : chaque liste donne 1 / (60 + rang), on additionne. Une fiche trouvée par les deux passe devant.</li>
+<li>Un <i>cross-encoder</i> relit ensuite la question avec chaque candidate et reclasse : précis mais lent, donc seulement sur les 30 premières, pour en garder 5.</li>
+<li>Le chiffre à suivre d'abord : <i>Recall@k</i>, la part des questions dont la bonne fiche est dans les k premières. Ce que la recherche n'a pas ramené, rien ne le rattrape ensuite. Le dépôt cite aussi le MRR et le nDCG, le découpage des documents en morceaux (<i>chunking</i>), HyDE et SPLADE.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/14-information-retrieval-search">AI Engineering from Scratch, « Information Retrieval and Search »</a> (phase 05, leçon 14). Les formules de BM25 et de RRF, leurs réglages (1,5 ; 0,75 ; 60), les 384 dimensions et « 30 candidates, 5 gardées » en viennent. Les quatre fiches, la question, les flèches de l'étape dense et l'ordre donné par le reranker sont un exemple inventé, calculé ici avec ces formules.</p>
+<p class="cite">Source à lire : <a href="https://www.staff.city.ac.uk/~sbrp622/papers/foundations_bm25_review.pdf">Robertson et Zaragoza (2009), « The Probabilistic Relevance Framework: BM25 and Beyond »</a>, la référence que la leçon du dépôt donne pour BM25.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Dans BM25, un mot présent f fois dans une fiche de longueur moyenne reçoit la note f × 2,5 / (f + 1,5). Le mot est là 3 fois. Sa note ?</p>
+<button type="button">3</button>
+<button type="button">2,5</button>
+<button type="button" data-right>1,67</button>
+<p class="why">3 × 2,5 / (3 + 1,5) = 7,5 / 4,5 = 1,67. 3 serait une note qui monte en ligne droite avec f ; 2,5 est le plafond, que la note approche sans l'atteindre.</p>
+</div>
+<div class="quiz">
+<p>RRF : chaque liste donne 1 / (60 + rang) à ses fiches, et on additionne. Fiche A : rang 1 en BM25, absente de la liste dense. Fiche B : rang 2 dans les deux listes. Laquelle sort en tête ?</p>
+<button type="button" data-right>B, avec 0,0323</button>
+<button type="button">A, avec 0,0164</button>
+<button type="button">Égalité, à 0,0164</button>
+<p class="why">A : 1/61 = 0,0164. B : 1/62 + 1/62 = 0,0323. Être trouvée par les deux listes rapporte presque le double d'une première place dans une seule : RRF récompense l'accord.</p>
+</div>
+<div class="quiz">
+<p>Un moteur cherche par <i>embeddings</i> seulement (un vecteur par fiche, comparé par cosinus) dans des fiches de pannes. Tu tapes le code exact « E42 » : la fiche qui le contient sort 40e. Cause la plus probable ?</p>
+<button type="button">Un k1 réglé trop haut</button>
+<button type="button" data-right>Le vecteur brouille les codes</button>
+<button type="button">Un index inversé trop vieux</button>
+<p class="why">Un code n'a pas de sens que le modèle puisse placer : son vecteur ressemble à celui de n'importe quel autre code. k1 et l'index inversé appartiennent à BM25, que ce moteur n'utilise pas ; c'est justement BM25 qui retrouve un code au caractère près.</p>
+</div>
+<div class="quiz">
+<p>IDF de BM25 = ln(1 + (N − df + 0,5) / (df + 0,5)). La base a N = 10 fiches et le mot est dans df = 2 d'entre elles. Son IDF ? (ln 3,4 = 1,22 ; ln 4,4 = 1,48 ; ln 5 = 1,61)</p>
+<button type="button" data-right>1,48</button>
+<button type="button">1,22</button>
+<button type="button">1,61</button>
+<p class="why">(10 − 2 + 0,5) / (2 + 0,5) = 8,5 / 2,5 = 3,4, puis ln(1 + 3,4) = ln 4,4 = 1,48. 1,22 oublie le « 1 + » ; 1,61 est ln(N / df), une autre formule.</p>
+</div>
+<div class="quiz">
+<p>BM25 note un mot f × 2,5 / (f + 1,5 × (0,25 + 0,75 × longueur / longueur moyenne)). Une fiche de 20 mots, dans une base où la moyenne est de 10, contient le mot f = 2 fois. Sa note ?</p>
+<button type="button">1,43</button>
+<button type="button">1,00</button>
+<button type="button" data-right>1,08</button>
+<p class="why">0,25 + 0,75 × 20/10 = 1,75 ; 1,5 × 1,75 = 2,625 ; 2 × 2,5 / (2 + 2,625) = 1,08. 1,43 ignore la longueur (bas = 3,5) ; 1,00 multiplie 1,5 par 2 sans passer par le 0,25 et le 0,75.</p>
+</div>
+<div class="quiz">
+<p>Tu testes ton moteur sur 20 questions dont tu connais la bonne fiche. Pour 14 questions elle sort dans les 5 premiers résultats ; pour 3, entre le 6e et le 10e ; pour 3, elle ne sort pas. Que vaut le Recall@5 ?</p>
+<button type="button">85 %</button>
+<button type="button" data-right>70 %</button>
+<button type="button">15 %</button>
+<p class="why">Recall@5 = part des questions dont la bonne fiche est dans les 5 premières : 14 / 20 = 70 %. 85 % est le Recall@10 (17 / 20) ; 15 % est la part des questions où la fiche manque.</p>
+</div>
+<div class="quiz">
+<p>Pour la même question, BM25 donne 12,4 à une fiche et la recherche dense donne 0,83 à une autre. Pourquoi RRF additionne-t-elle 1 / (60 + rang) plutôt que ces deux scores ?</p>
+<button type="button">Les rangs se trient plus vite</button>
+<button type="button" data-right>Leurs échelles ne se comparent pas</button>
+<button type="button">Le cosinus est toujours plus fiable</button>
+<p class="why">Un score BM25 n'a pas de plafond, un cosinus ne dépasse pas 1 : additionnés tels quels, BM25 écraserait tout. Le rang, lui, veut dire la même chose dans les deux listes. Aucune des deux méthodes n'est « toujours » la plus fiable : chacune rattrape les ratés de l'autre.</p>
+</div>
+<div class="quiz">
+<p>Exemple inventé : ta base a 1 000 000 de fiches et un <i>cross-encoder</i> (il lit la question et une fiche ensemble) met 5 ms par paire. Temps pour une question sur toute la base, puis sur 30 candidates seulement ?</p>
+<button type="button" data-right>83 minutes, puis 0,15 s</button>
+<button type="button">5 secondes, puis 0,15 s</button>
+<button type="button">83 minutes, puis 6 s</button>
+<p class="why">1 000 000 × 5 ms = 5 000 s, soit 83 minutes ; 30 × 5 ms = 150 ms. C'est pour cela que le reranker ne passe qu'après BM25, dense et la fusion, sur une poignée de candidates.</p>
+</div>
+<div class="quiz">
+<p>Ton moteur garde les 2 premières fiches de BM25 et les 2 premières de la recherche dense, les fusionne, puis un reranker reclasse ces candidates. La bonne fiche est 3e des deux côtés. Le reranker peut-il la remonter ?</p>
+<button type="button">Oui : il relit la base</button>
+<button type="button">Oui : RRF additionne ses rangs</button>
+<button type="button" data-right>Non : elle n'est pas candidate</button>
+<p class="why">Le reranker ne note que ce qu'on lui tend. Une fiche coupée avant la fusion est perdue pour toute la suite : il faut élargir les listes (30 dans le dépôt, pas 2) et surveiller le Recall@k de cette première étape.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0113-recherche-d-information-bm25-et-hybride.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

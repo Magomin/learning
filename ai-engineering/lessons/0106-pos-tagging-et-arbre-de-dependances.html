@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>POS tagging et arbre de dépendances · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>POS tagging et arbre de dépendances</h1>
+<p class="lede">Ce que tu gagnes : savoir comment un tagger choisit la nature de chaque mot (le tag le plus fréquent, puis un HMM décodé par Viterbi), refaire un de ses scores à la main, et lire un arbre de dépendances.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le <i>POS tagging</i> donne à chaque mot sa catégorie grammaticale. Deux jeux de tags : Penn Treebank (36 tags, anglais, très fin) et Universal Dependencies (17 tags, les mêmes pour toutes les langues).</li>
+<li>Le plancher : donner à chaque mot son tag le plus fréquent dans les données. Il ignore le contexte et rate les mots jamais vus.</li>
+<li>Un HMM multiplie, mot après mot, une <i>transition</i> (ce tag après le précédent) et une <i>emission</i> (ce mot sous ce tag). Viterbi trouve la meilleure suite en remplissant une table, sans noter toutes les suites.</li>
+<li>Un HMM ne voit que le tag d'avant, et il vaut ses données : avec les 6 phrases du dépôt, « The cat chased the dog » reçoit AUX pour « chased », parce qu'aucun VERB n'y est suivi d'un DET. Les modèles suivants (CRF, puis <i>transformers</i>) regardent plus d'indices.</li>
+<li>Le <i>dependency parsing</i> donne à chaque mot une seule tête et un lien nommé : n mots, n − 1 liens, la racine n'a pas de tête. On le demande à une bibliothèque (spaCy, stanza), on ne le code pas.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/07-pos-tagging-parsing">AI Engineering from Scratch, « POS Tagging and Syntactic Parsing »</a> (phase 5, leçon 07). Les 6 phrases d'entraînement, les deux taggers, le lissage à 0,01 et Viterbi en viennent. La phrase « The dog chased mice » et son arbre sont un exemple inventé ; tous les chiffres (comptes, 211 millionièmes, table de Viterbi, le tag AUX de « The cat chased the dog ») sont recalculés ici à partir des 6 phrases.</p>
+<p class="cite">Source à lire : <a href="https://web.stanford.edu/~jurafsky/slp3/">Jurafsky et Martin, « Speech and Language Processing »</a>, chapitres 8 et 18, le manuel que cite le dépôt pour le POS tagging et le parsing.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Dans les données, « book » est NOUN 12 fois et VERB 5 fois. Le tagger « tag le plus fréquent » lit « Book a flight ». Quel tag donne-t-il à « Book » ?</p>
+<button type="button">VERB</button>
+<button type="button">DET</button>
+<button type="button" data-right>NOUN</button>
+<p class="why">Il ne regarde que le mot : 12 fois NOUN contre 5 fois VERB, donc NOUN. Ici c'est faux (« Book » est un verbe), et c'est la limite de ce tagger : il ignore le contexte.</p>
+</div>
+<div class="quiz">
+<p>Après un DET, les données comptent 40 NOUN, 8 ADJ et 2 ADV. Sans lissage, quelle est la transition P(ADJ après DET) ?</p>
+<button type="button" data-right>16 %</button>
+<button type="button">20 %</button>
+<button type="button">8 %</button>
+<p class="why">8 ADJ sur 40 + 8 + 2 = 50 suites : 8 / 50 = 16 %. 20 % divise par les seuls NOUN ; 8 est un compte, pas une part.</p>
+</div>
+<div class="quiz">
+<p>Un HMM lit « The dog chased mice ». Il n'a jamais vu « chased » et lui donne pourtant VERB. Sur quoi s'appuie-t-il ?</p>
+<button type="button">La forme du mot</button>
+<button type="button" data-right>Les tags des voisins</button>
+<button type="button">Le tag par défaut</button>
+<p class="why">Pour un mot inconnu l'emission ne dit presque rien. Ce sont les transitions qui décident : un VERB suit souvent un NOUN, et un NOUN peut suivre un VERB.</p>
+</div>
+<div class="quiz">
+<p>Après un NOUN : P(VERB) = 0,5 et P(NOUN) = 0,1. Le mot « runs » : P(runs sous VERB) = 0,02 et P(runs sous NOUN) = 0,04. Score = transition × emission. Quel tag gagne pour « runs » ?</p>
+<button type="button">NOUN, score 0,04</button>
+<button type="button" data-right>VERB, score 0,01</button>
+<button type="button">VERB, score 0,52</button>
+<p class="why">VERB : 0,5 × 0,02 = 0,01. NOUN : 0,1 × 0,04 = 0,004. VERB gagne, même si le mot seul penche vers NOUN. 0,52 additionne au lieu de multiplier.</p>
+</div>
+<div class="quiz">
+<p>Un jeu de 3 tags, une phrase de 4 mots. Combien de suites de tags différentes faudrait-il noter sans Viterbi ?</p>
+<button type="button">12</button>
+<button type="button">64</button>
+<button type="button" data-right>81</button>
+<p class="why">3 choix pour chacun des 4 mots : 3 × 3 × 3 × 3 = 81. 12 (3 × 4) est le nombre de cases de la table de Viterbi ; 64 est 4³, les rôles inversés.</p>
+</div>
+<div class="quiz">
+<p>Une phrase de 7 mots a un arbre de dépendances complet. Combien de liens tête → dépendant compte-t-il ?</p>
+<button type="button" data-right>6</button>
+<button type="button">7</button>
+<button type="button">14</button>
+<p class="why">Chaque mot a exactement une tête, sauf la racine qui n'en a pas : 7 − 1 = 6 liens.</p>
+</div>
+<div class="quiz">
+<p>Un HMM entraîné sur 6 phrases n'y a jamais vu un VERB suivi d'un DET. Il étiquette AUX le verbe de « The cat chased the dog ». Quelle cause ?</p>
+<button type="button">Le mot est trop long</button>
+<button type="button">Viterbi a oublié un chemin</button>
+<button type="button" data-right>Trop peu de phrases d'entraînement</button>
+<p class="why">Une transition jamais vue vaut presque 0, même si elle est banale en anglais. Viterbi trouve bien la meilleure suite, mais d'après des comptes trop pauvres.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi Viterbi additionne-t-il des logarithmes au lieu de multiplier les probabilités ?</p>
+<button type="button" data-right>Les produits deviennent trop petits</button>
+<button type="button">Les logarithmes sont toujours positifs</button>
+<button type="button">L'addition change le meilleur chemin</button>
+<p class="why">Un produit de dizaines de petites probabilités finit arrondi à 0 par la machine. Le log d'un produit est la somme des logs, et le classement des chemins reste le même.</p>
+</div>
+<div class="quiz">
+<p>Arbre de « Ada wrote programs » : « wrote » est la racine, « Ada » son nsubj (sujet), « programs » son obj (objet). Quel triplet sujet, verbe, objet en sort ?</p>
+<button type="button">programs, wrote, Ada</button>
+<button type="button" data-right>Ada, wrote, programs</button>
+<button type="button">wrote, Ada, programs</button>
+<p class="why">Le nsubj de la racine est le sujet, la racine est le verbe, son obj est l'objet : (Ada, wrote, programs).</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0106-pos-tagging-et-arbre-de-dependances.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CNN et RNN pour le texte · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>CNN et RNN pour le texte</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main ce qu'un filtre de convolution sort sur une phrase, suivre l'état d'un RNN mot après mot, et dire pourquoi un RNN simple oublie le début d'un long texte.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <b>filtre</b> de largeur k est un détecteur de suite de k mots : somme des produits case par case, plus un biais, puis ReLU (un négatif devient 0). Il glisse sur la phrase : n mots donnent n − k + 1 sorties.</li>
+<li>Le <i>max-pooling</i> garde la plus grande sortie de chaque filtre : une liste de taille fixe, quelle que soit la longueur du texte, mais la place du motif est perdue.</li>
+<li>Un <b>RNN</b> met à jour un état à chaque mot : h = tanh(score du mot + poids × h d'avant). Les mêmes poids à chaque pas ; l'état porte ce qui a été lu.</li>
+<li>Le gradient qui remonte est multiplié à chaque pas : un facteur sous 1 l'éteint (0,9<sup>100</sup> ≈ 0,00003), un facteur au-dessus de 1 le fait exploser. <i>LSTM</i> et <i>GRU</i> gardent une mémoire protégée par des <i>gates</i>.</li>
+<li>Aussi dans le dépôt : le RNN <i>bidirectional</i> (un sens puis l'autre, collés), le choix du pooling sur les états d'un LSTM, et quand ces modèles servent encore : petit appareil, texte qui arrive au fil de l'eau, peu de données.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/08-cnns-rnns-for-text">AI Engineering from Scratch, « CNNs and RNNs for Text »</a> (phase 05, leçon 08). Le filtre vu comme un détecteur de n-gramme, le max-pooling, la formule de l'état du RNN, le gradient en 0,9 puissance le nombre de pas et les 3 largeurs × 100 filtres en viennent. La phrase « ce film pas bon », ses embeddings à deux nombres, les poids du filtre et du RNN, et la courbe à 0,99 sont inventés et calculés ici.</p>
+<p class="cite">Source à lire : <a href="https://colah.github.io/posts/2015-08-Understanding-LSTMs/">Christopher Olah, « Understanding LSTM Networks »</a> (2015), que le dépôt cite pour ses schémas du LSTM.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un filtre de largeur 2 : poids [1 ; 0] sur le mot 1, [0 ; 1] sur le mot 2, biais −0,5, puis ReLU (un négatif devient 0). Mot 1 = [0,8 ; 0,1], mot 2 = [0,2 ; 0,6]. Que sort le filtre ?</p>
+<button type="button" data-right>0,9</button>
+<button type="button">1,4</button>
+<button type="button">1,2</button>
+<p class="why">1 × 0,8 + 0 × 0,1 + 0 × 0,2 + 1 × 0,6 − 0,5 = 0,9. 1,4 oublie le biais ; 1,2 additionne les quatre nombres sans regarder les poids.</p>
+</div>
+<div class="quiz">
+<p>Sur une phrase de cinq mots, un filtre de largeur 2 sort [0 ; 0,4 ; 1,1 ; 0,2]. Que garde le max-pooling ?</p>
+<button type="button">1,7</button>
+<button type="button" data-right>1,1</button>
+<button type="button">0,425</button>
+<p class="why">Le max-pooling garde la plus grande sortie : 1,1. 1,7 est la somme, 0,425 la moyenne : ce seraient d'autres poolings.</p>
+</div>
+<div class="quiz">
+<p>Un RNN : h = tanh(x + 0,5 × h d'avant), en partant de h = 0. Il lit x = 1 puis x = 0. On donne tanh(1) = 0,76 et tanh(0,38) = 0,36. Que vaut h après le second mot ?</p>
+<button type="button">0</button>
+<button type="button">0,76</button>
+<button type="button" data-right>0,36</button>
+<p class="why">Premier mot : tanh(1 + 0) = 0,76. Second : tanh(0 + 0,5 × 0,76) = tanh(0,38) = 0,36. Répondre 0 oublie l'état ; 0,76 oublie de le mettre à jour.</p>
+</div>
+<div class="quiz">
+<p>Le gradient d'un RNN simple est multiplié par 0,8 à chaque pas remonté. Que reste-t-il d'un gradient de 1 après 3 pas ?</p>
+<button type="button">2,4</button>
+<button type="button" data-right>0,512</button>
+<button type="button">0,4</button>
+<p class="why">0,8 × 0,8 × 0,8 = 0,512. On multiplie à chaque pas : 2,4 multiplie 0,8 par 3, et 0,4 retire 0,2 trois fois.</p>
+</div>
+<div class="quiz">
+<p>Une phrase de 7 mots passe sous un filtre de largeur 3, qui avance d'un mot à la fois. Combien de sorties avant le max-pooling ?</p>
+<button type="button">7</button>
+<button type="button">4</button>
+<button type="button" data-right>5</button>
+<p class="why">La fenêtre peut commencer aux mots 1, 2, 3, 4 et 5 : 7 − 3 + 1 = 5 sorties. Au mot 6 elle dépasserait la phrase.</p>
+</div>
+<div class="quiz">
+<p>Un RNN simple classe bien des avis de 10 mots. Sur des avis de 200 mots dont le mot décisif est le premier, il échoue, même après un long entraînement. Quelle cause ?</p>
+<button type="button" data-right>Gradient éteint en route</button>
+<button type="button">Filtres trop peu nombreux</button>
+<button type="button">Vocabulaire devenu trop grand</button>
+<p class="why">L'erreur doit remonter 199 pas pour corriger ce que le réseau retient du premier mot, multipliée à chaque pas : il n'en reste rien. Un RNN n'a pas de filtres, et le vocabulaire ne dépend pas de la longueur.</p>
+</div>
+<div class="quiz">
+<p>Dans un RNN, le gradient est multiplié par 1,1 à chaque pas remonté. Sur 100 pas, 1,1<sup>100</sup> ≈ 13 781. Que se passe-t-il à l'entraînement ?</p>
+<button type="button">Il s'éteint</button>
+<button type="button">Il stagne</button>
+<button type="button" data-right>Il explose</button>
+<p class="why">Au-dessus de 1, chaque pas grossit le gradient : les poids reçoivent des corrections énormes et l'entraînement diverge. Il s'éteint quand le facteur est sous 1.</p>
+</div>
+<div class="quiz">
+<p>« pas bon » est au début d'un avis et à la fin d'un autre. Après max-pooling, le filtre qui le détecte donne 1,3 pour les deux. Qu'est-ce que le modèle ne sait plus ?</p>
+<button type="button" data-right>La place du motif</button>
+<button type="button">L'ordre des deux mots</button>
+<button type="button">La force du motif</button>
+<p class="why">Le max garde la valeur, pas l'endroit où elle a été trouvée. L'ordre des deux mots, lui, est vu par le filtre : « bon pas » ne donnerait pas 1,3.</p>
+</div>
+<div class="quiz">
+<p>Filtre de largeur 2 : poids [1 ; 0] sur le mot 1, [0 ; 1] sur le mot 2, biais −0,5, puis ReLU. « non » = [0,8 ; 0], « top » = [0,1 ; 0,7]. Que sort-il sur « top non » ?</p>
+<button type="button">1,0</button>
+<button type="button" data-right>0</button>
+<button type="button">−0,4</button>
+<p class="why">Mot 1 = top : 1 × 0,1. Mot 2 = non : 1 × 0. 0,1 + 0 − 0,5 = −0,4, que ReLU ramène à 0. 1,0 est la sortie pour « non top » : le filtre voit l'ordre.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0107-cnn-et-rnn-pour-le-texte.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word2Vec à la main · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Word2Vec à la main</h1>
+<p class="lede">Ce que tu gagnes : fabriquer les paires d'entraînement de Word2Vec, faire un pas de <i>negative sampling</i> à la main, et expliquer pourquoi deux mots de sens voisin finissent avec des vecteurs proches.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un mot se connaît à ses voisins. <i>Skip-gram</i> : chaque mot du texte est un centre, et chaque mot de sa fenêtre forme avec lui une paire vraie (centre, voisin).</li>
+<li>Deux tables, W (mot au centre) et W′ (mot voisin). Score d'une paire : produit scalaire, puis sigmoid. Cible 1 pour une paire vraie, 0 pour quelques faux voisins tirés au hasard : c'est le <i>negative sampling</i>, qui évite de comparer le centre à tout le vocabulaire.</li>
+<li>Un pas : chaque vecteur bouge de <b>−learning rate × erreur × l'autre vecteur</b>. Le vrai voisin et le centre se rapprochent, le faux voisin s'écarte.</li>
+<li>Deux mots entourés des mêmes voisins sont tirés vers les mêmes vecteurs : ils finissent proches dans W, et des directions prennent un sens (king − man + woman tombe près de queen, que le dépôt montre sur les vecteurs appris sur Google News).</li>
+<li>Limites : un seul vecteur par mot, quel que soit son sens dans la phrase, et aucun vecteur pour un mot jamais vu. En pratique, selon le dépôt, on passe par <code>gensim</code> ou des vecteurs déjà entraînés ; la variante CBOW fait l'inverse, deviner le centre depuis ses voisins.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/03-word-embeddings-word2vec">AI Engineering from Scratch, « Word Embeddings — Word2Vec from Scratch »</a> (phase 05, leçon 03). La phrase et ses paires, les deux tables, le score, les erreurs et les trois mises à jour en viennent ; les vecteurs à 2 nombres, le learning rate de 0,5, l'entraînement en 2 dimensions (lancé ici sur les dix phrases de son code) et les positions de man, woman, king et queen sont inventés ou calculés ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1411.2738">Rong, 2014, « word2vec Parameter Learning Explained »</a>, citée par la leçon du dépôt pour le détail des mises à jour.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Skip-gram, phrase « we love green tea today », fenêtre de 1 mot de chaque côté. Quelles paires (centre, voisin) donne le centre « green » ?</p>
+<button type="button">(green, we) et (green, today)</button>
+<button type="button" data-right>(green, love) et (green, tea)</button>
+<button type="button">(green, tea) et (green, today)</button>
+<p class="why">Fenêtre de 1 : le mot juste avant, « love », et le mot juste après, « tea ». « we » et « today » sont à 2 mots ; et la fenêtre regarde des deux côtés, pas seulement à droite.</p>
+</div>
+<div class="quiz">
+<p>Vecteur centre [1 ; 3], vecteur voisin [2 ; −1]. Le score est leur produit scalaire, la probabilité sa sigmoid (sigmoid(−1) = 0,27 ; sigmoid(1) = 0,73 ; sigmoid(5) = 0,99). C'est une paire vraie, cible 1. Erreur = probabilité − cible ?</p>
+<button type="button" data-right>−0,73</button>
+<button type="button">0,27</button>
+<button type="button">−0,27</button>
+<p class="why">Score : 1 × 2 + 3 × (−1) = −1, probabilité 0,27, erreur 0,27 − 1 = −0,73. 0,27 serait l'erreur d'un faux voisin (cible 0) ; −0,27 vient d'un score de +1, le signe du −1 oublié.</p>
+</div>
+<div class="quiz">
+<p>Tu entraînes Word2Vec avec les paires vraies seulement, sans tirer aucun faux voisin. Que deviennent les vecteurs ?</p>
+<button type="button">Ils restent à leur départ</button>
+<button type="button">Les mots rares s'écartent seuls</button>
+<button type="button" data-right>Tous se rapprochent, sans distinction</button>
+<p class="why">Une paire vraie ne fait que rapprocher. Sans contre-exemple, rien ne repousse : tous les scores montent ensemble et les vecteurs ne distinguent plus rien. Les faux voisins, cible 0, sont ce qui écarte.</p>
+</div>
+<div class="quiz">
+<p>Skip-gram sur une phrase de 5 mots, fenêtre de 2 mots de chaque côté. Combien de paires (centre, voisin) en tout ?</p>
+<button type="button">20</button>
+<button type="button" data-right>14</button>
+<button type="button">10</button>
+<p class="why">Voisins par position : 2, 3, 4, 3, 2, soit 14. Seul le mot du milieu a ses 4 voisins ; 20 oublie que la fenêtre est coupée aux bords, 10 ne compte qu'un côté.</p>
+</div>
+<div class="quiz">
+<p>Faux voisin u = [1 ; 2], centre v = [2 ; 0]. La sigmoid du score vaut 0,88, la cible 0 : erreur +0,88. Learning rate 0,5. Règle : u ← u − learning rate × erreur × v. Nouveau u ?</p>
+<button type="button">[1,88 ; 2]</button>
+<button type="button">[0,56 ; 1,12]</button>
+<button type="button" data-right>[0,12 ; 2]</button>
+<p class="why">0,5 × 0,88 = 0,44, fois v = [0,88 ; 0]. u = [1 − 0,88 ; 2 − 0] = [0,12 ; 2] : il s'écarte de v. [1,88 ; 2] ajoute au lieu de retrancher ; [0,56 ; 1,12] multiplie par u au lieu de v.</p>
+</div>
+<div class="quiz">
+<p>Vecteurs à 2 nombres : paris [4 ; 1], france [3 ; 0], japan [1 ; 2]. Pour chercher « la capitale du Japon », on calcule paris − france + japan. Quel point ?</p>
+<button type="button" data-right>[2 ; 3]</button>
+<button type="button">[6 ; −1]</button>
+<button type="button">[0 ; 1]</button>
+<p class="why">[4 − 3 + 1 ; 1 − 0 + 2] = [2 ; 3] ; le mot dont le vecteur est le plus proche de ce point est la réponse. [6 ; −1] est paris + france − japan ; [0 ; 1] est france − paris + japan.</p>
+</div>
+<div class="quiz">
+<p>Dans un modèle Word2Vec, les plus proches voisins de « bank » mêlent « river » et « loan », et un classifieur ne sait pas de quel sens il s'agit. Quelle est la cause ?</p>
+<button type="button">Trop de faux voisins tirés</button>
+<button type="button" data-right>Un seul vecteur par mot</button>
+<button type="button">Une fenêtre bien trop étroite</button>
+<p class="why">Word2Vec range toutes les occurrences d'un mot dans la même ligne de W : la rive et la banque partagent un vecteur, tiré vers les voisins des deux sens. Ni la fenêtre ni le nombre de faux voisins n'y changent rien.</p>
+</div>
+<div class="quiz">
+<p>Dans un corpus, « kitten » et « puppy » ne sont jamais dans la même phrase. Après l'entraînement Word2Vec, leurs vecteurs sont pourtant voisins. Pourquoi ?</p>
+<button type="button" data-right>Ils partagent les mêmes voisins</button>
+<button type="button">Ils ont la même fréquence</button>
+<button type="button">Ils ont autant de lettres</button>
+<p class="why">Chacun est tiré vers les vecteurs de ses voisins (« slept », « on », « the »…). Mêmes voisins, mêmes tractions : ils arrivent au même endroit sans s'être jamais croisés. Le modèle ne regarde ni les lettres ni, directement, la fréquence.</p>
+</div>
+<div class="quiz">
+<p>Ton Word2Vec est entraîné. À l'usage arrive un mot absent de tout le texte d'entraînement. Que peut-il renvoyer pour ce mot ?</p>
+<button type="button">Le vecteur du mot voisin</button>
+<button type="button">Un vecteur moyen du vocabulaire</button>
+<button type="button" data-right>Aucun vecteur : mot inconnu</button>
+<p class="why">W a une ligne par mot vu à l'entraînement, et rien d'autre : pas de ligne, pas de vecteur. Composer un vecteur à partir de morceaux de mots est ce qu'ajoute fastText, à la leçon suivante du dépôt.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0102-word2vec-a-la-main.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

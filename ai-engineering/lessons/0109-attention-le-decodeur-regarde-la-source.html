@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attention : le décodeur regarde toute la source · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Attention : le décodeur regarde toute la source</h1>
+<p class="lede">Ce que tu gagnes : refaire à la main le calcul qui a débloqué la traduction en 2014 (un score par mot source, softmax, moyenne pesée) et lire une <i>alignment matrix</i> sans lui faire dire plus qu'elle ne dit.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Sans attention, le décodeur ne reçoit qu'un vecteur pour toute la phrase. Avec, l'encoder garde un état par mot et le décodeur reçoit un contexte refait à chaque mot qu'il écrit.</li>
+<li>Trois gestes, toujours les mêmes : un score entre l'état du décodeur et chaque état de l'encoder, <i>softmax</i> pour en faire des poids qui font 100 %, puis la moyenne des états pesée par ces poids.</li>
+<li>Deux façons de calculer le score. Luong, <i>dot</i> : le produit scalaire s · h, qui exige deux vecteurs de même taille (sa variante <i>general</i> glisse une matrice apprise entre les deux). Bahdanau, <i>additive</i> : un petit réseau appris, v · tanh(W s + U h), qui accepte des tailles différentes.</li>
+<li>Le pont vers les transformers : l'état du décodeur est la <i>query</i>, les états de l'encoder servent à la fois de <i>keys</i> et de <i>values</i>. La leçon <a href="0007-attention.html">« Attention : un token regarde les autres »</a> applique le même calcul à l'intérieur d'une seule phrase.</li>
+<li>Les poids se lisent comme un indice de ce que le modèle regardait, jamais comme la preuve de son raisonnement.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/10-attention-mechanism">AI Engineering from Scratch, « Attention Mechanism — The Breakthrough »</a> (phase 05, leçon 10). Les trois états de l'encoder, les deux états du décodeur et les poids 0,464 ; 0,305 ; 0,231 en viennent ; les scores, les seconds poids et les contextes sont recalculés ici à partir de ces vecteurs. Les mots français « chat » et « tapis » donnés aux deux étapes du décodeur sont ajoutés ici pour suivre l'exemple.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1409.0473">Bahdanau, Cho, Bengio (2014), « Neural Machine Translation by Jointly Learning to Align and Translate »</a> : l'article qui introduit ce mécanisme.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>L'état du décodeur est s = [1, 2]. États de l'encoder : « red » [3, 0], « big » [1, 1], « house » [0, 2]. Score = produit scalaire s · h. Quel mot source reçoit le plus gros poids ?</p>
+<button type="button">« red »</button>
+<button type="button">« big »</button>
+<button type="button" data-right>« house »</button>
+<p class="why">Scores : 1 × 3 + 2 × 0 = 3 ; 1 × 1 + 2 × 1 = 3 ; 1 × 0 + 2 × 2 = 4. Le plus gros score, celui de « house », donne le plus gros poids. Le 3 de « red » saute aux yeux, mais il tombe en face du 1 de s.</p>
+</div>
+<div class="quiz">
+<p>Poids d'attention : 0,5 ; 0,25 ; 0,25. États de l'encoder : [4, 0], [0, 8], [4, 4]. Quel est le contexte ?</p>
+<button type="button" data-right>[3, 3]</button>
+<button type="button">[8, 12]</button>
+<button type="button">[4, 0]</button>
+<p class="why">0,5 × [4, 0] + 0,25 × [0, 8] + 0,25 × [4, 4] = [2, 0] + [0, 2] + [1, 1] = [3, 3]. [8, 12] est la somme sans les poids ; [4, 0] ne garde que l'état le plus pesé, alors que tous comptent.</p>
+</div>
+<div class="quiz">
+<p>La phrase source passe de 5 à 50 mots. Avec attention, que reçoit le décodeur à chaque mot qu'il écrit ?</p>
+<button type="button">Le même vecteur</button>
+<button type="button" data-right>Un contexte recalculé</button>
+<button type="button">Cinquante vecteurs collés</button>
+<p class="why">À chaque mot écrit, l'état du décodeur change, donc les poids et leur moyenne pesée aussi. Le contexte garde la taille d'un seul état, quelle que soit la longueur de la phrase.</p>
+</div>
+<div class="quiz">
+<p>Deux mots source, de scores 0 et 0,69. On donne e<sup>0</sup> = 1 et e<sup>0,69</sup> ≈ 2. Quel poids softmax reçoit le second ?</p>
+<button type="button" data-right>0,67</button>
+<button type="button">0,69</button>
+<button type="button">2</button>
+<p class="why">Softmax divise chaque e<sup>score</sup> par leur total : 2 / (1 + 2) ≈ 0,67. Le score lui-même (0,69) n'est pas un poids, et un poids ne dépasse jamais 1.</p>
+</div>
+<div class="quiz">
+<p>Les scores 0,94 ; 0,52 ; 0,24 donnent par softmax les poids 46 %, 31 % et 23 %. On multiplie les trois scores par 10. Le poids du premier mot :</p>
+<button type="button">Reste à 46 %</button>
+<button type="button" data-right>Monte à 98 %</button>
+<button type="button">Tombe à 33 %</button>
+<p class="why">Softmax réagit aux écarts entre scores, pas à leurs rapports : 9,4 ; 5,2 ; 2,4 sont bien plus écartés, et le premier prend 98 %. Des scores proches donnent un partage doux, des scores écartés un partage tranché.</p>
+</div>
+<div class="quiz">
+<p>Un traducteur encoder-decoder sans attention traduit bien les phrases de 5 mots et rate celles de 80. Quelle cause est la plus probable ?</p>
+<button type="button">Un learning rate trop grand</button>
+<button type="button">Un vocabulaire cible trop petit</button>
+<button type="button" data-right>Un seul vecteur pour tout</button>
+<p class="why">Toute la phrase doit tenir dans le dernier état de l'encoder, de taille fixe. C'est un défaut de structure, pas d'entraînement : les deux autres causes abîmeraient aussi les phrases courtes.</p>
+</div>
+<div class="quiz">
+<p>Score par produit scalaire (Luong <i>dot</i>). L'état du décodeur a 4 nombres, chaque état de l'encoder en a 8. Que se passe-t-il ?</p>
+<button type="button" data-right>Le produit scalaire est impossible</button>
+<button type="button">Les quatre derniers sont ignorés</button>
+<button type="button">Le score vaut toujours zéro</button>
+<p class="why">Un produit scalaire multiplie position par position : il faut deux vecteurs de même taille. Ici il faut la variante <i>general</i> (une matrice apprise entre les deux) ou le score additif de Bahdanau.</p>
+</div>
+<div class="quiz">
+<p>Une phrase source de 6 mots, une traduction de 4 mots. Combien de poids contient l'alignment matrix ?</p>
+<button type="button">10</button>
+<button type="button" data-right>24</button>
+<button type="button">36</button>
+<p class="why">Une ligne par mot écrit, une colonne par mot source : 4 × 6 = 24 poids, et chacune des 4 lignes fait 100 %.</p>
+</div>
+<div class="quiz">
+<p>Dans une alignment matrix, sur la ligne du mot écrit « not », le poids du mot source « pas » vaut 0,9. Qu'as-tu le droit d'en conclure ?</p>
+<button type="button">La preuve de son raisonnement</button>
+<button type="button">Une erreur dans le softmax</button>
+<button type="button" data-right>Un indice, pas une preuve</button>
+<p class="why">Un poids fort dit où le contexte a surtout puisé. Mais sur certaines tâches on peut remplacer les poids par d'autres sans changer la réponse (Jain et Wallace, 2019) : pour affirmer une cause, il faut un test où l'on retire ou change le mot.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0109-attention-le-decodeur-regarde-la-source.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

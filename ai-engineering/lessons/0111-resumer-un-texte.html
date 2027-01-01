@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Résumer un texte · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Résumer un texte</h1>
+<p class="lede">Ce que tu gagnes : choisir à la main les phrases d'un résumé avec TextRank, noter un résumé avec ROUGE, et savoir pourquoi un bon score ROUGE ne prouve pas qu'un résumé dit vrai.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Résumé <b>extractif</b> : on choisit des phrases du texte et on les recopie. Rien n'est inventé, mais une phrase sortie de son contexte peut encore tromper. Résumé <b>abstractif</b> : un modèle (BART, T5, Pegasus) écrit un texte neuf, plus fluide, qui peut affirmer ce que la source ne dit pas.</li>
+<li><i>TextRank</i> : similarité de deux phrases = mots communs / (ln(n1 + 1) + ln(n2 + 1)) ; chaque phrase part à 1 ; nouvelle note = 0,15 + 0,85 × les parts reçues de ses voisines ; on répète jusqu'à ce que les notes ne bougent plus, puis on garde les k meilleures dans l'ordre du texte.</li>
+<li><i>ROUGE-1</i> et <i>ROUGE-2</i> : la part des mots, puis des paires de mots voisins, de la référence qu'on retrouve dans le résumé. <i>ROUGE-L</i> mesure la plus longue suite de mots communs dans le même ordre. Le paquet <code>rouge-score</code> rend une F-mesure, et on lui demande de ramener « running » et « run » au même mot (<i>stemming</i>).</li>
+<li>ROUGE compte des mots, pas la vérité. Les erreurs d'un résumé réécrit, selon le dépôt : un nom changé, un chiffre déformé, un sens inversé, un fait ajouté. On les cherche avec d'autres outils qu'il cite : BERTScore, G-Eval (un LLM qui juge), FactCC, la comparaison des noms propres de la source et du résumé.</li>
+<li>Pour du médical, du juridique ou du financier : extractif par défaut, ou abstractif avec un contrôle des faits dans la boucle.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/12-text-summarization">AI Engineering from Scratch, « Text Summarization »</a> (phase 05, leçon 12). Les formules de la similarité, du vote (0,15 et 0,85) et de ROUGE sont celles de son code ; l'article de quatre phrases, la référence et le résumé réécrit sont un exemple inventé ici, et tous les chiffres sont recalculés à partir de ces formules.</p>
+<p class="cite">Source à lire : <a href="https://aclanthology.org/W04-3252/">Mihalcea et Tarau (2004), « TextRank: Bringing Order into Texts »</a>, l'article d'origine que cite la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Similarité TextRank = mots communs / (ln(n1 + 1) + ln(n2 + 1)), n étant le nombre de mots différents d'une phrase. Deux phrases de 3 mots différents chacune partagent 2 mots. Leur similarité ?</p>
+<button type="button">0,67</button>
+<button type="button" data-right>0,72</button>
+<button type="button">1,44</button>
+<p class="why">2 / (ln 4 + ln 4) = 2 / 2,77 = 0,72. 0,67 divise par le nombre de mots (2/3) ; 1,44 oublie l'un des deux ln.</p>
+</div>
+<div class="quiz">
+<p>TextRank donne à chaque phrase la note 0,15 + 0,85 × (ce que ses voisines lui envoient). Une phrase ne partage aucun mot avec les autres. Quelle note garde-t-elle ?</p>
+<button type="button">0</button>
+<button type="button">1</button>
+<button type="button" data-right>0,15</button>
+<p class="why">Sans lien, elle ne reçoit rien : il lui reste le 0,15 donné d'office. La note de départ, 1, est perdue dès le premier tour.</p>
+</div>
+<div class="quiz">
+<p>L'article dit « consomme moins ». Un résumé réécrit par un modèle dit « consomme plus » et obtient pourtant un ROUGE-1 de 0,83. Pourquoi ROUGE ne voit-il rien ?</p>
+<button type="button" data-right>Il compte les mots communs</button>
+<button type="button">Il ignore les mots courts</button>
+<button type="button">Il exige un stemming préalable</button>
+<p class="why">ROUGE mesure un recouvrement de mots avec la référence. Un seul mot changé inverse le sens et ne coûte presque rien au score : il faut un contrôle des faits à part.</p>
+</div>
+<div class="quiz">
+<p>Dans un graphe TextRank, la phrase A a deux liens : un de poids 0,2 vers B, un de poids 0,6 vers C. Elle distribue sa note au prorata des poids. Quelle part va à C ?</p>
+<button type="button" data-right>0,75</button>
+<button type="button">0,60</button>
+<button type="button">0,50</button>
+<p class="why">0,6 / (0,2 + 0,6) = 0,75. 0,60 est le poids du lien, pas la part ; 0,50 serait un partage égal, sans tenir compte des poids.</p>
+</div>
+<div class="quiz">
+<p>Note TextRank = 0,15 + 0,85 × (somme des parts reçues). Une phrase reçoit 0,5 d'une voisine et 0,7 d'une autre. Sa nouvelle note ?</p>
+<button type="button">1,20</button>
+<button type="button">1,35</button>
+<button type="button" data-right>1,17</button>
+<p class="why">0,15 + 0,85 × 1,2 = 0,15 + 1,02 = 1,17. 1,20 oublie les deux réglages ; 1,35 ajoute 0,15 sans multiplier par 0,85.</p>
+</div>
+<div class="quiz">
+<p>Référence : « the cat sat on the mat ». Résumé : « the cat lay on the mat ». ROUGE-2 est la part des paires de mots voisins de la référence retrouvées dans le résumé. Combien ?</p>
+<button type="button">0,83</button>
+<button type="button" data-right>0,60</button>
+<button type="button">0,40</button>
+<p class="why">La référence a 5 paires : the cat, cat sat, sat on, on the, the mat. Le résumé en contient 3 (the cat, on the, the mat) : 3/5 = 0,60. 0,83 est le ROUGE-1, 5 mots sur 6.</p>
+</div>
+<div class="quiz">
+<p>Une référence compte 8 mots, tous différents. Un résumé en contient 6, noyés parmi 10 autres mots. ROUGE-1 calculé comme mots de la référence retrouvés / mots de la référence ?</p>
+<button type="button">0,38</button>
+<button type="button" data-right>0,75</button>
+<button type="button">0,33</button>
+<p class="why">6 / 8 = 0,75 : ce calcul ne regarde que la référence, donc rallonger le résumé ne coûte rien. 0,38 est 6/16, la part du résumé qui est utile. C'est pour cela que le paquet rouge-score combine les deux en une F-mesure.</p>
+</div>
+<div class="quiz">
+<p>Un service juridique exige que chaque phrase d'un résumé se retrouve mot pour mot dans le contrat résumé. Quelle méthode choisir ?</p>
+<button type="button">Abstractive, par exemple BART</button>
+<button type="button">Abstractive, sans contrôle factuel</button>
+<button type="button" data-right>Extractive, par exemple TextRank</button>
+<p class="why">Un résumé extractif recopie des phrases de la source : chacune s'y retrouve telle quelle. Un modèle qui réécrit peut changer un nom, un chiffre ou le sens.</p>
+</div>
+<div class="quiz">
+<p>La première phrase d'un article reprend des mots de presque toutes les autres phrases. Que devient sa note TextRank au fil des tours ?</p>
+<button type="button" data-right>Elle monte au-dessus des autres</button>
+<button type="button">Elle tombe près de zéro</button>
+<button type="button">Elle reste bloquée à 1</button>
+<p class="why">Elle a des liens avec presque toutes les phrases : chacune lui envoie une part de sa note à chaque tour. C'est la phrase la plus reliée qui finit en tête.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0111-resumer-un-texte.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

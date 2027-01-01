@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analyse de sentiment : le piège de « not good » · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Analyse de sentiment : le piège de « not good »</h1>
+<p class="lede">Ce que tu gagnes : classer un avis à la main avec Naive Bayes et avec des poids, expliquer pourquoi « not good » piège un sac de mots, et le réparer en marquant la négation.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Sentiment classique : représenter l'avis (sac de mots, TF-IDF, bigrammes), puis un classifieur linéaire (<i>Naive Bayes</i> pour commencer, <i>logistic regression</i> en production).</li>
+<li>Le sac de mots jette l'ordre : « not good » et « good » se ressemblent. Deux remèdes : les bigrammes (« not good » compté comme un seul mot) ou le marquage <b>NOT_</b> après une négation, jusqu'à la ponctuation.</li>
+<li>On ne retire jamais les <i>stop words</i> pour le sentiment : « not » et « no » en font partie.</li>
+<li>Classes déséquilibrées : l'<i>accuracy</i> flatte. Regarde la matrice de confusion, le <i>macro-F1</i>, et lis quelques erreurs de chaque classe.</li>
+<li>Sarcasme, avis qui change de ton, sentiment par aspect (« bon écran, mauvaise batterie ») : hors de portée de ces modèles, il faut un transformer.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/05-sentiment-analysis">AI Engineering from Scratch, « Sentiment Analysis »</a> (phase 05, leçon 05). La règle NOT_ et son exemple, les deux classifieurs, leurs réglages et le test « this movie was not good » en viennent ; ses scores (−12,05 et −12,70) sont recalculés ici à partir de ses dix avis. Les quatre avis « good movie », « not bad », « bad movie », « not good », leurs comptes, leurs poids, et les 100 avis de la dernière étape sont des exemples inventés, calculés ici.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://aclanthology.org/P12-2018/">Wang et Manning (2012), « Baselines and Bigrams: Simple, Good Sentiment and Topic Classification »</a>, sur les bigrammes avec Naive Bayes pour les textes courts.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Règle : après un mot de négation (not, no, never), on colle NOT_ devant chaque mot jusqu'à la prochaine ponctuation. Dans « never liked it , still watched », combien de mots reçoivent NOT_ ?</p>
+<button type="button">4 mots</button>
+<button type="button" data-right>2 mots</button>
+<button type="button">1 mot</button>
+<p class="why">never ouvre la portée : liked et it sont marqués. La virgule la ferme : still et watched restent intacts. Le mot de négation lui-même n'est pas marqué.</p>
+</div>
+<div class="quiz">
+<p>Naive Bayes, deux classes à 0,5 chacune. L'avis contient deux mots : « not » (probabilité 0,2 dans chaque classe) et « NOT_bad » (0,2 chez les positifs, 0,1 chez les négatifs). Quel est le score positif ?</p>
+<button type="button">0,010</button>
+<button type="button">0,200</button>
+<button type="button" data-right>0,020</button>
+<p class="why">0,5 × 0,2 × 0,2 = 0,020, contre 0,5 × 0,2 × 0,1 = 0,010 pour négatif : « not bad » est classé positif. 0,200 oublie de multiplier par la part de la classe et par l'autre mot.</p>
+</div>
+<div class="quiz">
+<p>Un classifieur en sac de mots, sans bigrammes ni marquage, a vu « good » dans des avis positifs et « bad » dans des négatifs, et « not » autant des deux côtés. Pourquoi classe-t-il « not good » en positif ?</p>
+<button type="button" data-right>L'ordre des mots est perdu</button>
+<button type="button">Le mot not est rare</button>
+<button type="button">Sa table de comptes déborde</button>
+<p class="why">Le sac garde les comptes et jette l'ordre : « not » ne pèse rien puisqu'il est des deux côtés, et « good » seul tire vers positif. Il faut rendre la paire visible : un bigramme « not good » ou le mot marqué NOT_good.</p>
+</div>
+<div class="quiz">
+<p>Logistic regression, bias 0, poids appris : great +2,0, NOT_good −1,5, movie 0. Un avis contient exactement ces trois mots. On a sigmoid(0,5) = 0,62 et sigmoid(−0,5) = 0,38. Probabilité que l'avis soit positif ?</p>
+<button type="button" data-right>62 %</button>
+<button type="button">38 %</button>
+<button type="button">50 %</button>
+<p class="why">Score : 2,0 − 1,5 + 0 = +0,5, et sigmoid(0,5) = 0,62. Les poids s'additionnent : un mot fort peut l'emporter sur une négation. 38 % inverse le signe du score.</p>
+</div>
+<div class="quiz">
+<p>200 avis, dont 180 positifs et 20 négatifs. Un modèle répond « positif » à tout. Son F1 vaut 0,95 sur les positifs et 0 sur les négatifs. Que vaut son macro-F1, moyenne simple des deux classes ?</p>
+<button type="button">0,90</button>
+<button type="button" data-right>0,47</button>
+<button type="button">0,95</button>
+<p class="why">(0,95 + 0) / 2 = 0,47. Le 0,90 est son accuracy (180 bonnes réponses sur 200) : flatteuse, parce que la classe majoritaire la remplit à elle seule. Le macro-F1 donne le même poids à la classe rare.</p>
+</div>
+<div class="quiz">
+<p>Sur la classe « positif », un modèle a 45 vrais positifs, 5 faux positifs et 15 positifs manqués. Précision = 45 / 50 = 0,90, rappel = 45 / 60 = 0,75. F1 = 2 × précision × rappel / (précision + rappel). Que vaut-il ?</p>
+<button type="button">0,68</button>
+<button type="button">0,90</button>
+<button type="button" data-right>0,82</button>
+<p class="why">2 × 0,90 × 0,75 / (0,90 + 0,75) = 1,35 / 1,65 = 0,82. Le F1 est toujours tiré vers le plus faible des deux : il reste sous la précision seule (0,90). Le 0,68 est leur simple produit, sans le 2 ni la division.</p>
+</div>
+<div class="quiz">
+<p>Avant d'entraîner ton classifieur de sentiment, tu retires les <i>stop words</i> (the, a, is, not, no…) comme on le fait souvent en recherche de documents. Le score chute. Quelle est la cause ?</p>
+<button type="button">Le vocabulaire devient trop petit</button>
+<button type="button">Les avis deviennent trop courts</button>
+<button type="button" data-right>Les négations ont été supprimées</button>
+<p class="why">« not » et « no » sont dans les listes de stop words : les retirer transforme « not good » en « good ». Pour le sentiment on garde tous les mots, c'est ce que le dépôt fait avec stop_words=None.</p>
+</div>
+<div class="quiz">
+<p>Un modèle entraîné avec le marquage NOT_ reçoit « not amazing ». Le mot « amazing » était fréquent dans ses avis positifs, mais « NOT_amazing » n'apparaît dans aucun avis d'entraînement. Que vaut cet indice pour lui ?</p>
+<button type="button" data-right>Rien : mot inconnu, ignoré</button>
+<button type="button">Positif : amazing est connu</button>
+<button type="button">Négatif : NOT_ inverse tout</button>
+<p class="why">NOT_amazing est un mot à part entière, sans lien avec amazing pour le modèle. Jamais vu, il est ignoré, et il ne reste que « not ». Le marquage ne sert que pour les mots vus sous leur forme marquée : il faut beaucoup d'avis.</p>
+</div>
+<div class="quiz">
+<p>Un avis dit : « Super, deux heures de ma vie perdues. Bravo. » Un classifieur Naive Bayes sur mots et bigrammes, même avec le marquage NOT_, le classe positif. Pourquoi ?</p>
+<button type="button">Il manque un mot de négation</button>
+<button type="button" data-right>Le sarcasme n'a aucun mot marqueur</button>
+<button type="button">L'avis est vraiment beaucoup trop court</button>
+<p class="why">« Super » et « Bravo » penchent positif et rien dans les mots ne signale l'ironie : elle vient du sens de l'ensemble. Le dépôt le dit sans détour : sarcasme, avis qui changent de ton en route et sentiment par aspect demandent un transformer.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0104-analyse-de-sentiment.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
