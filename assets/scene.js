@@ -233,8 +233,8 @@
     // Frame the picture on what the current step shows, for a small still of the scene.
     const fit = () => {
       const step = cfg.steps[current], seen = (step.show || ids).map((id) => iso(...place(id, step)))
-      const x0 = Math.min(...seen.map((p) => p[0])) - 1.4 * U, y0 = Math.min(...seen.map((p) => p[1])) - 1.9 * U
-      picture.setAttribute('viewBox', `${x0} ${y0} ${Math.max(...seen.map((p) => p[0])) + 1.4 * U - x0} ${Math.max(...seen.map((p) => p[1])) + 1.2 * U - y0}`)
+      const x0 = Math.min(...seen.map((p) => p[0])) - 1.4 * U, y0 = Math.min(...seen.map((p) => p[1])) - 2.3 * U
+      picture.setAttribute('viewBox', `${x0} ${y0} ${Math.max(...seen.map((p) => p[0])) + 1.4 * U - x0} ${Math.max(...seen.map((p) => p[1])) + 1.7 * U - y0}`)
     }
     // page.html#4 opens on step 4.
     go((Number(location.hash.slice(1)) || 1) - 1)

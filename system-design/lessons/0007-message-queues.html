@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Message queues · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · System design · Communication</p>
+<h1>Message queues</h1>
+<p class="lede">Ce que tu gagnes : savoir ce qu'une queue absorbe entre un service rapide et un service lent, ce qu'elle n'absorbe pas, et pourquoi un message peut arriver deux fois.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>En appel direct, le plus lent des deux services impose son rythme à l'autre. Une <i>queue</i> les sépare : le producteur dépose un message et repart, le consommateur traite à son rythme.</li>
+<li>La queue absorbe une pointe en l'étalant dans le temps. Elle n'ajoute aucune capacité : si le producteur reste plus rapide, elle grossit jusqu'à sa limite.</li>
+<li>Pour consommer plus vite, on branche plusieurs workers sur la même queue. Chaque message n'est donné qu'à un seul.</li>
+<li>Un message ne quitte la queue qu'une fois confirmé (<i>ack</i>). Un worker qui plante avant le fait relivrer : le traitement doit supporter d'être fait deux fois.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://www.rabbitmq.com/tutorials/tutorial-two-python">RabbitMQ, tutoriel 2 : Work Queues</a> (plusieurs workers sur une queue, la distribution chacun son tour, l'ack et la relivraison, avec le code réel).</p>
+<p class="cite">Pour aller plus loin, en anglais, avec un simulateur : <a href="https://learnsystem.design/learn/queues-and-streams/queues-as-buffers/">Learn System Design, Queues as buffers</a> (ce que fait une queue pleine, et ce que l'attente coûte).</p>
+<p class="cite">Les chiffres de la scène (60, 20 et 5 messages par seconde, 2 400 messages, 160 s) sont un exemple inventé pour montrer le sens du changement, pas des mesures.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Avec la queue, le service commandes répond « OK » au client tout de suite. Que sait-il vraiment à ce moment-là ?</p>
+<button type="button">Que l'e-mail est bien parti</button>
+<button type="button">Que le worker a fini</button>
+<button type="button" data-right>Que le message est enregistré</button>
+<p class="why">Il sait seulement que le message est dans la queue. L'e-mail partira plus tard, peut-être dans 160 s : le « OK » ne promet plus la même chose qu'en appel direct.</p>
+</div>
+<div class="quiz">
+<p>Un worker traite le message « débiter 20 € », plante avant son ack, et la queue relivre le message. Quel est le risque ?</p>
+<button type="button" data-right>Le client est débité deux fois</button>
+<button type="button">Le message disparaît de la queue</button>
+<button type="button">Le producteur est bloqué en attente</button>
+<p class="why">Le premier worker avait peut-être déjà débité avant de planter. Le second recommence. Le traitement doit reconnaître un message déjà fait (on dit qu'il est idempotent).</p>
+</div>
+<div class="quiz">
+<p>Le producteur envoie 30 messages par seconde sans jamais ralentir, et le seul worker en traite 20. Au bout d'une heure ?</p>
+<button type="button">La queue reste presque vide</button>
+<button type="button" data-right>La queue grossit sans fin</button>
+<button type="button">Le worker accélère tout seul</button>
+<p class="why">Il entre 10 messages de plus qu'il n'en sort, chaque seconde : 36 000 en attente après une heure, et ça continue. Il faut des workers en plus, ou freiner le producteur.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>system-design</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0007-message-queues.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

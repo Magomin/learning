@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caching · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · System design · Scaling</p>
+<h1>Caching</h1>
+<p class="lede">Ce que tu gagnes : savoir ce qu'un cache évite à la base de données, ce que coûte un miss, et pourquoi un cache peut te servir une valeur qui n'est plus vraie.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un cache garde en mémoire la réponse d'une lecture lente. Avec le <i>cache-aside</i>, c'est l'application qui fait tout : elle cherche dans le cache, ne lit la base qu'en cas de <i>miss</i>, puis range la réponse dans le cache.</li>
+<li>Un <i>hit</i> évite la base. Un miss coûte plus cher qu'une lecture sans cache (trois allers-retours) : le cache ne paie que si la même donnée est relue souvent.</li>
+<li>Le cache ne sait pas que la base a changé : il sert une donnée <b>périmée</b> jusqu'à ce qu'on efface la clé ou qu'elle expire.</li>
+<li>Deux remèdes qui vont ensemble : effacer la clé à chaque écriture, et donner à chaque clé un <i>TTL</i> qui borne la durée d'une erreur.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://docs.aws.amazon.com/AmazonElastiCache/latest/dg/Strategies.html">AWS ElastiCache, Caching strategies</a> (le cache-aside y est appelé <i>lazy loading</i> : ses trois allers-retours, la donnée périmée, le TTL).</p>
+<p class="cite">Pour aller plus loin, en anglais, avec un simulateur : <a href="https://learnsystem.design/learn/scaling-a-service/caching/">Learn System Design, Caching and eviction</a> (ce que le cache jette quand il est plein).</p>
+<p class="cite">Les chiffres de la scène (5 000 lectures par seconde, 200 ms, 1 ms, 90 %, 60 s) sont un exemple inventé pour montrer le sens du changement, pas des mesures.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Le cache redémarre et se retrouve vide. Que voit la base juste après ?</p>
+<button type="button" data-right>Toutes les lectures d'un coup</button>
+<button type="button">Aucune lecture pendant une minute</button>
+<button type="button">Seulement les écritures, comme avant</button>
+<p class="why">Tant que le cache n'est pas rempli, chaque lecture est un miss qui va jusqu'à la base. Elle retrouve d'un coup la charge de l'étape 1.</p>
+</div>
+<div class="quiz">
+<p>Le taux de hit passe de 90 % à 99 %, toujours pour 5 000 lectures par seconde. Combien en arrive-t-il à la base ?</p>
+<button type="button">500 par seconde</button>
+<button type="button">450 par seconde</button>
+<button type="button" data-right>50 par seconde</button>
+<p class="why">Il reste 1 % de miss : 5 000 × 0,01 = 50. Passer de 90 à 99 % divise par dix la charge de la base.</p>
+</div>
+<div class="quiz">
+<p>Tu effaces la clé à chaque écriture, mais un jour le cache est injoignable à ce moment-là. Sans TTL, que se passe-t-il ?</p>
+<button type="button">Le cache se corrige</button>
+<button type="button" data-right>L'ancien prix reste indéfiniment</button>
+<button type="button">La base refuse l'écriture</button>
+<p class="why">Rien d'autre n'effacera cette clé : le cache sert l'ancien prix tant qu'elle y reste. Le TTL existe pour ce cas.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>system-design</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0002-caching.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

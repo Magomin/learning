@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indexes · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · System design · Data &amp; Storage</p>
+<h1>Indexes</h1>
+<p class="lede">Ce que tu gagnes : savoir pourquoi une requête lente lit toute la table, comment un index lui évite ce parcours, et pourquoi on n'en met pas sur toutes les colonnes.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Sans index, chercher une valeur oblige la base à lire la table ligne par ligne (<i>sequential scan</i>) : le coût grandit avec la table.</li>
+<li>Un index est une copie triée d'une colonne, rangée en arbre (<i>B-tree</i>), où chaque entrée pointe vers sa ligne. On descend l'arbre au lieu de parcourir la table.</li>
+<li>Un index ne sert que les requêtes qui filtrent sur <b>sa</b> colonne.</li>
+<li>Il se paie à chaque écriture : la base doit le tenir à jour. Un index que personne n'utilise se supprime.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://www.postgresql.org/docs/current/indexes-intro.html">PostgreSQL, Indexes : Introduction</a> (la table lue ligne par ligne sans index, et ce qu'un index coûte aux écritures).</p>
+<p class="cite">Pour aller plus loin, en anglais, avec un simulateur : <a href="https://learnsystem.design/learn/storage-engines/indexes-and-bloom-filters/">Learn System Design, Indexes and Bloom filters</a>.</p>
+<p class="cite">La table de 6 lignes et l'arbre à deux branches sont une miniature inventée : un vrai B-tree range beaucoup de clés dans chaque nœud et a donc encore moins de niveaux. Les chiffres pour un million de lignes sont un calcul (2<sup>20</sup> = 1 048 576), pas une mesure.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>La table passe de 1 à 2 millions de lignes. Avec l'index en arbre de la scène, combien de lectures en plus ?</p>
+<button type="button" data-right>Une seule en plus</button>
+<button type="button">Un million en plus</button>
+<button type="button">Vingt de plus environ</button>
+<p class="why">Chaque niveau de l'arbre double le nombre de lignes couvertes. Doubler la table ajoute donc un niveau, soit une lecture.</p>
+</div>
+<div class="quiz">
+<p>La requête devient WHERE email = '…'. La table n'a que l'index sur id. Que fait la base ?</p>
+<button type="button">Elle descend le même arbre</button>
+<button type="button">Elle trie d'abord la table</button>
+<button type="button" data-right>Elle relit toute la table</button>
+<p class="why">L'arbre est trié par id : il ne dit rien de l'ordre des e-mails. Il faut un second index, sur la colonne email.</p>
+</div>
+<div class="quiz">
+<p>Une table de logs reçoit 5 000 INSERT par seconde et n'est presque jamais lue. Tu lui poses six index. Quel effet ?</p>
+<button type="button">Rien ne change vraiment</button>
+<button type="button" data-right>Les écritures ralentissent nettement</button>
+<button type="button">Les INSERT accélèrent aussi</button>
+<p class="why">Chaque INSERT doit mettre à jour la table et les six index. Tu paies sept écritures pour des lectures qui n'ont presque jamais lieu.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>system-design</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0003-indexes.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

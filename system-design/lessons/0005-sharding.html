@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sharding · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · System design · Data &amp; Storage</p>
+<h1>Sharding</h1>
+<p class="lede">Ce que tu gagnes : savoir comment on répartit une table trop grosse sur plusieurs machines, ce que décide la shard key, et pourquoi une mauvaise clé envoie tout le trafic sur une seule.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le <i>sharding</i> découpe une table en morceaux, un par machine, et chaque ligne vit dans un seul shard. C'est le moyen de répartir les <b>écritures</b>, que la réplication laisse toutes sur le leader.</li>
+<li>La <i>shard key</i> décide du shard de chaque ligne. Une requête qui la donne ne parle qu'à un shard ; une requête qui ne la donne pas les interroge tous.</li>
+<li>Une clé qui ne fait que monter (un id, une date) envoie toutes les insertions au même endroit : le <i>hot shard</i>. Hacher la clé les répartit.</li>
+<li>Le hash a un prix : les requêtes par plage sont éparpillées, et <code>% 3</code> lie chaque ligne au nombre de machines. C'est le problème de la leçon suivante.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://www.mongodb.com/docs/manual/core/sharding-choose-a-shard-key/">MongoDB, Choose a Shard Key</a> (cardinalité, fréquence, clé qui ne fait que monter, et le hachage comme remède).</p>
+<p class="cite">Pour aller plus loin, en anglais, avec un simulateur : <a href="https://learnsystem.design/learn/databases-and-replication/partitioning/">Learn System Design, Partitioning</a> (par plage ou par hash, et ce qui crée un point chaud).</p>
+<p class="cite">Les chiffres de la scène (300 millions de lignes, 80 %, 34 %) sont un exemple inventé pour montrer le sens du changement, pas des mesures.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Tu ranges les messages d'un chat par date d'envoi, un shard par mois. Où vont les écritures d'aujourd'hui ?</p>
+<button type="button">Réparties entre tous les shards</button>
+<button type="button">Sur le shard moins rempli</button>
+<button type="button" data-right>Toutes sur le dernier shard</button>
+<p class="why">La date ne fait que monter, comme l'id de la scène : tout ce qui s'écrit maintenant tombe dans le shard du mois en cours.</p>
+</div>
+<div class="quiz">
+<p>La clé est hachée, mais un compte célèbre reçoit à lui seul 40 % des lectures. Le hash règle-t-il ça ?</p>
+<button type="button" data-right>Non, une clé reste entière</button>
+<button type="button">Oui, il coupe la clé</button>
+<button type="button">Oui, après un redémarrage complet</button>
+<p class="why">Le hash répartit des clés différentes. Toutes les lignes d'une même clé vont au même shard : une clé trop demandée reste un point chaud.</p>
+</div>
+<div class="quiz">
+<p>Shards par hash(user_id). Tu demandes les commandes de l'utilisateur 42. Combien de shards sont interrogés ?</p>
+<button type="button">Les trois</button>
+<button type="button" data-right>Un seul</button>
+<button type="button">Deux shards</button>
+<p class="why">La requête donne la shard key : l'application recalcule hash(42) % 3 et ne parle qu'à ce shard. Le hash ne coûte cher qu'aux requêtes qui ne donnent pas la clé.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>system-design</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0005-sharding.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

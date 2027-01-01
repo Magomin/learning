@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAP : quand le réseau se coupe · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · System design · Foundations</p>
+<h1>CAP : quand le réseau se coupe</h1>
+<p class="lede">Ce que tu gagnes : savoir ce qu'un système à plusieurs copies doit choisir quand ses machines ne se parlent plus : répondre une valeur peut-être périmée, ou refuser de répondre.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une <i>partition</i> : les machines tournent, mais le réseau entre elles est coupé. Ça arrive, et on ne choisit pas quand.</li>
+<li>Pendant la partition, une copie isolée n'a que deux choix : répondre avec ce qu'elle a (disponible, mais peut-être faux : <b>AP</b>) ou refuser (cohérent, mais indisponible : <b>CP</b>).</li>
+<li>Sans partition, on a les deux. CAP ne dit pas « choisis deux lettres sur trois » : il dit quoi sacrifier pendant la coupure.</li>
+<li>Dans CAP, « cohérent » a un sens précis : toute lecture voit la dernière écriture confirmée. Et le bon choix dépend de la donnée : un solde supporte mal une réponse fausse, un compteur de vues la supporte très bien.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://martin.kleppmann.com/2015/05/11/please-stop-calling-databases-cp-or-ap.html">Martin Kleppmann, Please stop calling databases CP or AP</a> (les définitions exactes des trois lettres, et pourquoi « AP » et « CP » sont trop courts pour décrire une vraie base).</p>
+<p class="cite">La définition en dix lignes, en anglais : <a href="https://learnsystem.design/glossary/cap-theorem/">Learn System Design, CAP theorem</a>.</p>
+<p class="cite">Le compte et ses soldes (100 €, 50 €) sont un exemple inventé.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Avec le choix 1, pendant la coupure, Tokyo accepte aussi un retrait de 80 €. Que trouve-t-on quand le lien revient ?</p>
+<button type="button">Aucune différence à traiter</button>
+<button type="button" data-right>Deux versions à réconcilier</button>
+<button type="button">Les deux retraits s'annulent</button>
+<p class="why">Paris dit 50 €, Tokyo dit 20 €, et le compte de 100 € a perdu 130 €. Rester disponible des deux côtés oblige à décider ensuite comment fusionner.</p>
+</div>
+<div class="quiz">
+<p>Le réseau fonctionne, aucune coupure. Le système doit-il encore choisir entre cohérence et disponibilité ?</p>
+<button type="button" data-right>Non, il a les deux</button>
+<button type="button">Oui, à chaque requête reçue</button>
+<button type="button">Oui, mais seulement en écriture</button>
+<p class="why">Tant que les copies se parlent, elles peuvent se mettre d'accord avant de répondre. Le choix de CAP ne se pose que pendant une partition.</p>
+</div>
+<div class="quiz">
+<p>Un compteur de « j'aime » et le stock du dernier article en vente. Lequel peut répondre une valeur périmée sans dégât ?</p>
+<button type="button">Le stock du dernier</button>
+<button type="button">Ni l'un ni l'autre</button>
+<button type="button" data-right>Le compteur de likes</button>
+<p class="why">Afficher 1 203 au lieu de 1 204 ne coûte rien. Vendre deux fois le dernier article coûte un client : pour lui, mieux vaut refuser que répondre faux.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>system-design</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0009-cap.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
