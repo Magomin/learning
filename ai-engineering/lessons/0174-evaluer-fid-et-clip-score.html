@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Évaluer un modèle génératif : FID et CLIP score · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Generative AI</p>
+<h1>Évaluer un modèle génératif : FID et CLIP score</h1>
+<p class="lede">Ce que tu gagnes : recalculer à la main un FID, un CLIP score et un vote Elo, et savoir ce que chacun de ces chiffres ne voit pas quand on te présente un classement de modèles.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>FID</b> : qualité des images. Chaque groupe (vraies, générées) est résumé par une cloche sur les features d'Inception-v3 ; FID = écart des moyennes au carré + écart des largeurs. Plus bas = mieux.</li>
+<li>Le FID est gonflé quand il y a peu d'images : au moins 10&nbsp;000, et on ne compare que des FID calculés sur le même N, à la même résolution. Il ne lit jamais le prompt.</li>
+<li><b>CLIP score</b> : respect du prompt. Cosinus entre le vecteur de l'image et celui du prompt, moyenné sur les images (la diagonale du tableau). Plus haut = mieux. Il lit mal la composition et se gonfle avec des mots d'ambiance.</li>
+<li><b>Préférence humaine</b> : des duels à l'aveugle comptés en Elo, note + 32 × (résultat − attendu).</li>
+<li>Le reste en une ligne : un seul chiffre ne prouve rien, le dépôt demande les trois plus une relecture à la main d'une cinquantaine d'images ; CMMD remplace Inception par CLIP et la cloche par une autre distance ; HPSv2, ImageReward et PickScore sont de petits modèles entraînés à imiter les votes humains.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/08-generative-ai/14-evaluation-fid-clip-score">AI Engineering from Scratch, « Evaluation: FID, CLIP Score, Human Preference »</a> (phase 08, leçon 14). La formule du FID, Inception-v3 et ses 2&nbsp;048 features, le seuil de 10&nbsp;000 images, le cosinus du CLIP score et ses angles morts, la mise à jour Elo (K = 32) en viennent. Un seul nombre par image, les valeurs 1, 3, 5 et 4, 5, 6, les vecteurs, le tableau de cosinus et les trois votes sont un exemple inventé ici ; la moyenne 2 × σ² / N du premier morceau entre deux poignées est calculée ici. Le texte du dépôt dit qu'un petit N donne un FID trop bas ; son propre code montre l'inverse (un FID au-dessus de 0 pour deux tirages de la même source), et c'est ce que cette leçon retient.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1706.08500">Heusel et al. (2017), « GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium »</a>, l'article du FID, cité par le dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Avec un seul nombre par image, FID = (écart des moyennes)² + (écart des écarts-types)². Vraies images : moyenne 10, écart-type 3. Images générées : moyenne 7, écart-type 1. Que vaut le FID ?</p>
+<button type="button">5</button>
+<button type="button">9</button>
+<button type="button" data-right>13</button>
+<p class="why">(10 − 7)² + (3 − 1)² = 9 + 4 = 13. On trouve 5 en oubliant les carrés (3 + 2), et 9 en ne comptant que les moyennes : le modèle est aussi puni parce qu'il varie trois fois moins que les vraies images.</p>
+</div>
+<div class="quiz">
+<p>Le CLIP score d'une image est le cosinus entre son vecteur et celui du prompt : produit scalaire / (longueur × longueur). Prompt (1 ; 0), image (3 ; 4). Que vaut-il ?</p>
+<button type="button" data-right>0,6</button>
+<button type="button">3</button>
+<button type="button">0,75</button>
+<p class="why">Produit scalaire : 1 × 3 + 0 × 4 = 3. Longueurs : 1 et √(9 + 16) = 5. Cosinus = 3 / (1 × 5) = 0,6. 3 est le produit scalaire non divisé par les longueurs ; 0,75 divise 3 par 4 au lieu de la longueur 5.</p>
+</div>
+<div class="quiz">
+<p>Le FID additionne l'écart des moyennes et l'écart des largeurs entre les vraies images et les générées. Un générateur ressort presque toujours la même image, réaliste et typique : sa feature tombe pile sur la moyenne des vraies. Quel morceau du FID grimpe ?</p>
+<button type="button">L'écart des moyennes</button>
+<button type="button" data-right>L'écart des largeurs</button>
+<button type="button">Aucun des deux</button>
+<p class="why">Les moyennes coïncident, ce morceau reste près de 0. Mais les images générées ne varient presque pas : leur écart-type est proche de 0 alors que celui des vraies est grand, et (σ vraies − σ générées)² grimpe. C'est ce second morceau qui fait que le FID voit le manque de variété.</p>
+</div>
+<div class="quiz">
+<p>Elo : attendu pour A = 1 / (1 + 10<sup>(B − A) / 400</sup>), puis nouvelle note de A = note + 32 × (résultat − attendu), résultat valant 1 si A gagne et 0 sinon. A et B sont tous deux à 1200 et B gagne. Nouvelle note de A ?</p>
+<button type="button">1168</button>
+<button type="button" data-right>1184</button>
+<button type="button">1216</button>
+<p class="why">À égalité, 10<sup>0</sup> = 1 et l'attendu vaut 1 / 2 = 0,5. A perd : 1200 + 32 × (0 − 0,5) = 1184. 1216 est la note du gagnant B ; 1168 retire les 32 points entiers, comme si A avait été sûr de gagner.</p>
+</div>
+<div class="quiz">
+<p>Tu notes un modèle sur trois prompts, une image par prompt. Cosinus CLIP de chaque image avec son propre prompt : 0,9, 0,7 et 0,2. Avec les prompts des autres : 0,1 partout. Quel est le CLIP score du modèle ?</p>
+<button type="button">0,9</button>
+<button type="button">0,27</button>
+<button type="button" data-right>0,6</button>
+<p class="why">Seule la diagonale compte, chaque image face à son prompt : (0,9 + 0,7 + 0,2) / 3 = 0,6. 0,9 ne garde que la meilleure image ; 0,27 fait la moyenne des neuf cases, (1,8 + 6 × 0,1) / 9, alors qu'une image n'a pas à ressembler aux prompts des autres.</p>
+</div>
+<div class="quiz">
+<p>Entre deux poignées de N images tirées de la même source, le premier morceau du FID (écart des moyennes au carré) vaut en moyenne 2 × σ² / N au lieu de 0. Avec σ = 5 et N = 50, combien ?</p>
+<button type="button" data-right>1</button>
+<button type="button">0,2</button>
+<button type="button">0,5</button>
+<p class="why">2 × 5² / 50 = 50 / 50 = 1 : un FID de 1 qui ne mesure que le hasard du tirage. 0,2 oublie le carré de σ (2 × 5 / 50) ; 0,5 oublie le 2, alors que les deux poignées bougent chacune. Avec N = 10&nbsp;000 il ne resterait que 0,005.</p>
+</div>
+<div class="quiz">
+<p>L'équipe A annonce un FID de 9 calculé sur 1&nbsp;000 images, l'équipe B un FID de 8 calculé sur 30&nbsp;000. Un FID calculé sur peu d'images est gonflé par le hasard du tirage. B est-il le meilleur modèle ?</p>
+<button type="button" data-right>Non, N diffère trop</button>
+<button type="button">Oui, 8 bat 9</button>
+<button type="button">Oui, A triche sûrement</button>
+<p class="why">Le 9 de A contient une part de hasard que le 8 de B n'a presque pas : recalculé sur 30&nbsp;000 images, A pourrait passer sous 8. Deux FID ne se comparent qu'à N égal (et à même résolution, même extracteur de features). Le dépôt demande au moins 10&nbsp;000 images.</p>
+</div>
+<div class="quiz">
+<p>Une équipe ajoute « high quality, 4k, masterpiece » à tous ses prompts et son CLIP score monte. Que peux-tu en conclure sur le respect du contenu demandé : les objets, leurs couleurs, leurs positions ?</p>
+<button type="button">Il s'est amélioré</button>
+<button type="button" data-right>Rien de sûr</button>
+<button type="button">Il s'est dégradé</button>
+<p class="why">Le score compare le vecteur de l'image à celui du prompt entier : ces mots d'ambiance rapprochent les deux sans que l'image lie mieux « rouge » au bon objet. C'est une des façons de gonfler le CLIP score que cite le dépôt ; il faut regarder les images ou passer par des votes humains.</p>
+</div>
+<div class="quiz">
+<p>Un modèle texte-vers-image a un excellent FID, mais la moitié de ses images montrent autre chose que ce que demande le prompt. Pourquoi le FID ne l'a-t-il pas vu ?</p>
+<button type="button">Le réseau Inception est faible</button>
+<button type="button">Le nombre N était énorme</button>
+<button type="button" data-right>Le FID ignore le prompt</button>
+<p class="why">Le FID compare le tas des images générées au tas des vraies images, sans jamais lire un prompt : un beau chien à la place du chat demandé reste une image réaliste. Le respect du prompt se mesure à part, par le CLIP score, et l'ensemble par des votes humains.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0174-evaluer-fid-et-clip-score.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
