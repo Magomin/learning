@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apprendre à voir sans labels · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Apprendre à voir sans labels : SimCLR, DINO, MAE</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main la loss qui apprend à un réseau à reconnaître une image sans qu'on lui dise ce qu'elle montre, et expliquer pourquoi SimCLR veut de gros batchs et MAE cache 75 % de l'image.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Sans labels, on invente un exercice (<i>pretext task</i>) dont la réponse est dans l'image. L'exercice est jeté après ; on garde l'encoder.</li>
+<li><b>SimCLR</b> : deux vues d'une même image sont le positif, toutes les autres vues du batch les négatifs. Loss InfoNCE : similarités divisées par τ, softmax, puis −ln de la probabilité du positif. Il lui faut beaucoup de négatifs, donc de gros batchs.</li>
+<li><b>MAE</b> : cacher 75 % des patches et redessiner leurs pixels. Un texte se contente de 15 % de mots cachés, parce qu'un mot manquant a beaucoup de remplaçants possibles ; un patch se devine par ses voisins, il faut donc en cacher bien plus.</li>
+<li><b>DINO</b> : le student imite le teacher, et le teacher suit le student lentement : teacher ← m × teacher + (1 − m) × student, avec m ≈ 0,996. Pour que tout ne s'effondre pas en une sortie identique pour toutes les images (<i>collapse</i>), la sortie du teacher est centrée puis rendue plus tranchée.</li>
+<li><i>Linear probe</i> : encoder gelé, une couche linéaire entraînée par-dessus. C'est la note de l'encoder seul. DINOv2 est le choix par défaut donné par le dépôt.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/17-self-supervised-vision">AI Engineering from Scratch, « Self-Supervised Vision — SimCLR, DINO, MAE »</a> (phase 04, leçon 17). La formule InfoNCE, la temperature 0,1, les tailles de batch, le masque à 75 % (49 patches visibles sur 196), la règle du teacher et les scores de linear probe en viennent. Les deux images A et B, les angles de leurs vues, la temperature 0,5 et la grille de 16 patches sont des exemples inventés ici ; les similarités, les probabilités et les loss sont calculées ici.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2002.05709">SimCLR (Chen et al., 2020)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une vue compare trois candidats. Ses similarités divisées par la temperature valent 3 pour son positif, 1 et −2 pour deux négatifs. Le softmax donne à chacun e<sup>score</sup> divisé par la somme des e<sup>score</sup>, avec e<sup>3</sup> ≈ 20,1, e<sup>1</sup> ≈ 2,7 et e<sup>−2</sup> ≈ 0,1. Quelle probabilité reçoit le positif ?</p>
+<button type="button">0,50</button>
+<button type="button">0,12</button>
+<button type="button" data-right>0,88</button>
+<p class="why">20,1 / (20,1 + 2,7 + 0,1) = 20,1 / 22,9 = 0,88. 0,50 divise les scores bruts (3 sur 6) sans passer par e ; 0,12 est la part du premier négatif.</p>
+</div>
+<div class="quiz">
+<p>SimCLR, batch de 4 images, deux vues par image. Une vue cherche son positif parmi toutes les autres vues du batch, elle-même exclue. Parmi combien de candidats ?</p>
+<button type="button" data-right>7 candidats</button>
+<button type="button">8 candidats</button>
+<button type="button">3 candidats</button>
+<p class="why">4 images × 2 vues = 8 vues, moins elle-même : 2N − 1 = 7. Un seul des 7 est le positif, les 6 autres sont des négatifs.</p>
+</div>
+<div class="quiz">
+<p>MAE sur une image de 96 × 96 pixels, découpée en patches de 8 × 8 pixels. 75 % des patches sont cachés. Combien de patches l'encoder lit-il ?</p>
+<button type="button">108 patches</button>
+<button type="button" data-right>36 patches</button>
+<button type="button">144 patches</button>
+<p class="why">96 / 8 = 12 patches par côté, 12 × 12 = 144 en tout. L'encoder ne lit que les 25 % visibles : 144 / 4 = 36. Les 108 autres sont ceux qu'il faut redessiner.</p>
+</div>
+<div class="quiz">
+<p>Dans DINO, le teacher suit le student lentement : teacher ← 0,99 × teacher + 0,01 × student. Un poids vaut 2 chez le teacher et 3 chez le student. Que vaut-il chez le teacher après cette mise à jour ?</p>
+<button type="button" data-right>2,01</button>
+<button type="button">2,99</button>
+<button type="button">2,5</button>
+<p class="why">0,99 × 2 + 0,01 × 3 = 1,98 + 0,03 = 2,01. Le teacher ne fait qu'un centième du chemin vers le student : c'est ce qui en fait une cible stable. 2,99 inverse les deux coefficients.</p>
+</div>
+<div class="quiz">
+<p>Un modèle de texte apprend en cachant 15 % des mots ; MAE cache 75 % des patches d'une image. Pourquoi faut-il en cacher autant dans une image ?</p>
+<button type="button">Les images pèsent plus lourd</button>
+<button type="button" data-right>Les patches voisins se ressemblent</button>
+<button type="button">Le décodeur est plus petit</button>
+<p class="why">Un patch caché se recopie presque depuis ses voisins : avec peu de trous, l'exercice se réussit sans rien comprendre. À 75 % il ne reste plus de voisin à recopier. Un mot manquant, lui, a déjà beaucoup de remplaçants possibles.</p>
+</div>
+<div class="quiz">
+<p>Tu entraînes SimCLR avec des batchs de 4 images. La loss tombe très bas en quelques minutes, mais l'encoder, une fois gelé et surmonté d'une couche linéaire, classe mal. Cause la plus probable ?</p>
+<button type="button">Trop de patches masqués</button>
+<button type="button">Encoder gelé trop tôt</button>
+<button type="button" data-right>Trop peu de négatifs</button>
+<p class="why">Avec 4 images, chaque vue n'a que 7 candidats : retrouver son positif est facile sans apprendre de détails fins. SimCLR demande des batchs de 512 à 8 192 images. SimCLR ne masque aucun patch, et l'encoder n'est gelé qu'après, pour le noter.</p>
+</div>
+<div class="quiz">
+<p>Une vue a un positif de similarité 0,5 et un seul négatif de similarité 0. On divise par la temperature τ, puis softmax. Avec τ = 0,5 le positif reçoit 0,73. Tu passes à τ = 0,1, sachant que e<sup>5</sup> ≈ 148. La probabilité du positif :</p>
+<button type="button" data-right>Monte à 0,99</button>
+<button type="button">Reste à 0,73</button>
+<button type="button">Tombe à 0,01</button>
+<p class="why">Les scores deviennent 0,5 / 0,1 = 5 et 0 : 148 / (148 + 1) = 0,99. Une temperature basse creuse les écarts : le softmax devient plus tranché, dans le bon sens ici, et dans le mauvais si le négatif avait été le plus proche.</p>
+</div>
+<div class="quiz">
+<p>Pour noter un encoder pré-entraîné sans labels, on le gèle (ses poids ne bougent plus) et on entraîne seulement une couche linéaire par-dessus. Pourquoi geler l'encoder ?</p>
+<button type="button">Pour éviter tout risque d'overfitting</button>
+<button type="button">Pour entraîner bien plus vite</button>
+<button type="button" data-right>Pour noter ses features seules</button>
+<p class="why">Une couche linéaire ne peut que trier ce que l'encoder a déjà extrait (ses <i>features</i>). Si on laissait l'encoder bouger, les labels l'amélioreraient et la note mélangerait le pré-entraînement et le réglage. Le gain de vitesse est réel, mais ce n'est pas le but.</p>
+</div>
+<div class="quiz">
+<p>Un batch SimCLR contient deux photos de chats différents et une photo de voiture ; chaque photo donne deux vues. Pour la première vue du premier chat, combien de vues du batch sont des positifs ?</p>
+<button type="button">Trois vues</button>
+<button type="button" data-right>Une seule</button>
+<button type="button">Deux vues</button>
+<p class="why">Seule l'autre vue de la même photo. Il n'y a pas de label : rien ne dit que la deuxième photo est aussi un chat, ses deux vues comptent comme des négatifs, avec celles de la voiture.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0088-vision-self-supervised.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

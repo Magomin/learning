@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stable Diffusion : latent, guidance et LoRA · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Stable Diffusion : latent, guidance et LoRA</h1>
+<p class="lede">Ce que tu gagnes : suivre un run de Stable Diffusion du prompt à l'image, calculer à la main ce que fait la guidance, et compter ce qu'un LoRA entraîne vraiment.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Stable Diffusion diffuse dans un <i>latent</i> de 4 × 64 × 64 nombres au lieu d'une image de 3 × 512 × 512 : 48 fois moins à chaque passage du U-Net. Un VAE gelé fait le passage entre image et latent.</li>
+<li>Le prompt passe par un <i>text encoder</i> gelé ; le U-Net le lit par <i>cross-attention</i> à chaque étage.</li>
+<li><i>Classifier-free guidance</i> : bruit = sans + w × (avec − sans). w = 1 : le prompt tel quel ; w = 7,5 : le réglage par défaut ; plus haut, le prompt est mieux suivi mais l'image sature.</li>
+<li><i>LoRA</i> : W reste gelée, on entraîne deux matrices minces et la couche utilise W + alpha × A × B. Quelques pour cent des poids, un fichier de 10 à 50 Mo.</li>
+<li>Le reste de la leçon du dépôt en une ligne : changer de scheduler ne demande aucun réentraînement ; <i>img2img</i> bruite en partie une image existante avant de la débruiter (<code>strength</code> de 0 à 1) ; l'<i>inpainting</i> ne régénère que la zone masquée ; ControlNet ajoute un guide (contours, profondeur, pose).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/11-stable-diffusion">AI Engineering from Scratch, « Stable Diffusion — Architecture &amp; Fine-Tuning »</a> (phase 04, leçon 11). Les tailles, les pièces du pipeline, la règle de guidance, le run (prompt, guidance 7,5, 25 pas) et la formule de LoRA en viennent ; le rapport 48 est recalculé ici. Les nombres des matrices, les deux bruits devinés de la guidance, l'exemple LoRA en 4 × 4 et la couche de 1 000 × 1 000 sont des exemples inventés.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://arxiv.org/abs/2112.10752">Rombach et al., 2022, <i>High-Resolution Image Synthesis with Latent Diffusion</i></a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Guidance : bruit = sans + w × (avec − sans). Sur un nombre, le U-Net répond 0,5 sans prompt et 0,9 avec. Avec w = 5, que vaut le bruit retenu ?</p>
+<button type="button" data-right>2,5</button>
+<button type="button">4,5</button>
+<button type="button">2</button>
+<p class="why">0,5 + 5 × (0,9 − 0,5) = 0,5 + 2 = 2,5. Le 4,5 multiplie la réponse avec prompt par w ; le 2 oublie de repartir de la réponse sans prompt.</p>
+</div>
+<div class="quiz">
+<p>Stable Diffusion XL génère en 1024 × 1024 : l'image compte 3 × 1024 × 1024 nombres, son latent 4 × 128 × 128. Combien de nombres le U-Net traite-t-il à chaque passage ?</p>
+<button type="button">16 384</button>
+<button type="button">49 152</button>
+<button type="button" data-right>65 536</button>
+<p class="why">Le U-Net travaille dans le latent : 4 × 128 × 128 = 65 536, soit 48 fois moins que les 3 145 728 nombres de l'image. Le 16 384 est le latent d'une image de 512 × 512 ; le 49 152 compte 3 canaux au lieu de 4.</p>
+</div>
+<div class="quiz">
+<p>Guidance : bruit = sans + w × (avec − sans), où « sans » et « avec » sont les réponses du U-Net sans et avec le prompt. Avec w = 1, que retient-on ?</p>
+<button type="button">Le bruit sans prompt</button>
+<button type="button" data-right>Le bruit avec prompt</button>
+<button type="button">La moyenne des deux</button>
+<p class="why">sans + 1 × (avec − sans) = avec : c'est la réponse avec prompt, sans rien amplifier. w = 0 donnerait la réponse sans prompt, et w = 0,5 la moyenne.</p>
+</div>
+<div class="quiz">
+<p>LoRA sur une couche de 500 × 500 poids gelés, au rang 4 : A fait 500 × 4 et B fait 4 × 500. Combien de poids sont entraînés ?</p>
+<button type="button">2 000</button>
+<button type="button" data-right>4 000</button>
+<button type="button">250 000</button>
+<p class="why">500 × 4 + 4 × 500 = 4 000, soit 1,6 % des 250 000 poids de la couche, qui restent gelés. Le 2 000 ne compte que A.</p>
+</div>
+<div class="quiz">
+<p>LoRA : la couche utilise W + alpha × A × B. W = [[1, 0], [0, 1]], A est la colonne [2 ; 3], B la ligne [1 ; −1], alpha = 0,5. Que vaut la case en bas à droite ?</p>
+<button type="button">−3</button>
+<button type="button">−2</button>
+<button type="button" data-right>−0,5</button>
+<p class="why">En bas à droite, A × B vaut 3 × (−1) = −3. Puis 1 + 0,5 × (−3) = −0,5. Le −3 oublie W et alpha ; le −2 oublie alpha.</p>
+</div>
+<div class="quiz">
+<p>Stable Diffusion avec guidance : à chaque pas le U-Net répond deux fois, sans et avec prompt. Pour un run de 30 pas, combien de passages du U-Net et du VAE decoder ?</p>
+<button type="button" data-right>60 et 1</button>
+<button type="button">30 et 30</button>
+<button type="button">60 et 30</button>
+<p class="why">30 × 2 = 60 passages du U-Net, tous dans le latent. Le VAE decoder ne sert qu'une fois, à la fin, pour transformer le latent propre en image.</p>
+</div>
+<div class="quiz">
+<p>Tes images Stable Diffusion sont variées mais suivent mal le prompt : le chien demandé manque une fois sur deux. Quel réglage regardes-tu d'abord ?</p>
+<button type="button">Trop de pas</button>
+<button type="button">Guidance trop haute</button>
+<button type="button" data-right>Guidance trop basse</button>
+<p class="why">Une guidance basse (vers 1 à 3) laisse le prompt peser peu : images libres, prompt mal suivi. La monter vers 7,5 pousse chaque pas dans la direction du prompt. Trop haute, c'est l'inverse : prompt suivi mais image saturée.</p>
+</div>
+<div class="quiz">
+<p>Tu tires au hasard un latent de 4 × 64 × 64 nombres et tu le donnes directement au VAE decoder, sans aucun pas de débruitage. Qu'obtiens-tu ?</p>
+<button type="button">Une photo réaliste</button>
+<button type="button" data-right>Une bouillie illisible</button>
+<button type="button">L'image du prompt</button>
+<p class="why">Seule une petite partie des latents possibles correspond à de vraies images. Un latent tiré au hasard tombe en dehors : le decoder rend n'importe quoi. Ce sont les pas de débruitage qui amènent le latent là où il se décode en image.</p>
+</div>
+<div class="quiz">
+<p>Tu charges un LoRA de style par-dessus Stable Diffusion 1.5 et ses 860 millions de poids. Qu'arrive-t-il à ces poids pendant l'entraînement du LoRA ?</p>
+<button type="button" data-right>Ils restent gelés</button>
+<button type="button">Ils sont réentraînés</button>
+<button type="button">Ils sont remplacés</button>
+<p class="why">LoRA n'entraîne que ses deux matrices minces A et B, ajoutées à côté de chaque matrice d'attention. Le modèle de base ne bouge pas : c'est pour ça qu'un LoRA pèse 10 à 50 Mo et s'ajoute ou se retire à volonté.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0082-stable-diffusion.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

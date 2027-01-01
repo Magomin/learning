@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OCR : lire le texte d'un document · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>OCR : lire le texte d'un document</h1>
+<p class="lede">Ce que tu gagnes : décoder à la main la sortie brute d'un réseau d'OCR (la règle CTC), mesurer ses erreurs avec le CER, et savoir ce qui sépare « lire du texte » de « trouver le total d'une facture ».</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>L'OCR classique a trois étages : <b>détecter</b> les zones de texte, <b>reconnaître</b> les caractères de chaque zone, <b>remettre en ordre</b> de lecture. L'erreur d'un étage passe au suivant.</li>
+<li>Le reconnaisseur sort un symbole par tranche de la zone. Décodage CTC : <b>fusionner les répétitions, puis retirer les blanks</b>, dans cet ordre. Le blank est ce qui permet d'écrire une lettre doublée.</li>
+<li>La loss CTC additionne la probabilité de tous les chemins qui se décodent en le bon texte : on entraîne avec l'image et son texte, sans dire où est chaque lettre.</li>
+<li>Le CER = caractères à corriger / longueur du texte attendu. Cible du dépôt : moins de 2 % sur des scans propres. Le WER fait le même compte par mots.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : le reconnaisseur classique s'appelle CRNN (CNN, puis LSTM, puis CTC) ; PaddleOCR, EasyOCR et Tesseract s'utilisent sans rien entraîner ; pour sortir des champs, Donut ou un VLM lisent l'image d'un bloc.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/19-ocr-document-understanding">AI Engineering from Scratch, « OCR &amp; Document Understanding »</a> (phase 04, leçon 19). Les trois étages, la suite « h h h _ _ e e l l _ l l o _ _ », les deux règles de décodage, le CER et sa cible, Donut et les 4 tranches par caractère de son code en viennent ; le ticket, la distribution de la tranche 1, le cas « helo » et l'exemple « ab » à 5 chemins sont inventés ici.</p>
+<p class="cite">Source à lire : <a href="https://www.cs.toronto.edu/~graves/icml_2006.pdf">Graves et al., 2006, l'article d'origine de CTC</a>, cité par la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Sortie brute d'un réseau d'OCR, une case par tranche, « _ » étant le blank : b _ o o _ o k k. Quel texte donne le décodage CTC ?</p>
+<button type="button" data-right>book</button>
+<button type="button">bok</button>
+<button type="button">boook</button>
+<p class="why">D'abord fusionner les répétitions : b _ o _ o k. Puis retirer les blanks : book. « bok » retire les blanks en premier, ce qui colle les trois o et les fusionne ; « boook » oublie de fusionner les deux o voisins.</p>
+</div>
+<div class="quiz">
+<p>Un réseau sort un symbole par tranche et on fusionne les symboles répétés, mais il n'a pas de blank. Lequel de ces mots ne pourra-t-il jamais écrire ?</p>
+<button type="button">pasta</button>
+<button type="button" data-right>pizza</button>
+<button type="button">pesto</button>
+<p class="why">Sans blank entre eux, les deux z de « pizza » sont des répétitions : la fusion n'en garde qu'un et donne « piza ». Le blank sert à séparer une lettre doublée.</p>
+</div>
+<div class="quiz">
+<p>Texte attendu : « 12345678 ». Texte lu par l'OCR : « 12845679 ». Que vaut le CER (caractères à corriger / longueur du texte attendu) ?</p>
+<button type="button">20 %</button>
+<button type="button">75 %</button>
+<button type="button" data-right>25 %</button>
+<p class="why">Deux caractères à remplacer (le 3 lu 8, le 8 lu 9) sur 8 attendus : 2 / 8 = 25 %. 75 % serait la part de caractères justes, pas le taux d'erreur.</p>
+</div>
+<div class="quiz">
+<p>Un réseau d'OCR reçoit une zone de 6 caractères, larges de 16 pixels chacun, et divise la largeur par 4. Combien de tranches sort-il pour cette zone ?</p>
+<button type="button">6</button>
+<button type="button" data-right>24</button>
+<button type="button">96</button>
+<p class="why">6 × 16 = 96 pixels de large, divisés par 4 : 24 tranches, soit 4 par caractère. Plus de tranches que de lettres : c'est pour cela qu'il faut fusionner les répétitions.</p>
+</div>
+<div class="quiz">
+<p>Loss CTC, texte cible « a », 2 tranches. À chaque tranche le réseau peut sortir « a » ou le blank « _ ». Combien de chemins se décodent en « a » ?</p>
+<button type="button" data-right>3</button>
+<button type="button">2</button>
+<button type="button">4</button>
+<p class="why">a a (fusionné en a), a _ et _ a. Le quatrième chemin possible, _ _, se décode en texte vide. La loss additionne la probabilité de ces trois chemins.</p>
+</div>
+<div class="quiz">
+<p>Chaîne d'OCR en deux étages (chiffres inventés) : le détecteur trouve 90 % des mots, et le reconnaisseur lit juste 90 % des mots qu'on lui donne. Quelle part des mots du document sort juste ?</p>
+<button type="button">90 %</button>
+<button type="button">85 %</button>
+<button type="button" data-right>81 %</button>
+<p class="why">0,9 × 0,9 = 0,81. Un mot raté par le détecteur n'arrive jamais au reconnaisseur : les erreurs des étages se multiplient. C'est l'argument des modèles qui lisent l'image d'un bloc.</p>
+</div>
+<div class="quiz">
+<p>Décodage CTC (fusionner les répétitions, puis retirer les blanks « _ »). Combien de tranches faut-il au minimum pour que le résultat soit « aa » ?</p>
+<button type="button" data-right>3</button>
+<button type="button">2</button>
+<button type="button">4</button>
+<p class="why">Il faut un blank entre les deux a : a _ a, donc 3 tranches. Avec 2 tranches, « a a » fusionne en un seul a.</p>
+</div>
+<div class="quiz">
+<p>Tu prépares des données pour entraîner un reconnaisseur de texte avec la loss CTC. Qu'est-ce que tu n'as pas besoin d'étiqueter ?</p>
+<button type="button">Le texte de chaque zone</button>
+<button type="button">La liste des caractères possibles</button>
+<button type="button" data-right>La position de chaque lettre</button>
+<p class="why">CTC additionne tous les alignements possibles entre les tranches et le texte : il suffit de donner l'image et son texte. Sans CTC, il faudrait dire quelle tranche montre quelle lettre.</p>
+</div>
+<div class="quiz">
+<p>Ton OCR lit chaque caractère d'une facture sans faute (CER 0 %), mais ton programme range le montant de la TVA dans le champ « total ». Qu'est-ce qui manque ?</p>
+<button type="button">La détection des zones</button>
+<button type="button" data-right>La compréhension des champs</button>
+<button type="button">La reconnaissance des caractères</button>
+<p class="why">Un CER de 0 % prouve que la détection et la reconnaissance ont fait leur travail : tout le texte est là. Savoir quel nombre est le total est un autre étage, la compréhension du document (repérer les régions, puis sortir des paires champ = valeur).</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0090-ocr-et-lecture-de-documents.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
