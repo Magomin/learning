@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Régression logistique · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Régression logistique</h1>
+<p class="lede">Ce que tu gagnes : passer à la main d'un score à une probabilité avec la sigmoid, et trouver où un modèle bascule d'une classe à l'autre.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le modèle : <b>z = w × x + b</b>, puis <b>p = σ(z) = 1 / (1 + e<sup>−z</sup>)</b>. p se lit comme P(y = 1 | x).</li>
+<li>σ(0) = 0,5 ; σ(−z) = 1 − σ(z) ; la courbe est raide autour de 0 et plate loin de 0.</li>
+<li>La <i>decision boundary</i> est l'endroit où z = 0. Elle est toujours droite : w et b la placent, la sigmoid ne fait que graduer la certitude de part et d'autre.</li>
+<li>Malgré son nom, c'est un modèle de classification.</li>
+<li>La loss est la cross-entropy, −ln(p) si y = 1 et −ln(1 − p) si y = 0 ; le gradient pour w est la moyenne des (p − y) × x.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/03-logistic-regression">AI Engineering from Scratch, « Logistic Regression »</a> (phase 02, leçon 03). La sigmoid, la frontière à z = 0, la binary cross-entropy et son gradient en viennent, ainsi que l'idée des heures de révision ; le modèle z = 2 × heures − 9 et tous les chiffres sont inventés et calculés ici. Precision, recall et softmax ne sont pas dans la scène.</p>
+<p class="cite">Source à lire : <a href="https://developers.google.com/machine-learning/crash-course/logistic-regression/sigmoid-function">Google, <i>Machine Learning Crash Course</i>, « Logistic regression: Calculating a probability with the sigmoid function »</a> : la même fonction, sa courbe, et z lu comme un <i>log-odds</i>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Avec z = 2 × heures − 9, un élève révise 4 heures. Que dit le modèle ?</p>
+<button type="button" data-right>Échec, p = 0,27</button>
+<button type="button">Réussite, p = 0,73</button>
+<button type="button">Échec, p = 0,05</button>
+<p class="why">z = 2 × 4 − 9 = −1. σ(−1) = 1 − σ(1) = 1 − 0,73 = 0,27, sous le seuil de 0,5.</p>
+</div>
+<div class="quiz">
+<p>Sachant que σ(2) = 0,88, que vaut σ(−2) ?</p>
+<button type="button">−0,88</button>
+<button type="button" data-right>0,12</button>
+<button type="button">0,44</button>
+<p class="why">σ(−z) = 1 − σ(z) : 1 − 0,88 = 0,12. Une sigmoid ne sort jamais de l'intervalle entre 0 et 1.</p>
+</div>
+<div class="quiz">
+<p>L'entraînement change le biais : z = 2 × heures − 11. Où passe la frontière ?</p>
+<button type="button">À 4,5 heures</button>
+<button type="button">À 11 heures</button>
+<button type="button" data-right>À 5,5 heures</button>
+<p class="why">La frontière est là où z = 0 : 2 × heures = 11, donc 5,5 heures. Baisser b la pousse vers la droite.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0015-regression-logistique.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

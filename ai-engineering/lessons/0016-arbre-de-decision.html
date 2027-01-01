@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbre de décision · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Arbre de décision</h1>
+<p class="lede">Ce que tu gagnes : choisir à la main le premier split d'un arbre, en chiffrant avec Gini quelle question rend les groupes les plus purs.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>Gini = 1 − somme des parts au carré.</b> 0 pour un groupe pur, 0,5 pour deux classes à parts égales. L'entropy de la leçon précédente joue le même rôle.</li>
+<li>Un split se note par le Gini moyen de ses deux groupes, pesé par leur taille. Le <i>gain</i> est le Gini d'avant moins celui d'après.</li>
+<li>L'arbre essaie chaque seuil (le milieu entre deux valeurs voisines) de chaque feature, garde le plus grand gain, puis recommence dans chaque groupe. Il choisit au mieux sur le moment, sans jamais revenir en arrière.</li>
+<li>Une feuille répond la classe majoritaire de son groupe.</li>
+<li>Sans limite (profondeur, taille minimale d'une feuille), l'arbre apprend les données par cœur.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/04-decision-trees">AI Engineering from Scratch, « Decision Trees and Random Forests »</a> (phase 02, leçon 04). Gini, l'information gain, la recherche du meilleur seuil et les conditions d'arrêt en viennent, ainsi que le groupe de 6 chats et 4 chiens (Gini 0,48) ; les poids, les âges et les trois splits comparés sont inventés et calculés ici. Les random forests ne sont pas dans la scène.</p>
+<p class="cite">Source à lire : <a href="https://scikit-learn.org/stable/modules/tree.html#mathematical-formulation">scikit-learn, <i>User Guide</i>, « Decision Trees », section « Mathematical formulation »</a> : la même note d'un split (impureté des deux côtés pesée par leur taille), les seuils pris au milieu des valeurs triées, et les conditions d'arrêt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un groupe contient 5 chats et 5 chiens. Que vaut son Gini ?</p>
+<button type="button">0</button>
+<button type="button">0,25</button>
+<button type="button" data-right>0,5</button>
+<p class="why">1 − (0,5² + 0,5²) = 1 − 0,5 = 0,5 : le pire mélange possible avec deux classes.</p>
+</div>
+<div class="quiz">
+<p>Un split envoie 8 animaux à gauche (Gini 0,5) et 2 à droite (Gini 0). Que vaut le Gini après ce split ?</p>
+<button type="button" data-right>0,4</button>
+<button type="button">0,25</button>
+<button type="button">0,5</button>
+<p class="why">Moyenne pesée par la taille : 0,8 × 0,5 + 0,2 × 0 = 0,4. Le petit groupe pur pèse peu.</p>
+</div>
+<div class="quiz">
+<p>Un animal de 9 kg arrive dans l'arbre de la scène, arrêté après son premier split (poids ≤ 7). Que répond l'arbre ?</p>
+<button type="button">Chat, à 100 %</button>
+<button type="button" data-right>Chien, à 80 %</button>
+<button type="button">Chien, à 100 %</button>
+<p class="why">9 > 7 : feuille de droite, 4 chiens sur 5. L'arbre se trompera sur un chat de 9 kg, c'est le prix de ne pas apprendre par cœur.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0016-arbre-de-decision.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
