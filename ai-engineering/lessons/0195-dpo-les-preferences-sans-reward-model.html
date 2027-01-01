@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPO : les préférences sans reward model · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>DPO : les préférences sans reward model</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main la loss de DPO sur une paire de réponses, lire le reward caché dans les probabilités du modèle, et dire ce que β change.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>DPO</i> part des mêmes paires que le <a href="0184-rlhf-un-juge-appris-et-un-frein.html">RLHF</a> (une réponse préférée, une rejetée) mais n'entraîne ni reward model ni PPO : une seule loss supervisée, deux modèles en mémoire (la policy et sa référence gelée) au lieu de trois ou quatre.</li>
+<li>Ratio d'une réponse = ln(probabilité selon la policy ÷ probabilité selon la référence). Loss = −ln σ(β × (ratio de la préférée − ratio de la rejetée)). Elle vaut 0,693 tant que la policy est la copie de la référence.</li>
+<li>Le reward que le juge aurait donné se lit dans le modèle : β × ratio. Seul l'écart entre les deux réponses d'une même question compte.</li>
+<li>β grand : la loss est satisfaite par un petit écart, la policy reste près de la référence. β petit : elle s'en éloigne beaucoup. Plage habituelle du dépôt : 0,1 à 0,5.</li>
+<li>Le reste, en une ligne : DPO travaille sur un jeu de paires fixe et chaque paire n'est qu'un « celle-ci plutôt que celle-là », le RLHF garde l'avantage quand on réannote en boucle ou qu'on juge sur plusieurs critères ; KTO se passe des paires (une réponse est dite bonne ou mauvaise), ORPO fond SFT et préférences en une boucle, SimPO se passe de la référence.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/08-dpo">AI Engineering from Scratch, « DPO: Direct Preference Optimization »</a> (phase 10, leçon 08). La loss, les ratios, la référence gelée, le reward implicite, les quatre passages par paire, le sens de β et sa plage en viennent ; la question « Capitale de la France ? », la paire « Paris . » / « Euh Paris », leurs probabilités, la policy entraînée à 0,4 et 0,05, β = 0,5 et tous les chiffres qui en sortent sont un exemple inventé et calculé ici.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2305.18290">Rafailov et al. (2023), « Direct Preference Optimization: Your Language Model is Secretly a Reward Model »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>DPO, β = 0,1. Logarithmes des probabilités selon la référence : préférée −12, rejetée −10. Selon la policy : préférée −9, rejetée −14. Que vaut β × (ratio de la préférée − ratio de la rejetée) ?</p>
+<button type="button">−0,1</button>
+<button type="button" data-right>0,7</button>
+<button type="button">7</button>
+<p class="why">Ratio de la préférée : −9 − (−12) = +3. Ratio de la rejetée : −14 − (−10) = −4. Écart : 3 − (−4) = 7, et 0,1 × 7 = 0,7. Le −0,1 additionne les deux ratios au lieu de les soustraire ; le 7 oublie β.</p>
+</div>
+<div class="quiz">
+<p>La loss de DPO est −ln σ(β × écart des ratios). La policy vient d'être copiée de la référence et n'a pas encore bougé. Que vaut la loss sur n'importe quelle paire ?</p>
+<button type="button" data-right>0,693</button>
+<button type="button">0</button>
+<button type="button">1</button>
+<p class="why">Policy et référence donnent les mêmes probabilités : les deux ratios valent ln(1) = 0, l'écart aussi, σ(0) = 0,5 et −ln 0,5 = 0,693. Une loss à 0 voudrait dire que la paire est déjà parfaitement classée.</p>
+</div>
+<div class="quiz">
+<p>Pendant un DPO, les poids de la policy changent à chaque pas, mais la loss reste exactement à 0,693 sur toutes les paires. Quelle cause l'explique ?</p>
+<button type="button">Le β est trop grand</button>
+<button type="button">Les paires sont trop courtes</button>
+<button type="button" data-right>La référence suit la policy</button>
+<p class="why">0,693 = −ln σ(0) : l'écart des ratios est toujours nul. C'est ce qui arrive quand la « référence » n'est pas une copie gelée mais le même modèle que la policy : chaque ratio vaut ln(1) = 0 quoi qu'on apprenne. Un β trop grand ferait au contraire tomber la loss très vite.</p>
+</div>
+<div class="quiz">
+<p>DPO avec β = 0,2. Une réponse a la probabilité 0,6 selon la policy et 0,2 selon la référence. Quel est son reward implicite, β × ln(policy ÷ référence) ?</p>
+<button type="button" data-right>0,22</button>
+<button type="button">0,6</button>
+<button type="button">1,1</button>
+<p class="why">0,6 ÷ 0,2 = 3, ln 3 = 1,10, et 0,2 × 1,10 = 0,22. Le 1,1 oublie β ; le 0,6 multiplie β par 3 sans prendre le logarithme.</p>
+</div>
+<div class="quiz">
+<p>Loss de DPO : −ln σ(β × écart). Elle vaut 0,223 quand β × écart = 1,386. Avec β = 0,2, quel écart des ratios donne cette loss ?</p>
+<button type="button">0,28</button>
+<button type="button">1,39</button>
+<button type="button" data-right>6,93</button>
+<p class="why">Écart = 1,386 ÷ 0,2 = 6,93. Plus β est petit, plus la policy doit s'écarter de la référence pour la même loss. Le 0,28 multiplie au lieu de diviser.</p>
+</div>
+<div class="quiz">
+<p>Un lot de DPO contient 8 paires (préférée, rejetée). Il faut la probabilité de chaque réponse selon la policy et selon la référence. Combien de passages dans un modèle ?</p>
+<button type="button">16</button>
+<button type="button" data-right>32</button>
+<button type="button">8</button>
+<p class="why">Par paire : 2 modèles × 2 réponses = 4 passages. 8 × 4 = 32. Seuls les 16 passages de la policy servent au gradient ; ceux de la référence ne font que lire.</p>
+</div>
+<div class="quiz">
+<p>DPO, β = 1. Après un pas, la policy a baissé les deux réponses : ratio de la préférée −1, ratio de la rejetée −3. Par rapport à 0,693, la loss −ln σ(β × écart) est…</p>
+<button type="button">Plus haute : ratios négatifs</button>
+<button type="button" data-right>Plus basse : écart +2</button>
+<button type="button">Pareille : rien n'a changé</button>
+<p class="why">Écart = −1 − (−3) = +2, σ(2) = 0,88, loss = 0,127. DPO ne regarde que l'écart entre les deux réponses : la préférée peut perdre de la probabilité tant que la rejetée en perd davantage.</p>
+</div>
+<div class="quiz">
+<p>Après un DPO à β = 0,01, le modèle classe bien toutes les paires mais écrit des phrases bancales sur d'autres questions. Cause la plus probable ?</p>
+<button type="button">La référence a été modifiée</button>
+<button type="button">La loss est restée haute</button>
+<button type="button" data-right>Trop loin de la référence</button>
+<p class="why">Avec un β minuscule, la loss n'est satisfaite que par un écart de ratios énorme : la policy s'éloigne beaucoup du modèle SFT et y perd ce qu'il savait faire. Un β de 0,1 à 0,5 la retient.</p>
+</div>
+<div class="quiz">
+<p>En DPO, la correction qu'une paire envoie est proportionnelle à 1 − σ(β × écart). Au départ σ = 0,5. Plus tard, sur cette paire, σ = 0,95. La correction est alors…</p>
+<button type="button" data-right>Dix fois plus petite</button>
+<button type="button">Deux fois plus petite</button>
+<button type="button">Dix fois plus grande</button>
+<p class="why">1 − 0,5 = 0,5 au départ, 1 − 0,95 = 0,05 ensuite : 0,5 ÷ 0,05 = 10. Une paire déjà bien classée ne pousse presque plus, ce qui laisse la place aux paires encore mal classées.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0195-dpo-les-preferences-sans-reward-model.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

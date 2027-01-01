@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servir un LLM : continuous batching et cache en pages · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Servir un LLM : continuous batching et cache en pages</h1>
+<p class="lede">Ce que tu gagnes : dire si un serveur de LLM est freiné par sa mémoire ou par son calcul, dérouler à la main un batch figé et un batch continu pour compter ce que le second rapporte, et calculer combien de requêtes tiennent à la fois dans la mémoire des cartes.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>Prefill</i> : tout le prompt en une passe, c'est le calcul qui limite. <i>Decode</i> : un token par passe, et chaque passe relit tous les poids, c'est la mémoire qui limite. Calcul utile = le plus petit de (puissance de la carte) et (débit mémoire × tokens par passe) ; sur une A100, le basculement est à 312 ÷ 2 = 156 tokens par passe.</li>
+<li><i>Continuous batching</i> : le batch est recomposé à chaque pas de decode, une requête finie laisse aussitôt sa place. Le gain vient des longueurs inégales ; avec des réponses toutes de même longueur, il n'y en a pas.</li>
+<li>Le nombre de places est borné par la mémoire : (mémoire des cartes − poids − marge) ÷ KV cache d'une requête. Le calcul du cache par token est dans <a href="0156-kv-cache-et-flash-attention.html">« KV cache et Flash Attention »</a>.</li>
+<li><i>PagedAttention</i> : le cache rangé en pages de 16 tokens posées n'importe où, avec une table des pages. Plus de requête refusée faute d'un bloc d'un seul tenant, et un préfixe commun (<i>prefix caching</i>) est gardé une seule fois pour toutes les requêtes.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : le <i>speculative decoding</i> (vu dans <a href="0160-speculative-decoding-brouillon-puis-verification.html">« Speculative decoding »</a>), et trois serveurs : vLLM (PagedAttention, le choix par défaut), SGLang (prefix caching par arbre de préfixes), TensorRT-LLM (cartes NVIDIA seulement).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/12-inference-optimization">AI Engineering from Scratch, « Inference Optimization »</a> (phase 10, leçon 12). En viennent : les 140 Go et les 2 To par seconde, les 312 TFLOPS et le seuil de 156, les trois requêtes de 50, 10 et 30 tokens, les 320 Kio par token, le budget de 4 cartes de 80 et les pages de 16 tokens. Le dépôt écrit 1,28 Go pour 4 096 tokens ; recalculé, 320 Kio × 4 096 = 1,25 Gio. La longueur de R4 (20 tokens) et la mémoire de 8 pages avec A, B, C et P sont des exemples inventés ici.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://blog.kubesimplify.com/day-2-anatomy-of-an-llm-inference-request-from-prompt-to-answer-step-by-step">Kubesimplify, « Anatomy of an LLM inference request »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un serveur a 2 places. A veut 8 tokens, B en veut 2, et C (4 tokens) attend dehors. En continuous batching, un token par pas, à quel pas C a-t-elle fini ?</p>
+<button type="button" data-right>Au pas 6</button>
+<button type="button">Au pas 12</button>
+<button type="button">Au pas 4</button>
+<p class="why">B finit au pas 2 et C prend aussitôt sa place : 2 + 4 = 6. Le pas 12 est celui d'un batch figé, où C attend la fin de A (pas 8) avant de commencer.</p>
+</div>
+<div class="quiz">
+<p>Pendant le decode d'une seule requête, une carte capable de 312 TFLOPS n'en fait que 2. Pourquoi ?</p>
+<button type="button">Il manque des cœurs</button>
+<button type="button" data-right>Elle attend sa mémoire</button>
+<button type="button">Le prompt est long</button>
+<p class="why">Chaque passe relit tous les poids pour un seul token : le calcul est fini bien avant que la mémoire ait livré la suite. Ajouter de la puissance de calcul n'y change rien ; il faut traiter plus de tokens par passe, ou lire moins d'octets.</p>
+</div>
+<div class="quiz">
+<p>Le KV cache est rangé en pages de 16 tokens. Combien de pages pour une requête de 100 tokens ?</p>
+<button type="button">6 pages</button>
+<button type="button">100 pages</button>
+<button type="button" data-right>7 pages</button>
+<p class="why">100 ÷ 16 = 6,25 : six pages ne tiennent que 96 tokens, il en faut une septième. Elle garde 12 emplacements vides, la seule perte de ce rangement.</p>
+</div>
+<div class="quiz">
+<p>Une carte fait 312 TFLOPS au plus et sa mémoire livre 2 To par seconde : le calcul utile vaut le plus petit de 312 et de 2 × (tokens par passe). Avec 100 tokens par passe, combien ?</p>
+<button type="button" data-right>200 TFLOPS</button>
+<button type="button">312 TFLOPS</button>
+<button type="button">100 TFLOPS</button>
+<p class="why">2 × 100 = 200, plus petit que 312 : c'est encore la mémoire qui limite. Le plafond de 312 n'est atteint qu'à partir de 156 tokens par passe.</p>
+</div>
+<div class="quiz">
+<p>Pour un modèle, le KV cache pèse 128 Kio par token (1 Gio = 1 048 576 Kio). Combien pour une conversation de 8 192 tokens ?</p>
+<button type="button">8 Gio</button>
+<button type="button" data-right>1 Gio</button>
+<button type="button">128 Gio</button>
+<p class="why">128 × 8 192 = 1 048 576 Kio, soit 1 Gio tout rond. C'est le cas de Llama 3 8B d'après le code du dépôt : 2 × 32 couches × 8 têtes × 128 nombres × 2 octets.</p>
+</div>
+<div class="quiz">
+<p>Une carte de 80 Gio : les poids du modèle en prennent 24, on garde 8 de marge, et le KV cache d'une requête pèse 1,5 Gio. Combien de requêtes à la fois ?</p>
+<button type="button">53 requêtes</button>
+<button type="button">37 requêtes</button>
+<button type="button" data-right>32 requêtes</button>
+<p class="why">80 − 24 − 8 = 48 Gio pour les caches, et 48 ÷ 1,5 = 32. 53 oublie les poids et la marge (80 ÷ 1,5) ; 37 oublie la marge (56 ÷ 1,5).</p>
+</div>
+<div class="quiz">
+<p>Un serveur range chaque KV cache d'un seul bloc. Il lui reste 3 Gio libres en tout, et il refuse une requête qui en demande 2. Quelle cause ?</p>
+<button type="button" data-right>La mémoire libre est morcelée</button>
+<button type="button">Le modèle est trop gros</button>
+<button type="button">Le batch est trop petit</button>
+<p class="why">Les 3 Gio sont en morceaux dont aucun ne fait 2 Gio d'un seul tenant. Rangé en pages posées n'importe où (PagedAttention), le même cache entrerait.</p>
+</div>
+<div class="quiz">
+<p>Un serveur a 3 places. Les requêtes arrivent par paquets de trois et demandent toutes exactement 20 tokens. Que rapporte le continuous batching face à un batch figé ?</p>
+<button type="button">Deux fois le débit</button>
+<button type="button" data-right>Presque rien du tout</button>
+<button type="button">Moitié moins de mémoire</button>
+<p class="why">Les trois requêtes finissent au même pas : aucune place ne reste vide dans le batch figé, il n'y a rien à reprendre. Le gain vient des longueurs inégales.</p>
+</div>
+<div class="quiz">
+<p>20 requêtes commencent par le même system prompt de 1 000 tokens ; le KV cache pèse 320 Kio par token (1 Gio = 1 048 576 Kio). Avec prefix caching, combien de mémoire pour ce préfixe ?</p>
+<button type="button">Environ 6,1 Gio</button>
+<button type="button">Environ 3,1 Gio</button>
+<button type="button" data-right>Environ 0,31 Gio</button>
+<p class="why">Le préfixe est gardé une seule fois : 1 000 × 320 = 320 000 Kio, soit 0,31 Gio. Sans partage, chaque requête en aurait sa copie : 20 fois plus, 6,1 Gio.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0199-servir-un-llm-continuous-batching-et-cache-en-pages.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

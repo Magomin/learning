@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Évaluer un LLM : ton eval, pas le benchmark · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Évaluer un LLM : ton eval, pas le benchmark</h1>
+<p class="lede">Ce que tu gagnes : monter un eval sur ta propre tâche, noter le même modèle à la main avec deux scorers et voir sa note passer de 0 à 80 %, puis dire combien de cas il faut pour croire un chiffre et pourquoi un classement public ne le remplace pas.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <i>eval</i> = des cas (entrée, sortie attendue), un modèle, un <i>scorer</i> qui rend une note de 0 à 1. Le tien porte sur ta tâche, avec tes données : c'est le seul qui prédit ce que verront tes utilisateurs.</li>
+<li>Le scorer est un choix. <i>Exact match</i> pour une sortie structurée ; <i>token F1</i> pour une extraction ; un LLM juge avec un barème pour du texte libre (environ 0,01 $ le jugement, d'accord avec un humain environ 8 fois sur 10 selon le dépôt) ; un humain, de 0,10 à 2 $, pour les cas ambigus ou graves.</li>
+<li>Résume par le <b>pass rate</b> (part des cas au-dessus d'un seuil) plutôt que par la seule moyenne, et regarde quels cas échouent.</li>
+<li>Peu de cas, grosse marge : environ 1,96 × √(p × (1 − p) ÷ n). 50 cas pour un prototype, 200 ou plus en production, cas limites compris.</li>
+<li>Un benchmark public sature et se retrouve dans les données d'entraînement : il sert au premier tri. Ton eval se relance d'une commande à chaque changement, et c'est sa courbe que tu lis.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/10-evaluation">AI Engineering from Scratch, « Evaluation: Benchmarks, Evals, LM Harness »</a> (phase 10, leçon 10). Les trois pièces du harness, les cinq cas et les réponses du modèle B (laissées en anglais, comme dans son code), l'exact match, le token F1 sur les mots différents, le pass rate au seuil 0,8, les 50 et 200 cas, les trois scores MMLU, la contamination, la saturation et les coûts en viennent ; les notes 0,25, 0, 0,667, 0,5, 0 et leur moyenne sont recalculées ici. La lecture « 4 justes sur 5 », les modèles C et D, la marge d'erreur (la formule d'un sondage, que le dépôt ne donne pas) et la courbe des cinq versions sont ajoutés ou inventés ici. Le dépôt cite aussi lm-evaluation-harness, RAGAS et promptfoo, des outils qui font tourner ce même montage.</p>
+<p class="cite">Déjà vus, et non refaits ici : l'exact match et le F1 d'une réponse dans <a href="0112-repondre-a-une-question.html">« Répondre à une question »</a>, la perplexity dans <a href="0115-generer-du-texte-avec-des-n-grammes.html">« Générer du texte avec des n-grams »</a>, le LLM juge et ses biais dans <a href="0126-evaluer-un-llm-avec-un-llm-juge.html">« Évaluer un LLM avec un LLM juge »</a>, le classement Elo par duels dans <a href="0174-evaluer-fid-et-clip-score.html">« Évaluer un modèle génératif »</a>. Le dépôt les reprend tous les quatre dans cette leçon.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2306.05685">Zheng et al. (2023), « Judging LLM-as-a-Judge »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Token F1 sur les mots différents : F1 = 2 × precision × recall ÷ (precision + recall). Attendu : « New York City ». Le modèle répond « York ». Que vaut le F1 ?</p>
+<button type="button">0,33</button>
+<button type="button" data-right>0,5</button>
+<button type="button">1</button>
+<p class="why">Precision = 1 ÷ 1 (son seul mot est attendu), recall = 1 ÷ 3 (un mot attendu sur trois). F1 = 2 × 1 × 0,333 ÷ 1,333 = 0,5. Le 0,33 est le recall seul, le 1 la precision seule.</p>
+</div>
+<div class="quiz">
+<p>Un modèle obtient sur cinq cas les scores 1, 1, 1, 1 et 0,2. Le seuil de réussite est 0,8. Que valent sa moyenne et son pass rate ?</p>
+<button type="button" data-right>0,84 et 80 %</button>
+<button type="button">0,84 et 100 %</button>
+<button type="button">0,80 et 84 %</button>
+<p class="why">Moyenne : 4,2 ÷ 5 = 0,84. Pass rate : 4 cas sur 5 atteignent 0,8, soit 80 %. La moyenne dépasse le seuil alors qu'un cas sur cinq est raté : c'est ce que le pass rate montre et que la moyenne cache.</p>
+</div>
+<div class="quiz">
+<p>On attend « 4 ». Le modèle répond « The answer is four ». L'exact match donne 0 et le token F1 donne 0, alors que la réponse est juste. Pourquoi ?</p>
+<button type="button">Le modèle a tort</button>
+<button type="button">Le seuil est haut</button>
+<button type="button" data-right>Aucun mot n'est commun</button>
+<p class="why">Ces deux scorers comparent des chaînes de caractères, pas le sens : « four » et « 4 » ne sont pas le même mot. Pour du texte libre il faut un scorer qui lit le sens, un humain ou un LLM juge, ou alors imposer le format de sortie.</p>
+</div>
+<div class="quiz">
+<p>Marge d'erreur d'une note p mesurée sur n cas : environ 1,96 × √(p × (1 − p) ÷ n). Ton eval de 100 cas donne 90 % de réussite. Quelle marge ?</p>
+<button type="button">Environ 0,6 point</button>
+<button type="button">Environ 18 points</button>
+<button type="button" data-right>Environ 6 points</button>
+<p class="why">0,9 × 0,1 ÷ 100 = 0,0009 ; sa racine vaut 0,03 ; × 1,96 = 0,059, soit 5,9 points. La vraie note est quelque part entre 84 et 96 %. Le 18 oublie la racine.</p>
+</div>
+<div class="quiz">
+<p>Exact match qui ignore les majuscules et les espaces du bord. Attendu : « Paris ». Quatre réponses : « paris », « Paris. », «  PARIS  », « Paris, France ». Quelle est la note moyenne ?</p>
+<button type="button" data-right>0,5</button>
+<button type="button">0,25</button>
+<button type="button">0,75</button>
+<p class="why">« paris » et «  PARIS  » deviennent « paris » : 1 chacune. « Paris. » garde son point et « Paris, France » ses mots en trop : 0 chacune. 2 ÷ 4 = 0,5. L'exact match ne pardonne ni la ponctuation ni un mot de plus.</p>
+</div>
+<div class="quiz">
+<p>Un benchmark est public depuis 2020. Un modèle entraîné en 2024 sur tout le web y gagne 5 points, mais ne progresse pas sur tes 200 cas privés. Quelle cause est la plus probable ?</p>
+<button type="button">Tes cas sont mal corrigés</button>
+<button type="button" data-right>Il a vu les questions</button>
+<button type="button">Le benchmark est trop dur</button>
+<p class="why">C'est la contamination : les questions d'un benchmark public traînent sur le web, donc dans les données d'entraînement. Le score monte sans que la capacité suive. Des cas privés, jamais publiés, ne peuvent pas avoir été appris.</p>
+</div>
+<div class="quiz">
+<p>Token F1 sur les mots différents. Attendu : « 100 degrees Celsius ». Le modèle répond « about 100 degrees ». Que vaut le F1 ?</p>
+<button type="button">0,5</button>
+<button type="button" data-right>0,667</button>
+<button type="button">1</button>
+<p class="why">Deux mots communs (« 100 », « degrees »). Precision = 2 ÷ 3, recall = 2 ÷ 3, et quand les deux sont égaux le F1 vaut la même chose : 0,667.</p>
+</div>
+<div class="quiz">
+<p>Ton LLM juge note deux résumés aussi justes l'un que l'autre : celui de 200 mots reçoit 5 sur 5, celui de 40 mots reçoit 3. Que fais-tu d'abord ?</p>
+<button type="button" data-right>Normaliser selon la longueur</button>
+<button type="button">Garder le plus long</button>
+<button type="button">Baisser le seuil choisi</button>
+<p class="why">C'est le biais de longueur d'un juge LLM : il préfère la réponse la plus longue. Le dépôt donne trois parades : tenir compte de la longueur, mélanger l'ordre des réponses comparées, et prendre un juge différent du modèle évalué.</p>
+</div>
+<div class="quiz">
+<p>Trois modèles ont 86,4 %, 86,8 % et 88,6 % sur un benchmark de culture générale. Tu construis un outil qui classe des mails de réclamation. Comment choisis-tu ?</p>
+<button type="button">Prendre le premier du classement</button>
+<button type="button">Prendre le plus gros modèle</button>
+<button type="button" data-right>Les tester sur tes mails</button>
+<p class="why">Le benchmark mesure autre chose que ta tâche, et 2,2 points d'écart n'y disent rien de tes mails. Écris tes cas (mail, catégorie attendue), un exact match sur la catégorie, et compare les trois modèles là-dessus.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0197-evaluer-un-llm-ton-eval-pas-le-benchmark.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

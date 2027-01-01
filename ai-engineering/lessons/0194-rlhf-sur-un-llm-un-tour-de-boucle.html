@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RLHF sur un LLM : un tour de boucle · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>RLHF sur un LLM : un tour de boucle</h1>
+<p class="lede">Ce que tu gagnes : suivre un tour complet de RLHF sur un modèle de langage, calculer à la main la note du juge, son accuracy, le KL token par token et l'avantage que PPO reçoit, et chiffrer ce que coûtent les comparaisons humaines.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Du modèle SFT on tire trois modèles : une <b>référence</b> gelée, une <b>policy</b> qu'on entraîne, un <b>reward model</b>. La règle qui entraîne ce juge et le choix de β sont dans <a href="0184-rlhf-un-juge-appris-et-un-frein.html">« RLHF : un juge appris et un frein »</a> ; ici, la machinerie autour.</li>
+<li>Le reward model est le même transformer avec une tête à un seul nombre : <b>note = somme des (vecteur du dernier token × poids de la tête)</b>. Le dernier token, parce que lui seul a vu toute la séquence.</li>
+<li>On vérifie le juge par son <i>accuracy</i> : part des paires rangées comme l'humain. 50 % au hasard ; le plafond est l'accord des annotateurs entre eux.</li>
+<li>Un tour : la policy écrit, le juge note, on mesure le KL à la référence position par position et on en prend la moyenne ; reward total = note − β × KL ; <b>avantage = reward − baseline</b> (la moyenne des rewards récents). PPO pousse ce qui est au-dessus, avec le ratio clippé de <a href="0183-ppo-le-ratio-clippe.html">« PPO : le ratio clippé »</a>.</li>
+<li>Le dépôt ajoute : pour InstructGPT, 33 000 comparaisons, β = 0,02, un learning rate de 0,000015 et 4 passes de PPO par lot ; quatre façons de tricher avec le juge (longueur, flatterie, refus de trancher, excès de mise en forme) et trois remèdes (β plus fort, exemples pièges pour le juge, plusieurs juges).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/07-rlhf">AI Engineering from Scratch, « RLHF: Reward Model + PPO »</a> (phase 10, leçon 07). Les trois modèles, la tête scalaire lue sur le dernier token, l'accuracy et ses repères (72 % et 73 %), les 33 000 comparaisons à 5 minutes, le KL moyenné sur les positions, β = 0,02, l'avantage contre une baseline et les façons de tricher en viennent ; les vecteurs de taille 3, les six paires de notes, les probabilités du token suivant, les quatre rewards du lot et les deux courbes de longueur sont un exemple inventé et calculé ici.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2204.05862">Bai et al. (2022), « Training a Helpful and Harmless Assistant with Reinforcement Learning from Human Feedback »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un reward model note une réponse en multipliant terme à terme le vecteur de son dernier token par les poids de sa tête, puis en additionnant. Vecteur : 2, −1, 0,5. Poids : 0,3, 0,4, 1. Quelle note ?</p>
+<button type="button" data-right>0,7</button>
+<button type="button">1,5</button>
+<button type="button">1,7</button>
+<p class="why">2 × 0,3 − 1 × 0,4 + 0,5 × 1 = 0,6 − 0,4 + 0,5 = 0,7. Le 1,5 oublie le signe du −1 ; le 1,7 additionne seulement les poids.</p>
+</div>
+<div class="quiz">
+<p>Avantage = reward − baseline, la baseline étant la moyenne des rewards du lot. Un lot de quatre réponses reçoit 2,0, 0,5, 1,5 et 0. Quel est l'avantage de la deuxième ?</p>
+<button type="button">+0,5</button>
+<button type="button">−1,5</button>
+<button type="button" data-right>−0,5</button>
+<p class="why">Baseline : (2,0 + 0,5 + 1,5 + 0) ÷ 4 = 1,0. Avantage : 0,5 − 1,0 = −0,5 : PPO rendra cette réponse moins probable, alors que son reward est positif. Le −1,5 la compare à la meilleure du lot, pas à la moyenne.</p>
+</div>
+<div class="quiz">
+<p>Un reward model bâti sur un GPT lit le vecteur du dernier token de « prompt + réponse », pas celui du premier. Pourquoi ?</p>
+<button type="button">Il contient toujours le mot important</button>
+<button type="button" data-right>Lui seul a vu la séquence</button>
+<button type="button">Les autres vecteurs valent toujours zéro</button>
+<p class="why">Avec le causal mask, chaque position ne regarde que le passé : la dernière est la seule à avoir vu tout le prompt et toute la réponse. Le premier token, lui, n'a vu que lui-même.</p>
+</div>
+<div class="quiz">
+<p>Sur 40 paires de test, un reward model donne la meilleure note à la réponse préférée 30 fois. Quelle accuracy aurait un juge qui note au hasard, et quelle est celle de celui-ci ?</p>
+<button type="button" data-right>50 %, puis 75 %</button>
+<button type="button">0 %, puis 75 %</button>
+<button type="button">50 %, puis 30 %</button>
+<p class="why">Entre deux réponses, le hasard tombe juste une fois sur deux : 50 %. Ici 30 ÷ 40 = 75 %. Le 30 est un nombre de paires, pas un pourcentage.</p>
+</div>
+<div class="quiz">
+<p>Tu veux 12 000 comparaisons humaines pour entraîner un reward model. Chacune prend 4 minutes, et tu as 20 annotateurs. Combien d'heures de travail pour chacun ?</p>
+<button type="button">10 heures</button>
+<button type="button" data-right>40 heures</button>
+<button type="button">800 heures</button>
+<p class="why">12 000 × 4 = 48 000 minutes, soit 800 heures en tout, ÷ 20 = 40 heures chacun. Les 10 heures oublient les 4 minutes par comparaison ; les 800 sont le total, pas la part de chacun.</p>
+</div>
+<div class="quiz">
+<p>Reward total = note du juge − β × KL moyen des positions. Une réponse de trois tokens : KL de 0,3, 0,1 et 0,2 aux trois positions. Note du juge 1,5, β = 0,5. Quel reward total ?</p>
+<button type="button">1,2</button>
+<button type="button">1,3</button>
+<button type="button" data-right>1,4</button>
+<p class="why">KL moyen : (0,3 + 0,1 + 0,2) ÷ 3 = 0,2. Pénalité : 0,5 × 0,2 = 0,1. Total : 1,5 − 0,1 = 1,4. Le 1,2 prend la somme des KL au lieu de la moyenne ; le 1,3 oublie β.</p>
+</div>
+<div class="quiz">
+<p>Au tout premier tour de PPO d'un RLHF, avant toute mise à jour, que vaut le KL entre la policy et la référence gelée ?</p>
+<button type="button">Maximal : elle n'a rien appris</button>
+<button type="button" data-right>Zéro : c'est une copie exacte</button>
+<button type="button">Inconnu : il dépend du prompt</button>
+<p class="why">Policy et référence sont deux copies du même modèle SFT : mêmes probabilités à chaque position, donc ln(1) = 0 partout. Le frein ne coûte rien au départ et se tend à mesure que la policy s'éloigne.</p>
+</div>
+<div class="quiz">
+<p>Pendant un RLHF, la note moyenne du reward model monte, et les réponses passent de 40 à 160 tokens sans devenir plus utiles. Quelle cause est la plus probable ?</p>
+<button type="button">La baseline est trop haute</button>
+<button type="button">La référence gelée a bougé</button>
+<button type="button" data-right>Le juge récompense la longueur</button>
+<p class="why">Les annotateurs ont souvent préféré les réponses détaillées : le juge a appris que long veut dire bon, et la policy exploite ce défaut. Une baseline haute ne change que le signe des avantages, et la référence ne bouge jamais, par construction.</p>
+</div>
+<div class="quiz">
+<p>Avantage = reward − moyenne des rewards du lot. Les quatre réponses d'un lot reçoivent toutes 0,8. Que fait PPO avec ce lot ?</p>
+<button type="button" data-right>Rien : tous les avantages sont nuls</button>
+<button type="button">Il pousse les quatre réponses à égalité</button>
+<button type="button">Il les baisse : notes trop faibles</button>
+<p class="why">Baseline 0,8, donc 0,8 − 0,8 = 0 pour chacune. Aucune n'est meilleure que d'habitude : il n'y a pas de sens où pousser. Ce qui compte n'est pas la note, c'est l'écart à la moyenne.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0194-rlhf-sur-un-llm-un-tour-de-boucle.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
