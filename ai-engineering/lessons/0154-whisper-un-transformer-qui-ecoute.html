@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whisper : un transformer qui écoute · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>Whisper : un transformer qui écoute</h1>
+<p class="lede">Ce que tu gagnes : suivre la longueur de la séquence du micro jusqu'au texte (80 000 nombres, 498 frames, 1500 tokens), dire où le décodeur écoute, convertir une heure en position, et chiffrer ce que gagne Turbo.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le son est raccourci avant le transformer : 16 000 samples par seconde → des <b>frames</b> de 400 samples (25 ms) tous les 160 samples (10 ms) → 80 nombres par frame. 30 s donnent une « image » de 80 × 3000.</li>
+<li>Deux convolutions divisent la longueur par deux : <b>1500 positions</b> de 20 ms (320 samples). Le reste est un transformer ordinaire, comme pour un ViT : seule la porte d'entrée est propre au son.</li>
+<li>L'encodeur passe <b>une fois</b> par fenêtre (1500² = 2 250 000 paires par bloc). Le décodeur repasse à chaque token écrit et écoute par la <i>cross-attention</i>, son attention sur les 1500 vecteurs de l'encodeur.</li>
+<li>Un <b>token de temps</b> tous les 0,02 s, un par position : heure / 0,02 = position. Ils sortent quand le prompt n'a pas &lt;|notimestamps|&gt;.</li>
+<li>Le reste du dépôt, en une ligne : cinq tailles de Tiny (39 millions de poids) à Large (1550 millions) ; Turbo (809 millions, décodeur de 4 blocs, décodage 8 fois plus rapide) ; le décodage par <i>beam search</i> (garder 5 débuts de phrase en parallèle) ; ce que Whisper ne fait pas seul : dire qui parle, transcrire en direct, dépasser 30 s sans découpage.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/10-audio-transformers-whisper">AI Engineering from Scratch, « Audio Transformers — Whisper Architecture »</a> (phase 07, leçon 10). Les frames de 400 samples tous les 160, les 498 frames d'un signal de 5 s (son code), les 80 bandes, les 3000 puis 1500 positions, les vecteurs de 1280 nombres, le pas de 0,02 s des tokens de temps, les tailles et les chiffres de Turbo en viennent. Inventés ici : la phrase « Allume la lumière » et ses instants, sa courbe (un dessin, pas un enregistrement), un token par mot, la colline d'attention du token « lumière » (un dessin, pas une mesure) et les 20 tokens du dernier calcul. Les produits et les rapports sont recalculés ici.</p>
+<p class="cite">Cette leçon complète <a href="0133-whisper-architecture-et-fine-tuning.html">Whisper : architecture et fine-tuning</a>, qui traite le prompt, le découpage des longs enregistrements et le fine-tuning. Source à lire, donnée par le dépôt : <a href="https://github.com/openai/whisper">le dépôt openai/whisper</a>, le code de référence.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un son est mesuré 16 000 fois par seconde. On le découpe en frames de 400 samples, en avançant de 160 samples ; une frame ne démarre que si elle tient en entier dans le son. Combien de frames pour un clip de 2 s ?</p>
+<button type="button">80</button>
+<button type="button">200</button>
+<button type="button" data-right>198</button>
+<p class="why">2 s font 32 000 samples. (32 000 − 400) / 160 = 197,5 : 197 pas après la première frame, donc 198. 200 divise 32 000 par 160 sans retirer la place de la dernière frame ; 80 divise par 400, comme si les frames ne se recouvraient pas.</p>
+</div>
+<div class="quiz">
+<p>Les tokens de temps de Whisper vont de 0,02 s en 0,02 s, un par position de l'encodeur (1500 positions pour 30 s). Un mot finit à 6,40 s. À quelle position de l'encodeur cela correspond-il ?</p>
+<button type="button" data-right>320</button>
+<button type="button">640</button>
+<button type="button">128</button>
+<p class="why">6,40 / 0,02 = 320 : cinquante positions par seconde. 640 compte les colonnes du spectrogramme (une toutes les 10 ms), avant que les convolutions les divisent par deux ; 128 multiplie 6,4 par 20.</p>
+</div>
+<div class="quiz">
+<p>Dans Whisper, l'encodeur passe une seule fois par fenêtre de son ; le décodeur, lui, repasse par tous ses blocs à chaque token qu'il écrit. Il écrit 50 tokens. Combien de passages de bloc pour un décodeur de 32 blocs, puis pour un décodeur de 4 blocs ?</p>
+<button type="button">32 puis 4</button>
+<button type="button" data-right>1600 puis 200</button>
+<button type="button">1600 puis 400</button>
+<p class="why">50 × 32 = 1600 et 50 × 4 = 200 : huit fois moins. « 32 puis 4 » oublie que le décodeur repasse à chaque token ; 400 serait un décodeur de 8 blocs.</p>
+</div>
+<div class="quiz">
+<p>Une fenêtre de 30 s de son fait 480 000 samples. Whisper ne les donne pas tels quels à son transformer : il en fait d'abord 1500 positions. Pourquoi ?</p>
+<button type="button" data-right>La séquence serait trop longue</button>
+<button type="button">Un transformer refuse les nombres</button>
+<button type="button">Le son n'a aucun ordre</button>
+<p class="why">Un transformer compare chaque élément à tous les autres : 480 000 éléments feraient 480 000² paires par bloc, contre 1500² = 2 250 000 après le découpage en frames et les convolutions. Un transformer ne lit que des nombres, et le son a bien un ordre : le temps.</p>
+</div>
+<div class="quiz">
+<p>Whisper reçoit 30 s de son mesuré 16 000 fois par seconde, et son encodeur en fait 1500 positions. Combien de samples couvre une position ?</p>
+<button type="button">160</button>
+<button type="button">400</button>
+<button type="button" data-right>320</button>
+<p class="why">30 × 16 000 = 480 000 samples, et 480 000 / 1500 = 320, soit 20 ms. 160 est l'avance entre deux frames (10 ms), avant la division par deux ; 400 est la longueur d'une frame (25 ms).</p>
+</div>
+<div class="quiz">
+<p>Whisper date la fin d'un mot à 3,46 s ; mesuré à la main, le mot finit à 3,47 s. Ses tokens de temps vont de 0,02 s en 0,02 s. Quelle cause explique cet écart ?</p>
+<button type="button">Le silence ajouté au bout</button>
+<button type="button" data-right>Son pas de 20 ms</button>
+<button type="button">Un décodeur bien trop court</button>
+<p class="why">Whisper ne peut écrire que 3,46 ou 3,48 : 3,47 n'est pas dans son vocabulaire. Un token de temps par position de l'encodeur, et une position couvre 20 ms. Le silence ajouté au bout ne décale rien ; la taille du décodeur change la vitesse, pas la grille.</p>
+</div>
+<div class="quiz">
+<p>Dans chaque bloc d'un encodeur, chaque position se compare à toutes les positions. Il y a 50 positions par seconde de son. Pour une fenêtre de 10 s au lieu de 30 s, combien de paires par bloc ?</p>
+<button type="button">750000</button>
+<button type="button" data-right>250000</button>
+<button type="button">500</button>
+<p class="why">10 × 50 = 500 positions, donc 500² = 250 000 paires. 750 000 est le tiers des 2 250 000 paires d'une fenêtre de 30 s : mais trois fois moins de positions, c'est neuf fois moins de paires. 500 est le nombre de positions, pas de paires.</p>
+</div>
+<div class="quiz">
+<p>Ton prompt pour Whisper est &lt;|startoftranscript|&gt; &lt;|fr|&gt; &lt;|transcribe|&gt; &lt;|notimestamps|&gt;. Tu veux maintenant l'heure de début et de fin de chaque phrase. Que changes-tu ?</p>
+<button type="button" data-right>Retirer le token &lt;|notimestamps|&gt;</button>
+<button type="button">Ajouter le token &lt;|translate|&gt;</button>
+<button type="button">Changer le token langue</button>
+<p class="why">Sans &lt;|notimestamps|&gt;, le décodeur écrit des tokens de temps autour du texte. &lt;|translate|&gt; demande une traduction en anglais ; le token de langue dit seulement quelle langue est parlée dans le son.</p>
+</div>
+<div class="quiz">
+<p>Whisper-turbo garde l'encodeur de Large-v3 (32 blocs sur 1500 positions) et réduit le décodeur de 32 blocs à 4. Tu transcris une fenêtre de 30 s où l'on ne dit qu'un mot : 2 tokens à écrire. Le travail total est-il divisé par 8 ?</p>
+<button type="button">Oui, toujours huit fois</button>
+<button type="button">Non, c'est plus lent</button>
+<button type="button" data-right>Non, l'encodeur domine ici</button>
+<p class="why">Le décodeur ne fait que 2 × 32 = 64 passages sur quelques tokens, puis 2 × 4 = 8 avec Turbo ; l'encodeur, lui, fait toujours ses 32 blocs sur 1500 positions. Turbo ne raccourcit que le décodage : le gain se voit quand il y a beaucoup de texte à écrire.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0154-whisper-un-transformer-qui-ecoute.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le transformer complet : encoder et decoder · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>Le transformer complet : encoder et decoder</h1>
+<p class="lede">Ce que tu gagnes : suivre un vecteur à travers un bloc de transformer (normaliser, attention, residual, FFN), dire ce que le bloc du decoder a en plus, et compter les paramètres d'un bloc.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un bloc, c'est deux sous-couches, l'attention puis le FFN, emballées de la même façon : <b>x ← x + sous-couche(norm(x))</b>.</li>
+<li>Le residual laisse passer x, et le gradient au retour, sans les toucher : c'est ce qui permet d'empiler des dizaines de blocs.</li>
+<li>Le bloc du decoder ajoute deux choses : le masque causal (un mot ne voit pas les suivants) et la cross-attention (queries du decoder, keys et values de l'encoder), seul pont avec la source.</li>
+<li>Poids d'un bloc : 4 × d² pour l'attention, 8 × d² pour un FFN élargi 4 fois. Le FFN pèse le double.</li>
+<li>Encoder seul (BERT) pour classer et faire des embeddings ; decoder seul (GPT, Llama) pour générer ; les deux (T5, Whisper) pour traduire ou transcrire. Les blocs récents changent les pièces, pas le squelette : RMSNorm à la place de LayerNorm (qui soustrait aussi la moyenne), SwiGLU à la place de ReLU dans le FFN, RoPE pour la position.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/05-full-transformer">AI Engineering from Scratch, « The Full Transformer — Encoder + Decoder »</a> (phase 07, leçon 05). Le câblage du bloc, RMSNorm, le masque causal, la cross-attention, le compte 4 × d² et d = 512 avec un FFN élargi 4 fois en viennent. Le vecteur de « chat », les corrections a et f, les scores 1, 2, 3, les poids de cross-attention et « la moitié du gradient par couche » sont des exemples inventés ici ; les autres chiffres en sont recalculés.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2002.04745">Xiong et al. (2020), « On Layer Normalization in the Transformer Architecture »</a> : l'article que le dépôt cite pour expliquer pourquoi pre-norm s'entraîne mieux en profondeur.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>RMSNorm divise un vecteur par la racine de la moyenne de ses carrés. Pour x = [7 ; −5 ; 5 ; 1], que devient le premier nombre ?</p>
+<button type="button">0,7</button>
+<button type="button" data-right>1,4</button>
+<button type="button">0,39</button>
+<p class="why">Carrés : 49 + 25 + 25 + 1 = 100 ; moyenne 100 / 4 = 25 ; racine 5. Donc 7 / 5 = 1,4. On trouve 0,7 en oubliant de diviser par 4 (racine de 100 = 10), et 0,39 en divisant par la somme 18.</p>
+</div>
+<div class="quiz">
+<p>Bloc en pre-norm : x ← x + attention(norm(x)). Le vecteur d'un token vaut x = [2 ; 4], et l'attention, calculée sur norm(x), rend a = [1 ; −1]. Que sort de la sous-couche ?</p>
+<button type="button" data-right>[3 ; 3]</button>
+<button type="button">[1 ; −1]</button>
+<button type="button">[1,63 ; 0,26]</button>
+<p class="why">Le residual ajoute la correction à x lui-même, pas à sa copie normalisée : [2 + 1 ; 4 − 1] = [3 ; 3]. [1 ; −1] oublie le residual ; [1,63 ; 0,26] ajoute a à norm(x) = [0,63 ; 1,26].</p>
+</div>
+<div class="quiz">
+<p>À l'entraînement, un decoder reçoit toute la phrase cible d'un coup. On a oublié son masque causal : la loss tombe presque à zéro, mais à l'usage il écrit n'importe quoi. Pourquoi ?</p>
+<button type="button">Il manquait trop de couches</button>
+<button type="button">Son learning rate était énorme</button>
+<button type="button" data-right>Il copiait le mot suivant</button>
+<p class="why">Sans masque, chaque position lit le mot qu'elle doit deviner : la loss s'effondre sans rien apprendre. À l'usage ce mot n'existe pas encore, et le modèle n'a jamais appris à s'en passer.</p>
+</div>
+<div class="quiz">
+<p>Masque causal, phrase de 4 tokens. Pour le 2<sup>e</sup> token, les scores d'attention vers les 4 tokens valent [2 ; 2 ; 5 ; 1]. Quels poids sortent du softmax ?</p>
+<button type="button" data-right>0,5 ; 0,5 ; 0 ; 0</button>
+<button type="button">0,04 ; 0,04 ; 0,9 ; 0,02</button>
+<button type="button">0,04 ; 0,04 ; 0,91 ; 0</button>
+<p class="why">Le 2<sup>e</sup> token ne voit que lui-même et le 1<sup>er</sup> : les scores 5 et 1 passent à −∞, donc à un poids 0. Il reste deux scores égaux : moitié-moitié. La deuxième réponse oublie le masque, la troisième ne masque que le dernier token.</p>
+</div>
+<div class="quiz">
+<p>Un transformer encoder-decoder traduit une phrase source de 6 tokens ; le decoder a déjà 5 tokens cible. Quelle forme a le tableau de poids de sa cross-attention ?</p>
+<button type="button">6 lignes, 5 colonnes</button>
+<button type="button" data-right>5 lignes, 6 colonnes</button>
+<button type="button">5 lignes, 5 colonnes</button>
+<p class="why">Les queries viennent du decoder : une ligne par token cible, soit 5. Les keys viennent de l'encoder : une colonne par token source, soit 6. Le 5 × 5 est la self-attention masquée du decoder.</p>
+</div>
+<div class="quiz">
+<p>Bloc d'encoder, d = 256 : l'attention a 4 matrices de 256 × 256, le FFN deux matrices de 256 × 1024. Sans compter biais ni normalisations, combien de poids ?</p>
+<button type="button">0,52 million</button>
+<button type="button">1,05 million</button>
+<button type="button" data-right>0,79 million</button>
+<p class="why">Attention : 4 × 256² = 262 144. FFN : 2 × 256 × 1024 = 524 288. Total 786 432. 0,52 million oublie l'attention ; 1,05 million est le bloc du decoder, avec 4 matrices de cross-attention en plus.</p>
+</div>
+<div class="quiz">
+<p>Un modèle de 24 couches, construit sans residual connection, n'apprend pas : la loss stagne et les poids des premières couches bougent à peine. Quelle cause ?</p>
+<button type="button" data-right>Le gradient s'éteint en route</button>
+<button type="button">Le masque causal est absent</button>
+<button type="button">Le FFN est trop large</button>
+<p class="why">Sans voie directe, le gradient est réduit à chaque couche qu'il redescend : il n'en reste presque rien pour les premières. Le residual lui donne un chemin où il n'est multiplié par rien.</p>
+</div>
+<div class="quiz">
+<p>Dans un traducteur encoder-decoder, on retire la cross-attention de chaque bloc du decoder, sans toucher au reste. Que fait le decoder ?</p>
+<button type="button">Il traduit pareil, en plus lent</button>
+<button type="button" data-right>Il écrit sans voir la source</button>
+<button type="button">Il voit la source par residual</button>
+<p class="why">La cross-attention est le seul endroit où la sortie de l'encoder entre dans le decoder. Sans elle il reste un modèle qui continue son propre texte : des phrases plausibles, sans rapport avec la source.</p>
+</div>
+<div class="quiz">
+<p>Tu dois transcrire de la parole en texte : une séquence source bien identifiée en entrée, une autre séquence en sortie. Quelle architecture le cours conseille-t-il ?</p>
+<button type="button">Un encoder seul</button>
+<button type="button">Un decoder seul</button>
+<button type="button" data-right>Encoder et decoder</button>
+<p class="why">Quand l'entrée est une séquence source nette (traduction, transcription), l'encoder la lit en entier et le decoder écrit en la consultant : c'est le montage de Whisper et de T5. Un encoder seul ne génère pas de texte.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0149-le-transformer-complet-encoder-et-decoder.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encodage de position · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>Encodage de position : sinusoïdal, RoPE, ALiBi</h1>
+<p class="lede">Ce que tu gagnes : refaire à la main les trois façons de dire à l'attention où se trouve un token (une onde ajoutée, une rotation, une pénalité de distance) et savoir laquelle tient sur un texte plus long que prévu.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>L'attention seule ne voit pas l'ordre : mélange les tokens, elle rend les mêmes vecteurs, mélangés pareil. Il faut lui injecter la position.</li>
+<li><b>Sinusoïdal</b> (2017) : une table d'ondes sin et cos, des rapides aux lentes, ajoutée à l'embedding. Elle donne une position absolue, et le modèle se perd au-delà des longueurs vues à l'entraînement.</li>
+<li><b>RoPE</b> : on tourne q et k de pos × θ, avec x' = x cos a − y sin a et y' = x sin a + y cos a. Le score ne dépend plus que de l'écart entre les deux places. C'est le choix de presque tous les modèles ouverts récents (Llama, Qwen, Mistral, DeepSeek).</li>
+<li><b>ALiBi</b> : aucun vecteur touché, on retire m × distance au score, avec une pente m par tête. Il tient bien sur des textes plus longs qu'à l'entraînement (BLOOM, MPT).</li>
+<li>Le dépôt couvre aussi les positions apprises (GPT-2, GPT-3 : aucune tenue au-delà de la longueur apprise) et les réglages de la <i>base</i> de RoPE qui allongent le contexte sans tout réentraîner : NTK-aware, YaRN, LongRoPE.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/04-positional-encoding">AI Engineering from Scratch, « Positional Encoding: Sinusoidal, RoPE, ALiBi »</a> (phase 07, leçon 04). Les trois formules, la table sinusoïdale pour d = 8, la pente 0,25 d'ALiBi et le tableau des modèles en viennent. Les phrases « chat mange souris », l'embedding [1, 0, 2, 1], l'angle de 30° par position avec q = k = [2, 0] et les quatre scores égaux à 2 sont des exemples inventés ici ; tous les chiffres sont recalculés.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2104.09864">Su et al. (2021), « RoFormer: Enhanced Transformer with Rotary Position Embedding »</a>, l'article de RoPE que le dépôt donne en lecture.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>L'encodage sinusoïdal ajoute à l'embedding d'un token la ligne de sa position, qui commence par sin(pos), cos(pos). On sait que sin(0) = 0 et cos(0) = 1. Un embedding commence par [3, 5] ; le token est en position 0. Que deviennent ces deux cases ?</p>
+<button type="button">[3, 5]</button>
+<button type="button">[4, 6]</button>
+<button type="button" data-right>[3, 6]</button>
+<p class="why">3 + sin(0) = 3 et 5 + cos(0) = 6. La position 0 n'ajoute pas zéro partout : les cases cos y valent 1.</p>
+</div>
+<div class="quiz">
+<p>RoPE avec θ = 90° par position. Tourner [x, y] de 90° donne [−y, x]. q = [1, 0] est en position 1, k = [1, 0] en position 3. Combien vaut q · k après les rotations ?</p>
+<button type="button" data-right>−1</button>
+<button type="button">1</button>
+<button type="button">0</button>
+<p class="why">q tourne une fois : [0, 1]. k tourne trois fois : [0, 1], [−1, 0], puis [0, −1]. q · k = 0 × 0 + 1 × (−1) = −1. Le 1 est le score sans rotation ; 0 serait le score pour un écart d'une seule position.</p>
+</div>
+<div class="quiz">
+<p>Un transformer sans aucun signal de position reçoit une phrase, puis la même phrase avec ses tokens mélangés. Que rend l'attention la seconde fois ?</p>
+<button type="button">Des vecteurs tous devenus identiques</button>
+<button type="button" data-right>Les mêmes vecteurs, mélangés pareil</button>
+<button type="button">Une erreur de taille signalée</button>
+<p class="why">Chaque score ne dépend que des deux vecteurs comparés, pas de leur place. Chaque token retrouve donc exactement les mêmes poids et la même sortie, simplement rangée dans le nouvel ordre.</p>
+</div>
+<div class="quiz">
+<p>ALiBi retire m × |i − j| au score entre le token i et le token j. Le score avant pénalité vaut 3, m = 0,5, et le token en position 6 regarde le token en position 2. Quel est le score après ?</p>
+<button type="button">5</button>
+<button type="button" data-right>1</button>
+<button type="button">2</button>
+<p class="why">Distance : |6 − 2| = 4. Pénalité : 0,5 × 4 = 2. Score : 3 − 2 = 1. Le 5 ajoute la pénalité au lieu de la retirer ; le 2 prend la position 2 pour la distance.</p>
+</div>
+<div class="quiz">
+<p>Avec RoPE, une query en position 3 et une key en position 5 donnent un score de 0,8. Les deux mêmes vecteurs se retrouvent en positions 100 et 102. Quel score ?</p>
+<button type="button" data-right>Toujours 0,8</button>
+<button type="button">Presque zéro</button>
+<button type="button">Plus grand</button>
+<p class="why">RoPE tourne les deux vecteurs du même angle en plus : l'angle entre eux ne change pas. Le score ne dépend que de l'écart, 2 positions dans les deux cas.</p>
+</div>
+<div class="quiz">
+<p>ALiBi donne à la tête numéro h (comptée à partir de 1), sur n têtes, la pente m = 2<sup>−8h/n</sup>. Avec 4 têtes, quelle est la pente de la tête 2 ?</p>
+<button type="button">0,25</button>
+<button type="button">16</button>
+<button type="button" data-right>0,0625</button>
+<p class="why">−8 × 2 ÷ 4 = −4, et 2<sup>−4</sup> = 1/16 = 0,0625. 0,25 est la pente de la tête 1 (2<sup>−2</sup>) ; 16 oublie le signe moins.</p>
+</div>
+<div class="quiz">
+<p>Un modèle à positions sinusoïdales a été entraîné sur des textes de 2048 tokens au plus. Tu lui en donnes 3000 : ses réponses se dégradent dès qu'il dépasse 2048. Quelle cause ?</p>
+<button type="button" data-right>Des positions jamais vues avant</button>
+<button type="button">Trop de tokens pour softmax</button>
+<button type="button">Des ondes devenues trop rapides</button>
+<p class="why">La table sait calculer la ligne 2500, mais le modèle n'a jamais appris à lire ces lignes-là. RoPE réglé pour les longs contextes ou ALiBi, qui ne parlent que de distance, tiennent mieux.</p>
+</div>
+<div class="quiz">
+<p>Tu ne gardes de l'encodage sinusoïdal que sa paire la plus rapide, sin(pos) et cos(pos), qui refait un tour toutes les 6,28 positions. Quel défaut apparaît ?</p>
+<button type="button">Les positions voisines se confondent</button>
+<button type="button">L'embedding dépasse la taille prévue</button>
+<button type="button" data-right>Des positions éloignées se confondent</button>
+<p class="why">L'onde revient au même point à chaque tour : la position 44 (7 tours) reçoit sin = 0,02 et cos = 1,00, presque comme la position 0 (0 et 1). Les ondes lentes servent à séparer ces positions lointaines.</p>
+</div>
+<div class="quiz">
+<p>Dans l'encodage sinusoïdal, la paire de cases numéro i d'un vecteur de taille d oscille à la fréquence 1 ÷ 10000<sup>2i/d</sup>. Avec d = 4, quelle est la fréquence de la paire i = 1 ?</p>
+<button type="button">1/10000</button>
+<button type="button" data-right>1/100</button>
+<button type="button">1/5000</button>
+<p class="why">2i/d = 2 × 1 ÷ 4 = 0,5, et 10000<sup>0,5</sup> est la racine carrée de 10000, soit 100. La paire i = 0, elle, oscille à la fréquence 1.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0148-encodage-de-position-sinusoidal-rope-alibi.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BERT : deviner le mot masqué · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Transformers Deep Dive</p>
+<h1>BERT : deviner le mot masqué</h1>
+<p class="lede">Ce que tu gagnes : dérouler à la main l'entraînement de BERT, quels tokens sont cachés, ce que la loss compte, et dire pourquoi un encoder lit mieux qu'il n'écrit.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>Masked language modeling</i> : on cache des tokens et le modèle retrouve le mot d'origine en lisant à gauche <b>et</b> à droite.</li>
+<li>15 % des tokens sont choisis. Parmi eux : 80 % deviennent [MASK], 10 % un mot au hasard, 10 % restent inchangés. Le label est toujours le mot d'origine.</li>
+<li>La loss est la cross-entropy aux seules positions choisies ; les autres portent −100 et sont ignorées.</li>
+<li>Le 80 / 10 / 10 existe parce que [MASK] n'apparaît jamais une fois le modèle en service.</li>
+<li>Un encoder ne génère pas de texte : on le prend pour classer, étiqueter chaque mot, produire des embeddings, reclasser des documents. BERT avait une seconde tâche, NSP (dire si deux phrases se suivent), abandonnée après RoBERTa (2019). ModernBERT (2024) reprend l'idée avec les pièces récentes et 8192 tokens de contexte au lieu de 512.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/07-transformers-deep-dive/06-bert-masked-language-modeling">AI Engineering from Scratch, « BERT — Masked Language Modeling »</a> (phase 07, leçon 06). Les 15 %, la règle 80 / 10 / 10, le label −100 et le fine-tuning à encoder gelé en viennent. La phrase « Paul boit du lait », les probabilités au [MASK], le texte de 1000 tokens et « super film » sont des exemples inventés ici ; les comptes et les loss en sont calculés.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1810.04805">Devlin et al. (2018), « BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding »</a> : l'article d'origine.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Règle de BERT : 15 % des tokens sont choisis, et 80 % de ceux-là deviennent [MASK]. Sur un batch de 2000 tokens, combien de [MASK] attends-tu ?</p>
+<button type="button" data-right>240</button>
+<button type="button">300</button>
+<button type="button">1600</button>
+<p class="why">2000 × 0,15 = 300 tokens choisis, puis 300 × 0,8 = 240 [MASK]. 300 compte tous les choisis, dont les 10 % remplacés au hasard et les 10 % inchangés ; 1600 prend 80 % de tout le batch.</p>
+</div>
+<div class="quiz">
+<p>MLM sur une phrase de 8 tokens : 2 positions sont choisies, les 6 autres portent le label −100. Le modèle donne au bon mot 50 % sur l'une (−ln 0,5 = 0,69) et 25 % sur l'autre (−ln 0,25 = 1,39). Quelle loss moyenne ?</p>
+<button type="button">0,26</button>
+<button type="button">2,08</button>
+<button type="button" data-right>1,04</button>
+<p class="why">La loss ne compte que les positions choisies : (0,69 + 1,39) / 2 = 1,04. 0,26 divise par les 8 tokens, alors que les −100 sont ignorés ; 2,08 est la somme, pas la moyenne.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi BERT ne remplace-t-il pas par [MASK] la totalité des tokens qu'il choisit, mais seulement 80 % d'entre eux ?</p>
+<button type="button">Pour réduire le calcul</button>
+<button type="button" data-right>[MASK] est absent ensuite</button>
+<button type="button">Pour baisser la loss</button>
+<p class="why">[MASK] n'apparaît jamais quand le modèle sert. Avec 10 % de mots au hasard et 10 % de mots inchangés, il doit bien lire chaque position, pas seulement celles marquées [MASK].</p>
+</div>
+<div class="quiz">
+<p>Règle de BERT : 15 % des tokens choisis, dont 80 % deviennent [MASK], 10 % un mot au hasard, 10 % restent inchangés. Quelle chance a un token donné d'être remplacé par un mot au hasard ?</p>
+<button type="button" data-right>1,5 %</button>
+<button type="button">10 %</button>
+<button type="button">15 %</button>
+<p class="why">Il faut être choisi (15 %) puis tomber dans les 10 % : 0,15 × 0,10 = 0,015, soit 1,5 %. 10 % est la part parmi les choisis, 15 % la part des choisis.</p>
+</div>
+<div class="quiz">
+<p>10 000 tokens, règle de BERT : 15 % choisis, dont 80 % deviennent [MASK], 10 % un mot au hasard, 10 % restent inchangés. Combien de positions portent un label et comptent dans la loss ?</p>
+<button type="button">1200</button>
+<button type="button">1350</button>
+<button type="button" data-right>1500</button>
+<p class="why">Toutes les positions choisies : 10 000 × 0,15 = 1500. Même un token laissé inchangé doit être retrouvé. 1200 ne compte que les [MASK], 1350 oublie les inchangés.</p>
+</div>
+<div class="quiz">
+<p>Phrase « Paul [MASK] du lait ». Un modèle à masque causal, où un mot ne lit que ceux d'avant, devine moins bien le mot caché qu'un encoder. Pourquoi ?</p>
+<button type="button" data-right>Il ignore les mots suivants</button>
+<button type="button">Il ignore le token spécial</button>
+<button type="button">Il a moins de couches</button>
+<p class="why">Avec un masque causal, la position 2 ne lit que « Paul ». C'est « du lait », à droite, qui désigne « boit » : seul un encoder, qui lit des deux côtés, y a accès.</p>
+</div>
+<div class="quiz">
+<p>Dans un batch de MLM, tu lis l'entrée « Paul tapis du lait » avec, en position 2, le label « boit ». Qu'est-ce que c'est ?</p>
+<button type="button">Un bug du tokenizer</button>
+<button type="button" data-right>Un remplacement aléatoire voulu</button>
+<button type="button">Une phrase mal étiquetée</button>
+<p class="why">C'est le cas des 10 % : le token choisi est remplacé par un mot au hasard, et le label reste le mot d'origine. Le modèle apprend à douter de ce qu'il lit.</p>
+</div>
+<div class="quiz">
+<p>Fine-tuning à la façon du cours : un encoder de cent millions de poids, gelé, et une tête de classification de deux mille poids posée sur [CLS]. Combien de poids bougent pendant l'entraînement ?</p>
+<button type="button">Cent millions</button>
+<button type="button">Aucun poids</button>
+<button type="button" data-right>Deux mille</button>
+<p class="why">Gelé veut dire que l'encoder ne reçoit aucune mise à jour : seule la tête apprend, soit deux mille poids. C'est ce qui rend un fine-tuning si peu coûteux.</p>
+</div>
+<div class="quiz">
+<p>Un encoder comme BERT rend un vecteur par token, sans mécanisme pour écrire un mot après l'autre. Lequel de ces besoins ne lui convient pas ?</p>
+<button type="button">Classer des avis clients</button>
+<button type="button" data-right>Rédiger une longue réponse</button>
+<button type="button">Reclasser des documents trouvés</button>
+<p class="why">Rédiger demande de produire des tokens un par un, ce que fait un decoder. Classer et reclasser ne demandent qu'une lecture de l'entrée et un score : un seul passage dans l'encoder.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0150-bert-deviner-le-mot-masque.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
