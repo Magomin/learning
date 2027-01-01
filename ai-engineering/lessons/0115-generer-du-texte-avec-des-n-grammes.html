@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générer du texte avec des n-grams · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Générer du texte avec des n-grams</h1>
+<p class="lede">Ce que tu gagnes : construire à la main un modèle de langue qui compte les paires de mots, réparer ses zéros avec un lissage, et calculer sa perplexity, la note qui sert encore à juger les LLM.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un modèle <i>n-gram</i> prédit le mot suivant en comptant : <b>P(mot | contexte) = compte de la suite ÷ compte du contexte</b>. Bigram : un mot de contexte ; trigram : deux.</li>
+<li>Une suite jamais vue vaut 0 et annule toute la phrase. Le <i>smoothing</i> répare : Laplace, <b>(compte + 1) ÷ (compte du contexte + taille du vocabulaire)</b>, simple mais qui donne trop aux mots jamais vus.</li>
+<li><b>Perplexity = e^(moyenne des −ln p)</b> sur un texte que le modèle n'a pas lu : entre combien de mots il hésite. Plus bas, c'est mieux, et on ne compare deux chiffres qu'avec le même découpage en tokens.</li>
+<li>Kneser-Ney, le meilleur lissage des n-grams, retire une part fixe à chaque compte et la partage selon le nombre de contextes différents où un mot apparaît. Le dépôt cite aussi Good-Turing, l'interpolation et le <i>backoff</i> (retomber sur un contexte plus court).</li>
+<li>Générer, c'est tirer le mot suivant au sort selon ces probabilités, encore et encore. Un LLM joue le même jeu, avec une mémoire bien plus longue que un ou deux mots.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/16-text-generation-pre-transformer">AI Engineering from Scratch, « Text Generation Before Transformers »</a> (phase 05, leçon 16). Le corpus de dix phrases, la phrase de test et les formules (comptes, Laplace, Kneser-Ney, perplexity) viennent de son code ; tous les chiffres sont recalculés ici. Sur ses deux phrases de test ensemble, on retrouve 10,29 pour Laplace et 4,42 pour Kneser-Ney. La phrase générée à la dernière étape est un tirage possible écrit ici à la main.</p>
+<p class="cite">Source à lire : <a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf">Jurafsky et Martin, <i>Speech and Language Processing</i>, chapitre 3</a>, que le dépôt donne comme la référence sur les modèles n-gram et le lissage.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Dans un corpus, « chat » apparaît 8 fois, dont 2 fois suivi de « dort ». Modèle bigram sans lissage : que vaut P(dort | chat) ?</p>
+<button type="button" data-right>0,25</button>
+<button type="button">0,2</button>
+<button type="button">0,125</button>
+<p class="why">Compte de la paire ÷ compte du mot d'avant : 2 ÷ 8 = 0,25. 0,2 divise par 8 + 2, et 0,125 oublie que la paire a été vue 2 fois.</p>
+</div>
+<div class="quiz">
+<p>Un modèle bigram sans lissage donne la probabilité 0 à une phrase de vingt mots, pourtant correcte. Quelle cause est la plus probable ?</p>
+<button type="button">Une phrase trop longue</button>
+<button type="button">Un vocabulaire trop petit</button>
+<button type="button" data-right>Une paire jamais vue</button>
+<p class="why">La probabilité de la phrase est un produit : une seule paire absente du corpus vaut 0 et annule tout. Une phrase longue donne un produit petit, pas nul.</p>
+</div>
+<div class="quiz">
+<p>« chat » apparaît 8 fois dans le corpus, jamais suivi de « vole ». Vocabulaire de 12 mots. Avec Laplace (+1 à chaque compte), que vaut P(vole | chat) ?</p>
+<button type="button">0,125</button>
+<button type="button" data-right>0,05</button>
+<button type="button">0,083</button>
+<p class="why">(0 + 1) ÷ (8 + 12) = 1 ÷ 20 = 0,05. On ajoute 1 en haut et la taille du vocabulaire en bas : 1/8 oublie le vocabulaire, 1/12 oublie le compte de « chat ».</p>
+</div>
+<div class="quiz">
+<p>Un modèle donne aux trois mots d'une phrase les probabilités 0,5 ; 0,25 ; 0,125, soit des surprises −ln(p) de 0,69 ; 1,39 ; 2,08. Quelle est sa perplexity sur cette phrase ?</p>
+<button type="button">8</button>
+<button type="button" data-right>4</button>
+<button type="button">3,43</button>
+<p class="why">Surprise moyenne : (0,69 + 1,39 + 2,08) ÷ 3 = 1,39, et e^1,39 = 4. 8 ne regarde que le pire mot (1 ÷ 0,125) ; 3,43 inverse la moyenne des probabilités au lieu de passer par ln.</p>
+</div>
+<div class="quiz">
+<p>Un modèle hésite, à chaque mot, entre 50 mots qu'il juge tous aussi probables. Quelle est sa perplexity ?</p>
+<button type="button" data-right>50</button>
+<button type="button">3,9</button>
+<button type="button">0,02</button>
+<p class="why">Chaque mot a la probabilité 1/50, donc la surprise ln(50) = 3,9 à chaque fois, et e^3,9 = 50. La perplexity est ce nombre de choix équivalents ; 3,9 est la surprise, 0,02 la probabilité.</p>
+</div>
+<div class="quiz">
+<p>Vocabulaire de 1 000 mots. Un mot apparaît 20 fois, suivi 10 fois du même mot. Avec Laplace (+1 à chaque compte), que devient cette probabilité, qui valait 0,5 ?</p>
+<button type="button">0,5</button>
+<button type="button">0,55</button>
+<button type="button" data-right>0,011</button>
+<p class="why">(10 + 1) ÷ (20 + 1 000) = 11 ÷ 1 020 = 0,011. Le vocabulaire gonfle le diviseur : presque toute la masse part vers les 990 mots jamais vus. C'est le défaut de Laplace.</p>
+</div>
+<div class="quiz">
+<p>Deux équipes annoncent une perplexity de 40 et de 60 sur le même texte. La première découpe le texte en mots, la seconde en morceaux de mots. Que conclure ?</p>
+<button type="button" data-right>Rien, les découpages diffèrent</button>
+<button type="button">Le premier est meilleur</button>
+<button type="button">Le second est meilleur</button>
+<p class="why">La perplexity est une moyenne par token : si les tokens ne sont pas les mêmes, les deux moyennes ne mesurent pas la même chose. On ne compare qu'à découpage identique.</p>
+</div>
+<div class="quiz">
+<p>Un modèle bigram écrit « the cat ran after the cat ». Chaque paire de mots voisins existe dans son corpus. Pourquoi la phrase est-elle quand même absurde ?</p>
+<button type="button">Il manque des phrases d'entraînement</button>
+<button type="button" data-right>Il ne voit qu'un mot</button>
+<button type="button">Le lissage a trop retiré</button>
+<p class="why">Pour choisir un mot, il ne regarde que le précédent : arrivé au second « the », il a oublié que « cat » était déjà le sujet. Plausible de proche en proche, incohérent sur la longueur.</p>
+</div>
+<div class="quiz">
+<p>« Francisco » est très fréquent dans un corpus, mais toujours juste après « San ». Après un mot qui ne l'a jamais précédé, Kneser-Ney lui donne une probabilité :</p>
+<button type="button">Forte : mot très fréquent</button>
+<button type="button">Nulle : paire jamais vue</button>
+<button type="button" data-right>Faible : un seul contexte</button>
+<p class="why">Kneser-Ney partage la masse libérée selon le nombre de mots différents qui précèdent un mot, pas selon sa fréquence. Un seul contexte : petite part. Mais jamais zéro, c'est un lissage.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0115-generer-du-texte-avec-des-n-grammes.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

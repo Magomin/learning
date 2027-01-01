@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modèles sequence-to-sequence · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Modèles sequence-to-sequence</h1>
+<p class="lede">Ce que tu gagnes : suivre une traduction de l'encoder au decoder, calculer la loss d'une phrase et comparer greedy et beam search à la main, et expliquer le goulot que l'attention viendra lever.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Deux RNN : l'<i>encoder</i> lit la phrase source et la résume dans son dernier état, le <i>context vector</i>, de taille fixe ; le <i>decoder</i> part de ce vecteur et écrit un mot à la fois jusqu'à &lt;EOS&gt;.</li>
+<li>À chaque pas le decoder donne une probabilité à chaque mot du vocabulaire ; le mot écrit revient en entrée du pas suivant.</li>
+<li><i>Teacher forcing</i> : à l'entraînement, l'entrée d'un pas est le vrai mot précédent. La loss est la somme des −ln(probabilité du vrai mot). À l'usage il n'y a plus de vrai mot : c'est l'<i>exposure bias</i>.</li>
+<li><i>Greedy</i> prend le meilleur mot à chaque pas et ne revient jamais en arrière ; le <i>beam search</i> garde les k meilleurs débuts (3 à 5 en général) et compare les phrases entières.</li>
+<li>Le goulot : toute la phrase source passe par un seul vecteur, les longues phrases y perdent leurs détails. Aussi dans le dépôt : baisser peu à peu la part de teacher forcing (<i>scheduled sampling</i>), et les modèles d'aujourd'hui (BART, T5), même forme avec des transformers à la place des RNN.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/09-sequence-to-sequence">AI Engineering from Scratch, « Sequence-to-Sequence Models »</a> (phase 05, leçon 09). L'encoder, le context vector, le decoder, le teacher forcing, la loss à chaque pas, greedy et beam search, le goulot et la paire chat noir / black cat en viennent, ainsi que l'oubli de 0,85 par pas, pris dans son code. Toutes les probabilités, les trois nombres du contexte, les loss et les produits sont inventés et calculés ici. Son tableau de précision par longueur n'est pas repris.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1409.3215">Sutskever, Vinyals, Le, « Sequence to Sequence Learning with Neural Networks »</a> (2014), l'article d'origine que le dépôt cite.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>À un pas du decoder, le vrai mot est « dog ». Le modèle donne 0,25 à « dog » et 0,5 à « cat ». On donne −ln(0,5) = 0,69 et −ln(0,25) = 1,39. Quelle est la loss de ce pas ?</p>
+<button type="button">0,69</button>
+<button type="button" data-right>1,39</button>
+<button type="button">0,25</button>
+<p class="why">La loss regarde la probabilité donnée au vrai mot : −ln(0,25) = 1,39. 0,69 est celle du mot préféré du modèle, qui n'est pas le bon ; 0,25 est la probabilité, pas la loss.</p>
+</div>
+<div class="quiz">
+<p>Après « a », un decoder donne « red » 0,6 et « big » 0,4. Après « a red », son meilleur mot a 0,5 ; après « a big », 0,9. Un beam search de largeur 2 garde les deux débuts. Lequel gagne, avec quel produit ?</p>
+<button type="button" data-right>a big, 0,36</button>
+<button type="button">a red, 0,30</button>
+<button type="button">a red, 0,60</button>
+<p class="why">0,4 × 0,9 = 0,36 contre 0,6 × 0,5 = 0,30. Le greedy aurait pris « red » au premier choix et fini à 0,30 ; 0,60 oublie de multiplier par le pas suivant.</p>
+</div>
+<div class="quiz">
+<p>Entraînement avec teacher forcing, la vraie phrase est « the black cat ». Au pas 2, le decoder écrit « cat » au lieu de « black ». Quel mot le pas 3 reçoit-il en entrée ?</p>
+<button type="button">cat</button>
+<button type="button">the</button>
+<button type="button" data-right>black</button>
+<p class="why">Le teacher forcing donne toujours le vrai mot précédent, ici « black », quoi que le modèle ait écrit. « cat » serait l'entrée à l'usage, sans professeur.</p>
+</div>
+<div class="quiz">
+<p>Un décodage greedy écrit trois mots. Le mot choisi avait la probabilité 0,8 au pas 1, puis 0,5, puis 0,5. Quelle est la probabilité de la phrase ?</p>
+<button type="button" data-right>0,2</button>
+<button type="button">1,8</button>
+<button type="button">0,5</button>
+<p class="why">On multiplie les pas : 0,8 × 0,5 × 0,5 = 0,2. Additionner donne 1,8, qui n'est même pas une probabilité.</p>
+</div>
+<div class="quiz">
+<p>Un encoder jouet ne garde que 0,5 de son état à chaque nouveau mot lu. Le premier mot vient d'être lu : sa trace vaut 1. Que vaut-elle après 3 mots de plus ?</p>
+<button type="button">0,5</button>
+<button type="button">1,5</button>
+<button type="button" data-right>0,125</button>
+<p class="why">0,5 × 0,5 × 0,5 = 0,125. La trace est multipliée à chaque mot, elle ne baisse pas d'un cran fixe : c'est pourquoi les longues phrases perdent leur début.</p>
+</div>
+<div class="quiz">
+<p>Un seq2seq à RNN traduit bien les phrases de 5 mots. Sur celles de 40 mots, la traduction reste fluide mais des détails de la source manquent. Quelle cause ?</p>
+<button type="button">Vocabulaire cible trop petit</button>
+<button type="button" data-right>Contexte de taille fixe</button>
+<button type="button">Teacher forcing trop fréquent</button>
+<p class="why">Le decoder ne voit de la source qu'un vecteur de taille fixe : 40 mots n'y tiennent pas sans perte. Un vocabulaire trop petit gênerait aussi les phrases courtes.</p>
+</div>
+<div class="quiz">
+<p>Un modèle entraîné à 100 % en teacher forcing a une loss très basse. À l'usage, dès sa première erreur, la suite de la phrase part à la dérive. Pourquoi ?</p>
+<button type="button" data-right>Jamais entraîné sur ses erreurs</button>
+<button type="button">Vecteur de contexte trop long</button>
+<button type="button">Vocabulaire anglais appris trop tard</button>
+<p class="why">À l'entraînement il n'a vu que des débuts de phrase justes. À l'usage il relit ses propres mots, fautes comprises : c'est l'exposure bias. Le dépôt conseille de baisser peu à peu la part de teacher forcing.</p>
+</div>
+<div class="quiz">
+<p>Un decoder écrit « the black cat » puis &lt;EOS&gt;, le mot qui dit « fini ». Combien de fois a-t-il calculé une probabilité pour chaque mot du vocabulaire ?</p>
+<button type="button">1</button>
+<button type="button">3</button>
+<button type="button" data-right>4</button>
+<p class="why">Une fois par mot écrit, &lt;EOS&gt; compris : 4. &lt;EOS&gt; est un mot du vocabulaire comme les autres, et c'est en le choisissant que le decoder s'arrête.</p>
+</div>
+<div class="quiz">
+<p>Un encoder résume une phrase de 3 mots en un context vector de 256 nombres. Pour une phrase de 30 mots, quelle taille a son context vector ?</p>
+<button type="button">2560 nombres</button>
+<button type="button" data-right>256 nombres</button>
+<button type="button">30 nombres</button>
+<p class="why">La taille du vecteur est fixée par le modèle, pas par la phrase : 256 nombres dans les deux cas. C'est justement le goulot : dix fois plus de mots dans la même place.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0108-modeles-sequence-to-sequence.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traduction automatique et score BLEU · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Traduction automatique et score BLEU</h1>
+<p class="lede">Ce que tu gagnes : suivre une phrase à travers un modèle de traduction, calculer à la main son score BLEU, et savoir ce que ce score ne te dira jamais.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La chaîne : un <i>tokenizer</i> en morceaux de mots, un encoder, un decoder qui regarde la source par attention, et à la sortie un <i>beam search</i> (garder plusieurs débuts de phrase en course au lieu d'un seul ; 4 à 5 d'après le dépôt). Avec un modèle multilingue comme NLLB-200, tu dis la langue source et tu forces la langue cible.</li>
+<li><b>BLEU</b> = les précisions des suites de 1, 2, 3 et 4 mots, chacune plafonnée par la référence (<i>clipping</i>), leur moyenne géométrique, fois la <i>brevity penalty</i> si la sortie est trop courte. De 0 à 100.</li>
+<li>BLEU compte des mots identiques, pas le sens : un synonyme coûte cher. On l'accompagne de chrF (suites de lettres), d'une métrique apprise comme COMET ou d'un LLM qui juge. Pour des scores comparables d'un article à l'autre, le dépôt demande la bibliothèque <code>sacrebleu</code>, jamais un BLEU maison.</li>
+<li>Ce qu'aucun score ne signale tout seul : contenu inventé (<i>hallucination</i>), mauvaise langue, un même terme traduit de deux façons, « tu » au lieu de « vous », sortie trop longue sur une entrée très courte.</li>
+<li>Pour un domaine précis, on réentraîne le modèle (<i>fine-tuning</i>) : quelques milliers de paires de phrases propres valent mieux que des centaines de milliers ramassées sur le web.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/11-machine-translation">AI Engineering from Scratch, « Machine Translation »</a> (phase 05, leçon 11). La chaîne, les réglages de NLLB-200, les formules de BLEU et de chrF (celles de son code) et les repères 30, 40, 50 en viennent. Les phrases sur la pompe et tous leurs chiffres sont un exemple inventé ici, calculé avec ces formules.</p>
+<p class="cite">Source à lire : <a href="https://aclanthology.org/W18-6319/">Post (2018), « A Call for Clarity in Reporting BLEU Scores »</a> : pourquoi deux BLEU calculés différemment ne se comparent pas.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Référence : « le capteur mesure la température . » Sortie : « le capteur mesure la pression . » Le point compte pour un mot. Quelle est la précision de la sortie sur les suites de 2 mots ?</p>
+<button type="button">5/6</button>
+<button type="button" data-right>3/5</button>
+<button type="button">4/5</button>
+<p class="why">La sortie de 6 mots contient 5 suites de 2. « le capteur », « capteur mesure » et « mesure la » sont dans la référence ; « la pression » et « pression . » non : 3/5. 5/6 est la précision sur les mots seuls.</p>
+</div>
+<div class="quiz">
+<p>La référence fait 6 mots. La sortie en fait 4, tous justes et dans l'ordre. Brevity penalty = e<sup>1 − référence / sortie</sup>, et on donne e<sup>−0,5</sup> ≈ 0,61. Que vaut la pénalité ?</p>
+<button type="button">1</button>
+<button type="button">0,67</button>
+<button type="button" data-right>0,61</button>
+<p class="why">1 − 6/4 = −0,5, donc la pénalité vaut e<sup>−0,5</sup> ≈ 0,61. Ce n'est pas le simple rapport 4/6, et elle ne vaut 1 que si la sortie est au moins aussi longue que la référence.</p>
+</div>
+<div class="quiz">
+<p>Une traduction garde tout le sens de la référence mais n'emploie que des synonymes : aucun mot en commun. Son BLEU vaut 0. Pourquoi ?</p>
+<button type="button">La sortie est trop courte</button>
+<button type="button" data-right>Aucune suite de mots commune</button>
+<button type="button">Le modèle a mal traduit</button>
+<p class="why">BLEU compte les mots et suites de mots identiques à la référence, pas le sens. Une bonne paraphrase peut donc valoir 0 : c'est pour cela qu'on lui ajoute une métrique apprise ou un juge.</p>
+</div>
+<div class="quiz">
+<p>Référence : « la vanne est ouverte ». Sortie : « la la la la ». Avec le clipping, quelle est la précision sur les mots seuls ?</p>
+<button type="button" data-right>1/4</button>
+<button type="button">4/4</button>
+<button type="button">0/4</button>
+<p class="why">« la » figure une seule fois dans la référence : un seul des quatre « la » de la sortie compte. Sans ce plafond, répéter un mot fréquent donnerait 4/4.</p>
+</div>
+<div class="quiz">
+<p>Les quatre précisions d'une sortie valent 1, 1, 1 et 1/16. Elle est aussi longue que la référence. BLEU est la racine quatrième de leur produit, fois 100. Combien ?</p>
+<button type="button">77</button>
+<button type="button">6</button>
+<button type="button" data-right>50</button>
+<p class="why">Produit : 1/16. Racine quatrième : 1/2, car 1/2 × 1/2 × 1/2 × 1/2 = 1/16. BLEU = 50. 77 serait la moyenne ordinaire des quatre, 6 le produit sans la racine.</p>
+</div>
+<div class="quiz">
+<p>La référence fait 7 mots, la sortie 9. Que vaut la brevity penalty ?</p>
+<button type="button" data-right>1</button>
+<button type="button">0,78</button>
+<button type="button">1,29</button>
+<p class="why">Elle ne punit que les sorties plus courtes que la référence. Une sortie trop longue n'a pas besoin d'elle : ses mots en trop font déjà baisser les précisions.</p>
+</div>
+<div class="quiz">
+<p>Une sortie fait 7 mots. Combien de suites de 4 mots voisins contient-elle ?</p>
+<button type="button">7</button>
+<button type="button">3</button>
+<button type="button" data-right>4</button>
+<p class="why">Une suite de 4 peut commencer au mot 1, 2, 3 ou 4 : 7 − 4 + 1 = 4. C'est le dénominateur de la précision sur les suites de 4 mots.</p>
+</div>
+<div class="quiz">
+<p>Deux modèles de traduction, mesurés sur le même jeu de phrases : BLEU 34,2 et BLEU 34,6. Que peux-tu conclure ?</p>
+<button type="button" data-right>Écart trop faible pour conclure</button>
+<button type="button">Le second est nettement meilleur</button>
+<button type="button">Le premier est nettement meilleur</button>
+<p class="why">Le dépôt donne le repère : moins d'un point de BLEU d'écart, c'est du bruit. Il faut une autre métrique ou une relecture humaine pour les départager.</p>
+</div>
+<div class="quiz">
+<p>Tu demandes du français à un modèle multilingue comme NLLB-200. La sortie arrive en espagnol, fluide et fidèle au sens. Que vérifies-tu d'abord ?</p>
+<button type="button">La largeur du beam search</button>
+<button type="button" data-right>Le token de langue cible</button>
+<button type="button">La brevity penalty de BLEU</button>
+<p class="why">C'est une <i>off-target generation</i> : le décodeur n'a pas été forcé à démarrer par le token de la langue voulue (<code>fra_Latn</code>). Le dépôt conseille en plus de contrôler la langue de chaque sortie.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0110-traduction-automatique-et-bleu.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
