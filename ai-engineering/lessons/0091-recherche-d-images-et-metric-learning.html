@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recherche d'images et metric learning · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Recherche d'images et metric learning</h1>
+<p class="lede">Ce que tu gagnes : classer un catalogue d'images par ressemblance avec une photo, calculer à la main un cosinus et une triplet loss, et lire un recall@K pour savoir si la recherche marche.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Chercher une image = transformer chaque image en vecteur (<i>embedding</i>), puis <b>classer</b> le catalogue par proximité avec le vecteur de la requête.</li>
+<li>Toujours <b>normaliser</b> (diviser par la longueur) avant de comparer : sinon le produit scalaire récompense les vecteurs longs, pas les directions proches. Entre vecteurs de longueur 1, produit scalaire = cosinus, et distance² = 2 − 2 × cosinus : les deux donnent le même classement.</li>
+<li><b>Triplet loss</b> = max(0, d(ancre, positif) − d(ancre, négatif) + marge). Elle vaut 0 dès que le négatif est plus loin que le positif d'au moins une marge.</li>
+<li>Un négatif facile (loss 0) n'enseigne rien. Les négatifs utiles sont les <i>semi-hard</i> : plus loin que le positif, mais à moins d'une marge.</li>
+<li><b>recall@K</b> = part des requêtes avec au moins un bon résultat dans les K premiers ; on donne @1, @5 et @10 côte à côte. Le reste du dépôt, en une ligne : un encodeur pris tel quel (DINOv2, ou CLIP si la requête est un texte) suffit pour « trouver des baskets », le fine-tuning sert pour « trouver cette basket » ; d'autres loss existent (contrastive, InfoNCE, à proxys) ; la bibliothèque FAISS cherche les plus proches voisins, en exact jusqu'à environ un million de vecteurs, en approché au-delà.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/20-image-retrieval-metric">AI Engineering from Scratch, « Image Retrieval &amp; Metric Learning »</a> (phase 04, leçon 20). La normalisation, le cosinus, la triplet loss avec sa marge de 0,2, les négatifs semi-hard et le recall@K en viennent ; le catalogue de quatre images, ses vecteurs à 2 nombres, les positions après entraînement et les quatre requêtes de test sont un exemple inventé, calculé ici.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/1503.03832">FaceNet: A Unified Embedding for Face Recognition (Schroff et al., 2015)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Deux embeddings de longueur 1 : a = (1 ; 0) et b = (0,6 ; 0,8). Le cosinus est leur produit scalaire (on multiplie les coordonnées une à une, puis on additionne). Combien vaut-il ?</p>
+<button type="button">0,8</button>
+<button type="button" data-right>0,6</button>
+<button type="button">1,4</button>
+<p class="why">1 × 0,6 + 0 × 0,8 = 0,6. 1,4 additionne les coordonnées de b sans les multiplier par celles de a ; 0,8 prend la mauvaise coordonnée.</p>
+</div>
+<div class="quiz">
+<p>Triplet loss = max(0, d(ancre, positif) − d(ancre, négatif) + marge). Le positif est à 0,5 de l'ancre, le négatif à 0,4, la marge vaut 0,2. Combien vaut la loss ?</p>
+<button type="button" data-right>0,3</button>
+<button type="button">0,1</button>
+<button type="button">0</button>
+<p class="why">0,5 − 0,4 + 0,2 = 0,3. Le négatif est plus près que le positif : c'est le cas le plus grave. 0,1 oublie la marge.</p>
+</div>
+<div class="quiz">
+<p>Triplet loss = max(0, d(ancre, positif) − d(ancre, négatif) + marge). Un triplet a le positif à 0,3 de l'ancre, le négatif à 0,9, et la marge vaut 0,2. Que change-t-il dans le réseau ?</p>
+<button type="button">Il éloigne encore le négatif</button>
+<button type="button">Il rapproche encore le positif</button>
+<button type="button" data-right>Rien, sa loss vaut zéro</button>
+<p class="why">0,3 − 0,9 + 0,2 = −0,4, ramené à 0 par le max. Loss nulle, donc aucune correction : un négatif déjà loin n'apprend rien au réseau.</p>
+</div>
+<div class="quiz">
+<p>Un encodeur sort le vecteur (3 ; 4). La normalisation L2 divise chaque coordonnée par la longueur du vecteur, √(3² + 4²). Que devient-il ?</p>
+<button type="button" data-right>(0,6 ; 0,8)</button>
+<button type="button">(0,75 ; 1)</button>
+<button type="button">(0,43 ; 0,57)</button>
+<p class="why">Longueur : √(9 + 16) = 5, donc (3/5 ; 4/5) = (0,6 ; 0,8). Diviser par 4, la plus grande coordonnée, donne (0,75 ; 1) ; diviser par la somme 7 donne (0,43 ; 0,57) : ni l'un ni l'autre n'a une longueur de 1.</p>
+</div>
+<div class="quiz">
+<p>recall@K = part des requêtes dont au moins un bon résultat est dans les K premiers. Cinq requêtes ; le premier bon résultat arrive au rang 1, 2, 6, 1 et 12. Combien vaut le recall@5 ?</p>
+<button type="button">0,4</button>
+<button type="button">0,8</button>
+<button type="button" data-right>0,6</button>
+<p class="why">Trois requêtes ont leur bon résultat dans les 5 premiers (rangs 1, 2 et 1) : 3/5 = 0,6. 0,4 est le recall@1 (deux rangs 1), 0,8 le recall@10.</p>
+</div>
+<div class="quiz">
+<p>Tu compares sans normaliser, au produit scalaire (coordonnées multipliées une à une, puis additionnées). Requête (1 ; 2). Image A = (1 ; 2), la même direction. Image B = (4 ; 4). Qui arrive en tête ?</p>
+<button type="button">A gagne, 12 contre 5</button>
+<button type="button" data-right>B gagne, 12 contre 5</button>
+<button type="button">Égalité parfaite, 5 et 5</button>
+<p class="why">Requête · A = 1 × 1 + 2 × 2 = 5 ; requête · B = 1 × 4 + 2 × 4 = 12. B gagne parce qu'il est long, alors que A pointe exactement comme la requête. Après normalisation, A aurait un cosinus de 1 et passerait devant.</p>
+</div>
+<div class="quiz">
+<p>Un négatif est semi-hard s'il est plus loin de l'ancre que le positif, mais à moins d'une marge de plus. Positif à 0,4, marge 0,2. Trois négatifs sont à 0,3, 0,5 et 0,9 de l'ancre. Lequel est semi-hard ?</p>
+<button type="button">Celui à 0,3</button>
+<button type="button" data-right>Celui à 0,5</button>
+<button type="button">Celui à 0,9</button>
+<p class="why">L'anneau va de 0,4 à 0,4 + 0,2 = 0,6 : seul 0,5 y tombe (loss 0,4 − 0,5 + 0,2 = 0,1). Celui à 0,3 est plus près que le positif (hard) ; celui à 0,9 donne une loss de 0 (facile).</p>
+</div>
+<div class="quiz">
+<p>Ton moteur de recherche d'images affiche recall@10 = 0,95 et recall@1 = 0,42. Le recall@K est la part des requêtes avec un bon résultat dans les K premiers. Quel diagnostic ?</p>
+<button type="button" data-right>Bon voisinage, ordre à affiner</button>
+<button type="button">Embeddings à jeter, tout refaire</button>
+<button type="button">Mesure fausse, écart trop grand</button>
+<p class="why">Le bon résultat est presque toujours dans les 10 premiers : l'espace a la bonne structure. Il est rarement premier : c'est l'ordre en tête qui est bruité. Le dépôt conseille un fine-tuning plus long ou une étape qui reclasse les 10 premiers.</p>
+</div>
+<div class="quiz">
+<p>Un encodeur pris tel quel retrouve bien « des baskets » quand on lui montre une basket, mais met souvent un autre modèle de basket avant le bon. Que faire en premier ?</p>
+<button type="button">Passer à un index approché</button>
+<button type="button">Augmenter K dans le recall</button>
+<button type="button" data-right>Fine-tuner avec une triplet loss</button>
+<p class="why">La catégorie est trouvée, pas le produit précis : il faut remodeler l'espace avec des triplets (même produit en positif, produit voisin en négatif). Un index approché cherche plus vite dans le même espace, et changer K change la mesure, pas le classement.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0091-recherche-d-images-et-metric-learning.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

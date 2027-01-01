@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profondeur monoculaire : la distance depuis une seule photo · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Profondeur monoculaire : la distance depuis une seule photo</h1>
+<p class="lede">Ce que tu gagnes : noter à la main une carte de profondeur avec AbsRel et δ &lt; 1,25, aligner d'abord un modèle qui répond sans unité, et transformer un pixel et sa profondeur en un point 3D.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une <i>depth map</i> donne une distance par pixel. Profondeur <b>relative</b> : l'ordre est juste, sans unité (MiDaS, Depth Anything, Marigold). Profondeur <b>métrique</b> : en mètres (ZoeDepth, UniDepth).</li>
+<li>Avant de noter un modèle relatif, on l'aligne : la droite a × prédit + b la plus proche de la vérité (<i>scale-and-shift</i>).</li>
+<li><i>AbsRel</i> = moyenne de |prédit − vrai| ÷ vrai : plus bas, mieux. δ &lt; 1,25 = part des pixels dont le rapport grand ÷ petit reste sous 1,25 : plus haut, mieux. On retire d'abord les pixels sans mesure valable.</li>
+<li>Du pixel au point 3D : X = (u − cx) × d ÷ fx, Y = (v − cy) × d ÷ fy, Z = d. Sans les <i>intrinsics</i> de la caméra, le nuage de points sert à regarder, pas à mesurer.</li>
+<li>Une seule photo ne fixe pas l'échelle, ne voit pas le dos des objets et se trompe sur les miroirs, les vitres et les murs unis. Le modèle type : un encodeur ViT gelé (DINOv2) et un petit décodeur qui remonte à la taille de l'image.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/26-monocular-depth">AI Engineering from Scratch, « Monocular Depth &amp; Geometry Estimation »</a> (phase 04, leçon 26). Les deux notes, l'alignement, la formule du pixel au point 3D et les intrinsics (320, 320, 160, 120) en viennent ; la carte 2 × 2, ses quatre profondeurs et le pixel (240, 180) sont un exemple inventé, calculé ici.</p>
+<p class="cite">Pour aller plus loin, un lien donné par la leçon du dépôt : <a href="https://github.com/isl-org/MiDaS">MiDaS v3.1 (Intel ISL)</a>, qu'elle présente comme la référence classique de la profondeur relative.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Deux pixels : vraies profondeurs 2 m et 5 m, prédictions 3 m et 4 m. AbsRel est la moyenne de |prédit − vrai| ÷ vrai. Que vaut-il ?</p>
+<button type="button">1</button>
+<button type="button" data-right>0,35</button>
+<button type="button">0,29</button>
+<p class="why">1 ÷ 2 = 0,5 et 1 ÷ 5 = 0,2 ; moyenne 0,35. Le 1 est l'erreur moyenne en mètres, sans diviser. Le 0,29 divise par la prédiction (1 ÷ 3 et 1 ÷ 4) au lieu de la vérité.</p>
+</div>
+<div class="quiz">
+<p>Un pixel est compté juste si le plus grand des deux nombres (prédit, vrai) divisé par le plus petit reste sous 1,25. Vrais : 4 m, 2 m, 10 m. Prédits : 5,2 m, 1,8 m, 9 m. Combien de pixels justes ?</p>
+<button type="button" data-right>2 sur 3</button>
+<button type="button">3 sur 3</button>
+<button type="button">1 sur 3</button>
+<p class="why">5,2 ÷ 4 = 1,30 : raté. 2 ÷ 1,8 = 1,11 et 10 ÷ 9 = 1,11 : justes. Le seuil porte sur un rapport, pas sur un écart en mètres : 1,2 m d'écart à 4 m, c'est trop, 1 m d'écart à 10 m, ça passe.</p>
+</div>
+<div class="quiz">
+<p>Caméra : fx = 500, cx = 320. Un pixel à u = 420 a une profondeur de 3 m. Avec X = (u − cx) × d ÷ fx, où est le point ?</p>
+<button type="button">X = 2,52 m</button>
+<button type="button">X = 0,2 m</button>
+<button type="button" data-right>X = 0,6 m</button>
+<p class="why">(420 − 320) × 3 ÷ 500 = 0,6 m à droite de l'axe de la caméra. 2,52 oublie de retirer cx : on mesure depuis le centre de l'image, pas depuis son bord. 0,2 oublie de multiplier par la profondeur.</p>
+</div>
+<div class="quiz">
+<p>Vraies profondeurs : 2 m, 4 m, 8 m. Un modèle relatif répond 1, 2 et 4. On l'aligne avec a × prédit + b avant de le noter. Que vaut alors AbsRel ?</p>
+<button type="button" data-right>0</button>
+<button type="button">0,5</button>
+<button type="button">2</button>
+<p class="why">Avec a = 2 et b = 0, les prédictions alignées sont 2, 4 et 8 m : aucune erreur. Le 0,5 est la note sans alignement, qui punit le modèle pour une unité qu'il n'a jamais prétendu donner. Le 2 est l'échelle a, pas une note.</p>
+</div>
+<div class="quiz">
+<p>Un modèle relatif répond 0,2 pour un pixel mesuré à 2 m et 0,6 pour un pixel mesuré à 4 m. Avec vrai = a × prédit + b, quelle distance pour un pixel où il répond 1 ?</p>
+<button type="button">10 m</button>
+<button type="button">6,7 m</button>
+<button type="button" data-right>6 m</button>
+<p class="why">a = (4 − 2) ÷ (0,6 − 0,2) = 5, puis b = 2 − 5 × 0,2 = 1. Donc 5 × 1 + 1 = 6 m. Les 10 m et 6,7 m ne gardent que l'échelle (2 ÷ 0,2 ou 4 ÷ 0,6) et oublient le décalage b.</p>
+</div>
+<div class="quiz">
+<p>Une prédiction se trompe de 0,3 m sur un pixel situé à 1 m, et de 0,3 m sur un pixel situé à 6 m. Lequel pèse le plus dans AbsRel, moyenne de |prédit − vrai| ÷ vrai ?</p>
+<button type="button">Le pixel lointain</button>
+<button type="button" data-right>Le pixel proche</button>
+<button type="button">Les deux pareil</button>
+<p class="why">0,3 ÷ 1 = 0,30 contre 0,3 ÷ 6 = 0,05 : six fois plus. AbsRel divise par la vraie distance, donc une erreur en mètres coûte d'autant plus que l'objet est près.</p>
+</div>
+<div class="quiz">
+<p>Tu transformes une carte de profondeur en nuage de points. La pièce a la bonne forme, mais tout est deux fois trop grand et deux fois trop loin. Quelle cause ?</p>
+<button type="button" data-right>Profondeur relative sans échelle</button>
+<button type="button">Focale deux fois fausse</button>
+<button type="button">Centre d'image mal placé</button>
+<p class="why">X, Y et Z sont tous multipliés par d : une profondeur relative prise pour des mètres grossit tout d'un même facteur, sans déformer. Une focale fausse ne change que X et Y, pas Z : la pièce serait étirée. Un centre décalé la penche de côté.</p>
+</div>
+<div class="quiz">
+<p>Caméra : fx = 320, cx = 160. Le pixel u = 240 donne X = 0,5 m quand sa profondeur est 2 m. Et si sa profondeur est 8 m ?</p>
+<button type="button">X = 0,5 m</button>
+<button type="button" data-right>X = 2 m</button>
+<button type="button">X = 8 m</button>
+<p class="why">(240 − 160) × 8 ÷ 320 = 2 m. Un pixel désigne un rayon qui s'écarte de l'axe à mesure qu'on s'éloigne : quatre fois plus loin, quatre fois plus à droite. C'est pour cela que la photo seule ne dit pas lequel de ces points est le bon.</p>
+</div>
+<div class="quiz">
+<p>Un modèle de profondeur monoculaire regarde un mur où est accroché un grand miroir. Que vaut sa carte de profondeur sur le miroir ?</p>
+<button type="button">Exacte au centimètre</button>
+<button type="button">Vide, sans valeur</button>
+<button type="button" data-right>Plausible mais fausse</button>
+<p class="why">Le réseau sort toujours un nombre par pixel, et il lit les indices de l'image : dans un miroir, ils décrivent la pièce reflétée, pas la surface du verre. Même piège avec une vitre ou un mur uni, qui n'offrent aucun indice.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0097-profondeur-monoculaire.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

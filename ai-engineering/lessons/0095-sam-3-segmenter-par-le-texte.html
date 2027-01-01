@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SAM 3 : segmenter par le texte · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>SAM 3 : segmenter par le texte</h1>
+<p class="lede">Ce que tu gagnes : savoir ce qui change entre un clic, une cascade de deux modèles et un seul modèle qui rend tous les masques d'un mot, et refaire à la main le tri de ses candidats et le rangement d'un masque.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Trois générations. SAM (2023) : un clic ou une boîte, <b>un</b> masque. Grounded SAM : un détecteur rend des boîtes, SAM découpe dedans ; deux modèles à la suite, dont les erreurs se multiplient. SAM 3 (2025) : un <i>concept prompt</i> (quelques mots, ou une image d'exemple) rend <b>tous</b> les masques qui correspondent, avec un numéro par instance, en un passage.</li>
+<li>La <i>presence head</i> répond à « le concept est-il dans l'image ? » à part de « où est-il ? ». C'est elle qui évite un faux masque quand tu demandes quelque chose d'absent.</li>
+<li>Un concept par passage : une phrase à plusieurs concepts se coupe (virgules, « and ») et le modèle tourne une fois par morceau.</li>
+<li>Un masque se range en RLE : des plages « valeur × longueur » lues ligne après ligne. Le même format de sortie (boîte, score, masque, numéro) pour tous les modèles évite de réécrire la suite du programme.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : SAM 3 a été entraîné sur 4 millions de concepts ; sa <i>memory bank</i> suit les instances dans une vidéo (SAM 3.1 en suit plusieurs avec une seule mémoire) ; Grounded SAM 2 reste utile pour changer de détecteur ou de licence ; YOLO-World rend des boîtes sans masque, en temps réel.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/24-sam3-open-vocab-segmentation">AI Engineering from Scratch, « SAM 3 &amp; Open-Vocabulary Segmentation »</a> (phase 04, leçon 24). Les trois générations, le concept prompt, la presence head, le découpage d'une phrase en concepts, le format RLE et le partage avec YOLO-World en viennent ; la photo de 6 × 8 pixels, tous les scores, le seuil de 0,5, le 0,9 × 0,9 de la cascade et le produit « score × présence » sont un exemple inventé ici (la leçon du dépôt dit seulement que les deux questions sont séparées).</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2511.16719">SAM 3: Segment Anything with Concepts (arXiv 2511.16719)</a>, l'article cité par la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un masque de 3 lignes × 5 colonnes, lu ligne après ligne : 0 0 1 1 0, puis 0 1 1 1 0, puis 0 0 0 0 0. On le range en RLE (<i>run-length encoding</i>) : une plage par suite de valeurs identiques. Combien de plages ?</p>
+<button type="button" data-right>5 plages</button>
+<button type="button">7 plages</button>
+<button type="button">15 plages</button>
+<p class="why">À plat : 0 0 1 1 0 0 1 1 1 0 0 0 0 0 0. Les plages : 2 zéros, 2 uns, 2 zéros, 3 uns, 6 zéros, soit 5 (et 2 + 2 + 2 + 3 + 6 = 15 pixels). 7 coupe les plages à chaque fin de ligne, alors qu'une plage continue sur la ligne suivante ; 15 note chaque pixel à part.</p>
+</div>
+<div class="quiz">
+<p>SAM 3 reçoit le prompt « zebra ». Sa presence head, qui juge l'image entière, donne 0,10. Deux candidats ont les scores 0,90 et 0,70. Le score final d'un candidat est son score × la présence ; on garde au-dessus de 0,5. Combien de masques sortent ?</p>
+<button type="button">Deux masques</button>
+<button type="button">Un masque</button>
+<button type="button" data-right>Aucun masque</button>
+<p class="why">0,90 × 0,10 = 0,09 et 0,70 × 0,10 = 0,07 : les deux sont sous 0,5. La presence head dit que le concept est absent de l'image, et cela suffit à rejeter des candidats qui, seuls, auraient passé le seuil.</p>
+</div>
+<div class="quiz">
+<p>Pipeline Grounded SAM : un détecteur lit le texte et rend des boîtes, puis SAM découpe un masque dans chaque boîte. Sur une photo de 5 tasses, le détecteur n'en trouve que 3. Combien de masques de tasse obtiens-tu au mieux ?</p>
+<button type="button">5 masques</button>
+<button type="button" data-right>3 masques</button>
+<button type="button">8 masques</button>
+<p class="why">SAM ne découpe que dans les boîtes qu'il reçoit : 3 boîtes, 3 masques au mieux. Les 2 tasses ratées par le détecteur n'arrivent jamais jusqu'à lui. C'est le défaut d'une cascade : l'erreur du premier modèle ne se rattrape pas.</p>
+</div>
+<div class="quiz">
+<p>Dans une cascade détecteur puis SAM, le détecteur trouve 80 % des objets, et SAM découpe bien 90 % des boîtes qu'il reçoit. Quelle part des objets finit avec un bon masque ?</p>
+<button type="button">80 %</button>
+<button type="button" data-right>72 %</button>
+<button type="button">85 %</button>
+<p class="why">Les deux réussites se multiplient : 0,8 × 0,9 = 0,72. 80 % ne compte que le maillon le plus faible ; 85 % fait la moyenne des deux, alors que chaque objet doit passer les deux étapes.</p>
+</div>
+<div class="quiz">
+<p>Tu reçois la phrase « red cups, plates and forks ». SAM 3 traite un concept par passage ; tu coupes aux virgules et aux « and ». Sur la photo il trouve 4 red cups, 2 plates et 0 fork. Combien de passages du modèle, et combien de masques ?</p>
+<button type="button" data-right>3 passages, 6 masques</button>
+<button type="button">1 passage, 6 masques</button>
+<button type="button">6 passages, 6 masques</button>
+<p class="why">Trois concepts (« red cups », « plates », « forks »), donc 3 passages, même pour celui qui ne trouve rien. Masques : 4 + 2 + 0 = 6. Un passage par masque serait le fonctionnement du premier SAM, un prompt par objet.</p>
+</div>
+<div class="quiz">
+<p>Un masque de 4 × 4 pixels est rangé en RLE, lu ligne après ligne (valeur × longueur) : 0×5 ; 1×2 ; 0×2 ; 1×2 ; 0×5. Combien de pixels appartiennent à l'objet ?</p>
+<button type="button">2 pixels</button>
+<button type="button">5 pixels</button>
+<button type="button" data-right>4 pixels</button>
+<p class="why">On additionne les longueurs des plages de 1 : 2 + 2 = 4 pixels. Vérification : 5 + 2 + 2 + 2 + 5 = 16 = 4 × 4. « 2 » compte les plages de 1 au lieu de leur longueur ; « 5 » compte toutes les plages.</p>
+</div>
+<div class="quiz">
+<p>Tu n'as que le SAM de 2023, qui n'accepte que des prompts visuels, et une photo de 12 oranges. Tu veux un masque par orange. Que dois-tu lui fournir ?</p>
+<button type="button" data-right>Douze clics ou boîtes</button>
+<button type="button">Le seul mot oranges</button>
+<button type="button">Une boîte pour tout</button>
+<p class="why">Le premier SAM rend un masque par prompt visuel : un clic ou une boîte par orange, donc douze. Il ne lit pas de texte. Une seule boîte autour de tout donnerait un seul masque, pas douze instances séparées.</p>
+</div>
+<div class="quiz">
+<p>Sur une photo sans citron, tu demandes « lemon » et ton modèle rend un masque posé sur une balle de tennis, avec un score de 0,62. Quelle pièce de SAM 3 existe pour empêcher cela ?</p>
+<button type="button">Le backbone partagé</button>
+<button type="button" data-right>La presence head</button>
+<button type="button">La memory bank</button>
+<p class="why">La balle ressemble un peu à un citron : jugé seul, le candidat passe. La presence head juge à part si le concept est dans l'image ; ici elle dirait non, et le candidat serait rejeté. Le backbone ne fait que lire l'image ; la memory bank sert à suivre un objet d'une image à l'autre d'une vidéo.</p>
+</div>
+<div class="quiz">
+<p>YOLO-World rend des boîtes à partir d'un texte, en temps réel, sans masque. SAM 3 rend masques et suivi, plus lentement. Tu dois mesurer la surface de rouille, en pixels, sur des photos de tuyaux prises une fois par heure. Lequel prends-tu ?</p>
+<button type="button">YOLO-World seul</button>
+<button type="button">Premier SAM</button>
+<button type="button" data-right>SAM 3</button>
+<p class="why">Une surface en pixels demande un masque : une boîte compterait aussi le fond autour de la rouille. Une photo par heure ne demande aucune vitesse. SAM 3 convient ; YOLO-World sert quand des boîtes suffisent et qu'il faut aller vite. Le premier SAM ne lit pas le mot « rouille ».</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0095-sam-3-segmenter-par-le-texte.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

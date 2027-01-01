@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Gaussian Splatting · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>3D Gaussian Splatting : une scène en taches floues</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main la couleur d'un pixel à partir des gaussiennes qui le couvrent, et expliquer pourquoi leur ordre compte et comment des photos suffisent à les régler.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Sur un pixel, une gaussienne dépose <b>α = opacité × cloche</b> : la cloche vaut 1 au centre, 0,61 à une largeur σ, 0,14 à deux.</li>
+<li>On trie les gaussiennes de la plus proche à la plus lointaine, puis <b>pixel = somme des α × T × couleur</b>. T part de 1 et est multiplié par (1 − α) après chaque gaussienne. Changer de vue change l'ordre : on retrie.</li>
+<li>Tout ce calcul a une pente : des photos suffisent à régler centres, largeurs, opacités et couleurs par descente de gradient. En route on coupe (<i>split</i>), on duplique (<i>clone</i>) et on supprime (<i>prune</i>) des gaussiennes.</li>
+<li>C'est la formule de rendu d'un NeRF (un réseau qu'on interroge des centaines de fois par pixel), mais sur des objets explicites que la carte graphique dessine directement : selon le dépôt, plus de 100 images par seconde, un entraînement en minutes, et une scène qu'on modifie en déplaçant des gaussiennes.</li>
+<li>Une vraie gaussienne 3D porte 59 nombres : position 3, rotation 4, échelle 3, opacité 1, couleur 48. La couleur est en <i>spherical harmonics</i>, des coefficients qui la font varier avec la direction du regard (reflets) : (L + 1)² par canal, soit 16 × 3 au degré L = 3.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/22-3d-gaussian-splatting">AI Engineering from Scratch, « 3D Gaussian Splatting from Scratch »</a> (phase 04, leçon 22). La formule de α, le tri, l'alpha compositing, la densification et les ordres de grandeur en viennent ; les trois gaussiennes, le pixel et la photo de la scène sont un exemple inventé ici, sur une seule ligne de pixels et en niveaux de gris.</p>
+<p class="cite">Source à lire : <a href="https://repo-sam.inria.fr/fungraph/3d-gaussian-splatting/">Kerbl et al., « 3D Gaussian Splatting for Real-Time Radiance Field Rendering » (SIGGRAPH 2023)</a>, l'article d'origine cité par le dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Deux gaussiennes couvrent un pixel, triées de la plus proche à la plus lointaine : α = 0,5 et gris 0,8, puis α = 0,4 et gris 0,2. Chacune prend α × T (T part de 1), puis T est multiplié par (1 − α). Le pixel vaut :</p>
+<button type="button">0,48</button>
+<button type="button" data-right>0,44</button>
+<button type="button">0,5</button>
+<p class="why">La première : 0,5 × 1 × 0,8 = 0,4, et T tombe à 0,5. La seconde : 0,4 × 0,5 × 0,2 = 0,04. Total 0,44. On trouve 0,48 en oubliant T, et 0,5 en faisant la moyenne des deux gris.</p>
+</div>
+<div class="quiz">
+<p>Tu passes la caméra de l'autre côté d'une scène en gaussiennes, sans en modifier une seule. Pourquoi le rendu doit-il refaire son tri ?</p>
+<button type="button" data-right>L'ordre de profondeur change</button>
+<button type="button">Les opacités sont recalculées</button>
+<button type="button">Les largeurs sont réapprises</button>
+<p class="why">La profondeur est la distance à la caméra : celle qui était devant passe derrière. Comme la plus proche se sert en premier, un autre ordre donne un autre pixel. Opacités et largeurs, elles, restent celles de la scène.</p>
+</div>
+<div class="quiz">
+<p>Une gaussienne d'opacité 0,8 et de largeur σ = 2 pixels est centrée sur le pixel 10. La cloche vaut 1 au centre, 0,61 à une distance σ et 0,14 à 2σ. Que dépose-t-elle (α) sur le pixel 12 ?</p>
+<button type="button">0,11</button>
+<button type="button">0,8</button>
+<button type="button" data-right>0,49</button>
+<p class="why">Le pixel 12 est à 2 pixels du centre, soit une fois σ : la cloche y vaut 0,61 et α = 0,8 × 0,61 = 0,49. 0,11 prend 2 pixels pour 2σ ; 0,8 oublie la cloche.</p>
+</div>
+<div class="quiz">
+<p>Trois gaussiennes triées déposent chacune α = 0,5 sur un pixel. T part de 1 et est multiplié par (1 − α) après chaque gaussienne. Quelle part du pixel reste pour le fond ?</p>
+<button type="button" data-right>0,125</button>
+<button type="button">0,5</button>
+<button type="button">0</button>
+<p class="why">T = 0,5 × 0,5 × 0,5 = 0,125. Les α ne s'additionnent pas (1,5 ne veut rien dire) : chacune prend la moitié de ce qui reste, il en reste donc toujours un peu.</p>
+</div>
+<div class="quiz">
+<p>Une gaussienne 3D stocke 3 nombres de position, 4 de rotation, 3 d'échelle, 1 d'opacité et, pour la couleur, (L + 1)² coefficients par canal (rouge, vert, bleu). Avec L = 2, combien de nombres en tout ?</p>
+<button type="button">20</button>
+<button type="button">23</button>
+<button type="button" data-right>38</button>
+<p class="why">(2 + 1)² = 9 coefficients par canal, fois 3 canaux : 27. Plus 3 + 4 + 3 + 1 = 11, soit 38. 20 oublie les trois canaux ; 23 prend L² au lieu de (L + 1)².</p>
+</div>
+<div class="quiz">
+<p>Un pixel vaut α × 1 + (1 − α) × 0,5 : une gaussienne de gris 1 devant un fond qui donne 0,5. Avec α = 0,2 le rendu vaut 0,6 ; la photo dit 0,8. Quel α faut-il ?</p>
+<button type="button">0,8</button>
+<button type="button" data-right>0,6</button>
+<button type="button">0,3</button>
+<p class="why">α + 0,5 − 0,5 × α = 0,8, donc 0,5 × α = 0,3 et α = 0,6. Vérifie : 0,6 × 1 + 0,4 × 0,5 = 0,8. C'est ce réglage que la descente de gradient trouve pas à pas.</p>
+</div>
+<div class="quiz">
+<p>Après l'entraînement, une vue montre une tache grise qui masque l'objet, pourtant bien reconstruit derrière elle. Quelle explication colle à la formule pixel = somme des α × T × couleur ?</p>
+<button type="button" data-right>Une gaussienne opaque placée devant</button>
+<button type="button">Des gaussiennes trop petites derrière</button>
+<button type="button">Un learning rate trop grand</button>
+<p class="why">La plus proche se sert en premier : avec un α fort, elle laisse un T presque nul à tout ce qui est derrière. C'est un <i>floater</i>, qu'on supprime à la main ou que l'entraînement élague.</p>
+</div>
+<div class="quiz">
+<p>Une zone de l'image reste floue, la pente de l'erreur y reste forte, et une seule très grosse gaussienne la couvre. Que fait la densification ?</p>
+<button type="button">Elle la supprime du nuage</button>
+<button type="button" data-right>Elle la coupe en deux</button>
+<button type="button">Elle augmente juste son opacité</button>
+<p class="why">Grosse et pente forte : <i>split</i>, deux gaussiennes plus petites qui pourront suivre le détail. On supprime (<i>prune</i>) celles dont l'opacité est presque nulle, et on duplique (<i>clone</i>) les petites.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi de simples photos suffisent-elles à régler les gaussiennes par descente de gradient ?</p>
+<button type="button">Les photos contiennent déjà la profondeur</button>
+<button type="button">Le tri donne directement la réponse</button>
+<button type="button" data-right>Chaque étape du rendu est dérivable</button>
+<p class="why">Dérivable : on sait calculer sa pente. Projection, cloche, produits et sommes le sont tous, donc l'écart entre le pixel rendu et celui de la photo dit dans quel sens bouger chaque paramètre.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0093-3d-gaussian-splatting.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

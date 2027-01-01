@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bag of words et TF-IDF · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Bag of words et TF-IDF</h1>
+<p class="lede">Ce que tu gagnes : transformer à la main trois phrases en vecteurs TF-IDF, les comparer, et expliquer pourquoi un mot présent partout pèse moins qu'un mot rare.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>Bag of words</i> : une colonne par mot du vocabulaire, dans chaque case le compte du mot dans le document. L'ordre des mots est perdu.</li>
+<li><b>TF-IDF = (compte / longueur du document) × IDF</b>, avec IDF = ln((N + 1) / (df + 1)) + 1. Un mot présent dans tous les documents garde le poids le plus bas, 1 ; un mot rare monte.</li>
+<li>Chaque ligne est divisée par sa longueur (normalisation L2) : le cosinus de deux documents est alors le produit case par case, additionné.</li>
+<li>Ce que le sac ne voit pas : l'ordre et la négation (« not good »), les mots de sens proche, et un mot jamais vu à l'entraînement, qui n'a aucune colonne.</li>
+<li>En pratique, selon le dépôt : <code>CountVectorizer</code> et <code>TfidfVectorizer</code> de scikit-learn font tout cela, avec des réglages comme <code>ngram_range</code> (compter aussi les paires de mots), <code>min_df</code> et <code>max_df</code>. TF-IDF plus un modèle linéaire reste le premier essai quand il y a peu d'exemples, qu'il faut répondre vite ou expliquer la décision.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/02-bag-of-words-tfidf">AI Engineering from Scratch, « Bag of Words, TF-IDF, and Text Representation »</a> (phase 05, leçon 02). Les trois phrases, les formules de TF, d'IDF et de la normalisation L2 en viennent ; les chiffres sont recalculés ici à partir de ces formules, et « dog bites man » est un exemple inventé.</p>
+<p class="cite">Source à lire : <a href="https://scikit-learn.org/stable/modules/feature_extraction.html#text-feature-extraction">scikit-learn, « feature extraction from text »</a>, la référence citée par la leçon du dépôt pour les réglages.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Vocabulaire, dans l'ordre : [red, car, fast, slow]. Quelle ligne <i>bag of words</i> pour la phrase « red car red » ?</p>
+<button type="button" data-right>[2, 1, 0, 0]</button>
+<button type="button">[1, 1, 0, 0]</button>
+<button type="button">[1, 2, 0, 0]</button>
+<p class="why">« red » est là deux fois, « car » une fois, les deux autres jamais. [1, 1, 0, 0] note seulement la présence, pas le compte ; [1, 2, 0, 0] suit l'ordre de la phrase au lieu des colonnes.</p>
+</div>
+<div class="quiz">
+<p>IDF = ln((N + 1) / (df + 1)) + 1. Tu as N = 9 documents et un mot présent dans df = 4 d'entre eux. Son IDF ? (ln 2 = 0,69 ; ln 2,25 = 0,81)</p>
+<button type="button">1,81</button>
+<button type="button" data-right>1,69</button>
+<button type="button">0,69</button>
+<p class="why">ln((9 + 1) / (4 + 1)) + 1 = ln 2 + 1 = 1,69. 1,81 oublie les « + 1 » dans la fraction (ln(9/4) + 1) ; 0,69 oublie le « + 1 » final.</p>
+</div>
+<div class="quiz">
+<p>Dans 1 000 avis de films, le mot « film » apparaît dans tous. Que vaut-il pour distinguer deux avis, et que fait TF-IDF de son poids ?</p>
+<button type="button">Beaucoup : son poids monte</button>
+<button type="button">Rien : il est supprimé</button>
+<button type="button" data-right>Peu : son poids baisse</button>
+<p class="why">Un mot que tous les documents ont ne sépare rien. Son IDF vaut ln(1001/1001) + 1 = 1, le plus bas possible : il pèse moins que tout mot plus rare, mais il n'est pas supprimé.</p>
+</div>
+<div class="quiz">
+<p>Un document de 5 mots contient 2 fois le mot « pump », dont l'IDF vaut 1,5. TF = compte / longueur du document. Quel est le TF-IDF de « pump » dans ce document ?</p>
+<button type="button">3</button>
+<button type="button" data-right>0,6</button>
+<button type="button">0,3</button>
+<p class="why">TF = 2 / 5 = 0,4, puis 0,4 × 1,5 = 0,6. 3 multiplie le compte brut sans diviser par la longueur ; 0,3 oublie que le mot est là deux fois.</p>
+</div>
+<div class="quiz">
+<p>Normalisation L2 : on divise une ligne par la racine de la somme de ses carrés. Que devient la ligne [3, 4, 0] ?</p>
+<button type="button">[0,43 ; 0,57 ; 0]</button>
+<button type="button">[0,75 ; 1 ; 0]</button>
+<button type="button" data-right>[0,6 ; 0,8 ; 0]</button>
+<p class="why">√(9 + 16 + 0) = 5, donc [3/5 ; 4/5 ; 0] = [0,6 ; 0,8 ; 0]. Diviser par la somme (7) ou par le plus grand nombre (4) ne donne pas une ligne de longueur 1.</p>
+</div>
+<div class="quiz">
+<p>Deux documents, lignes déjà de longueur 1 : a = [0,6 ; 0,8 ; 0] et b = [0 ; 0,6 ; 0,8]. Leur cosinus est le produit case par case, additionné. Combien ?</p>
+<button type="button" data-right>0,48</button>
+<button type="button">0,96</button>
+<button type="button">0</button>
+<p class="why">0,6 × 0 + 0,8 × 0,6 + 0 × 0,8 = 0,48. Seule la colonne du milieu est non nulle des deux côtés ; les mêmes nombres à des places différentes ne comptent pas.</p>
+</div>
+<div class="quiz">
+<p>En <i>bag of words</i>, tu compares « le chat mange la souris » et « la souris mange le chat ». Quel cosinus entre leurs deux lignes ?</p>
+<button type="button">Exactement 0</button>
+<button type="button">Environ 0,5</button>
+<button type="button" data-right>Exactement 1</button>
+<p class="why">Mêmes mots, mêmes comptes : les deux lignes sont identiques, cosinus 1. Le sac ne garde pas l'ordre, donc pas qui mange qui.</p>
+</div>
+<div class="quiz">
+<p>Ton classifieur TF-IDF est entraîné. Un nouvel avis contient un mot d'argot absent de tous les textes d'entraînement. Que devient ce mot dans le vecteur ?</p>
+<button type="button" data-right>Ignoré : aucune colonne prévue</button>
+<button type="button">Compté : une colonne s'ajoute</button>
+<button type="button">Rapproché : d'un mot voisin</button>
+<p class="why">Le vocabulaire est fixé à l'entraînement : un mot sans colonne n'est compté nulle part. Ajouter une colonne changerait la taille du vecteur que le classifieur attend, et TF-IDF ne sait rien du sens des mots.</p>
+</div>
+<div class="quiz">
+<p>Pour classer des avis en positif ou négatif, tu retires les mots courants (the, is, not…) avant de compter. Quel est le risque ?</p>
+<button type="button">Allonger beaucoup le vocabulaire</button>
+<button type="button" data-right>Perdre la négation not</button>
+<button type="button">Fausser la normalisation L2</button>
+<p class="why">« not good » et « good » deviennent la même ligne : l'avis négatif passe pour positif. Retirer des mots raccourcit le vocabulaire, et la normalisation se fait après, sur ce qui reste.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0101-bag-of-words-et-tf-idf.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

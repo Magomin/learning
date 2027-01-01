@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivi multi-objets : garder le même numéro d'une image à l'autre · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Suivi multi-objets : garder le même numéro d'une image à l'autre</h1>
+<p class="lede">Ce que tu gagnes : remplir à la main la table des coûts entre pistes et détections, trouver l'affectation que choisit l'algorithme hongrois, et dire quand une piste naît, vieillit ou disparaît.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Suivre = détecter à chaque image, puis <b>associer</b> chaque détection à une piste de l'image d'avant. Coût d'une paire : 1 − IoU ; sous un IoU de 0,3 la paire est interdite.</li>
+<li>L'algorithme hongrois choisit l'affectation un pour un au total le plus bas. Servir la meilleure paire d'abord peut voler sa détection à une autre piste.</li>
+<li>Détection sans piste : une piste naît. Piste sans détection : elle vieillit, puis disparaît après <i>max_age</i> images. Un <i>Kalman filter</i> prédit où sera chaque piste avant de comparer.</li>
+<li>Même boucle, avec un ajout chacun : SORT (Kalman + IoU), DeepSORT (plus l'apparence), ByteTrack (seconde passe avec les détections peu sûres), BoT-SORT (plus le mouvement de la caméra). SAM 2 remplace l'association par une mémoire de l'objet ; SAM 3.1 partage une mémoire entre tous les objets.</li>
+<li>Trois notes : MOTA = 1 − (objets ratés + fausses boîtes + ID switches) ÷ objets réels ; IDF1 regarde si chaque objet garde son numéro ; HOTA sépare la détection de l'association.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/27-multi-object-tracking">AI Engineering from Scratch, « Multi-Object Tracking &amp; Video Memory »</a> (phase 04, leçon 27). La boucle, le coût 1 − IoU, le seuil de 0,3, la règle de <i>max_age</i> = 5 et les trois notes en viennent ; les boîtes des trois personnes et tous les IoU sont un exemple inventé, calculé ici.</p>
+<p class="cite">Pour aller plus loin, un lien donné par la leçon du dépôt : <a href="https://arxiv.org/abs/1602.00763">SORT (Bewley et al., 2016)</a>, qu'elle présente comme l'article minimal du suivi par détection.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Deux boîtes de 20 × 40 pixels, à la même hauteur, décalées de 5 pixels en largeur. Que vaut leur IoU (surface commune ÷ surface couverte par les deux) ?</p>
+<button type="button">0,75</button>
+<button type="button" data-right>0,6</button>
+<button type="button">0,25</button>
+<p class="why">Même hauteur, donc on compte en largeur : 15 pixels communs sur 25 couverts = 0,6. Le 0,75 divise par la largeur d'une seule boîte (15 ÷ 20) ; le 0,25 est la part qui ne se recouvre pas (5 ÷ 20).</p>
+</div>
+<div class="quiz">
+<p>Coûts (1 − IoU) : piste A avec d1 = 0,1 et avec d2 = 0,2 ; piste B avec d1 = 0,15 et avec d2 = 0,9. Quelle affectation un pour un choisit l'algorithme hongrois ?</p>
+<button type="button" data-right>A–d2 et B–d1</button>
+<button type="button">A–d1 et B–d2</button>
+<button type="button">A–d1 et B–d1</button>
+<p class="why">Il minimise le total : 0,2 + 0,15 = 0,35, contre 0,1 + 0,9 = 1,0. La paire la moins chère (A–d1) n'est pas dans la solution : la prendre d'abord laisserait à B une détection qui lui ressemble très peu. Et d1 ne peut pas servir deux pistes.</p>
+</div>
+<div class="quiz">
+<p>Une seule piste, une seule détection, IoU = 0,25. Les paires sous 0,3 sont interdites, et une piste sans détection est gardée 5 images. Que contient le tracker après cette image ?</p>
+<button type="button">Une piste, mise à jour</button>
+<button type="button">Aucune piste, tout est supprimé</button>
+<button type="button" data-right>Deux pistes, dont une nouvelle</button>
+<p class="why">0,25 est sous le seuil : la paire est refusée. La détection, sans piste, ouvre une piste neuve ; l'ancienne, sans détection, vieillit d'une image mais reste. Si c'était le même objet qui a bougé vite, il vient de changer de numéro.</p>
+</div>
+<div class="quiz">
+<p>Une piste est mise à jour pour la dernière fois à l'image 12, puis n'a plus de détection. Règle : elle est supprimée dès que image − dernière mise à jour dépasse 5. À quelle image disparaît-elle ?</p>
+<button type="button" data-right>Image 18</button>
+<button type="button">Image 17</button>
+<button type="button">Image 13</button>
+<p class="why">À l'image 17 : 17 − 12 = 5, qui ne dépasse pas 5, elle reste. À l'image 18 : 6, elle est supprimée. Entre les deux elle peut encore reprendre son numéro si sa boîte revient ; la supprimer dès l'image 13 casserait le suivi au moindre raté du détecteur.</p>
+</div>
+<div class="quiz">
+<p>Sur une vidéo : 200 objets réels comptés image par image, 20 ratés, 10 fausses boîtes, 10 ID switches. MOTA = 1 − (ratés + fausses + switches) ÷ réels. Que vaut-il ?</p>
+<button type="button">0,85</button>
+<button type="button">0,20</button>
+<button type="button" data-right>0,80</button>
+<p class="why">1 − (20 + 10 + 10) ÷ 200 = 1 − 0,20 = 0,80. Le 0,85 oublie les ID switches ; le 0,20 est la part d'erreurs, avant le « 1 − ». MOTA mélange les trois erreurs : deux trackers à 0,80 peuvent rater des objets très différemment.</p>
+</div>
+<div class="quiz">
+<p>Le tracker a 3 pistes, toutes vues à l'image d'avant. L'image apporte 5 détections ; l'algorithme hongrois forme 2 paires permises. Une piste sans détection est gardée 5 images. Combien de pistes après cette image ?</p>
+<button type="button">5 pistes</button>
+<button type="button" data-right>6 pistes</button>
+<button type="button">8 pistes</button>
+<p class="why">2 pistes mises à jour, 1 piste sans détection qui vieillit mais reste, et 5 − 2 = 3 détections sans piste qui en ouvrent chacune une : 3 + 3 = 6. Le 5 supprime trop tôt la piste orpheline ; le 8 ouvre une piste pour chaque détection.</p>
+</div>
+<div class="quiz">
+<p>Un compteur à l'entrée d'un magasin annonce 130 personnes alors que 100 sont passées. Vérifié image par image, le détecteur ne rate et n'invente personne. Quelle cause ?</p>
+<button type="button">Boîtes trop larges partout</button>
+<button type="button" data-right>Identités recréées après occlusion</button>
+<button type="button">Vidéo lue trop lentement</button>
+<p class="why">Le compteur compte des numéros. Une personne cachée un instant qui ressort avec un nouvel ID est comptée deux fois. Les détections sont bonnes, c'est l'association qui casse : la note à regarder est IDF1, qui mesure si chaque objet garde son numéro.</p>
+</div>
+<div class="quiz">
+<p>Une voiture avance de 30 pixels par image ; sa boîte fait 20 pixels de large et ne change pas de hauteur. Sans prédiction de mouvement, que vaut l'IoU entre sa piste et sa nouvelle détection ?</p>
+<button type="button" data-right>0</button>
+<button type="button">0,33</button>
+<button type="button">0,67</button>
+<p class="why">Décalée de 30 pixels, une boîte de 20 ne touche plus l'ancienne : IoU 0, paire interdite, nouveau numéro à chaque image. C'est le rôle du Kalman filter : il déplace d'abord la piste de 30 pixels, là où sa vitesse l'emmène, et l'IoU remonte vers 1.</p>
+</div>
+<div class="quiz">
+<p>Une personne disparaît 40 images derrière un camion, puis ressort de l'autre côté. Le tracker associe par IoU et garde une piste sans détection 5 images. Que fait-il quand elle reparaît ?</p>
+<button type="button">Il reprend son ancienne identité</button>
+<button type="button">Il ignore cette détection longtemps</button>
+<button type="button" data-right>Il crée une nouvelle identité</button>
+<p class="why">La piste est supprimée depuis l'image 6 de l'absence, et de toute façon la boîte reparaît loin de l'ancienne. Un suivi par mémoire comme celui de SAM 2 compare l'apparence de l'objet à ce qu'il a gardé de lui, et peut le reconnaître après une longue occlusion.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0098-suivi-multi-objets.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

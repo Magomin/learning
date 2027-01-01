@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Points clés et estimation de pose · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Computer Vision</p>
+<h1>Points clés et estimation de pose</h1>
+<p class="lede">Ce que tu gagnes : comprendre comment un réseau trouve un poignet ou un coude dans une image, calculer la cible gaussienne d'une heatmap, en tirer des coordonnées à la main, et choisir entre top-down et bottom-up quand il y a du monde.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une <b>pose</b> = une liste ordonnée de points clés, chacun avec son (x, y). Corps, visage, main : même problème, autre liste.</li>
+<li>Le réseau ne sort pas (x, y) : il remplit une <b>heatmap</b> par point clé. La cible est une tache gaussienne, exp(−d² / (2σ²)), pour qu'une petite erreur de position coûte peu ; la loss est l'erreur au carré, case par case.</li>
+<li>Pour lire un point : <b>argmax</b> de la grille (ligne = numéro ÷ largeur, colonne = le reste), puis un décalage sous le pixel vers le voisin le plus haut : 0,25 × (droite − gauche), et pareil en vertical.</li>
+<li><b>Top-down</b> : détecter les personnes, puis une passe par boîte. Le plus précis, mais le coût suit la foule. <b>Bottom-up</b> : une passe pour tous les points, puis on les regroupe ; les <i>Part Affinity Fields</i> d'OpenPose disent quel coude va avec quel poignet.</li>
+<li>Le reste du dépôt, en une ligne : on note une pose avec l'OKS, l'équivalent de l'IoU pour les points clés ; HRNet et ViTPose sont les références top-down, MediaPipe et YOLOv8-pose les outils prêts à l'emploi ; la pose en 2D est au point, la 3D reste un sujet de recherche.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/04-computer-vision/21-keypoint-pose">AI Engineering from Scratch, « Keypoint Detection &amp; Pose Estimation »</a> (phase 04, leçon 21). La cible gaussienne, l'argmax, la règle du décalage à 0,25, top-down contre bottom-up et le score des PAF en viennent ; la grille 7 × 7, ses valeurs, σ = 1, les deux personnages et leurs coordonnées sont un exemple inventé, calculé ici.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/1812.08008">OpenPose (Cao et al., 2017)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Cible d'une heatmap : valeur = exp(−d² / (2σ²)), d étant la distance au vrai point clé. Avec σ = 2, une case à 2 pixels du point (d² = 4) vaut exp(−0,5) = 0,61. Que vaut une case à 4 pixels (d² = 16) ?</p>
+<button type="button">exp(−1) = 0,37</button>
+<button type="button">exp(−4) = 0,02</button>
+<button type="button" data-right>exp(−2) = 0,14</button>
+<p class="why">2σ² = 8, donc l'exposant vaut −16 / 8 = −2 et la case vaut 0,14. exp(−1) oublie de mettre la distance au carré ; exp(−4) divise par σ² = 4 au lieu de 2σ² = 8.</p>
+</div>
+<div class="quiz">
+<p>Une heatmap de 8 cases de large est rangée en mémoire comme une seule file, ligne après ligne. L'argmax rend le numéro 23 (on compte depuis 0). Ligne y = quotient de 23 par 8, colonne x = le reste. Où est le point ?</p>
+<button type="button" data-right>x = 7, y = 2</button>
+<button type="button">x = 2, y = 7</button>
+<button type="button">x = 7, y = 3</button>
+<p class="why">23 = 2 × 8 + 7 : ligne 2, colonne 7. Inverser donne (2, 7) ; arrondir 23 / 8 = 2,9 vers le haut donne une ligne 3 qui n'est pas la bonne.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi la cible d'une heatmap est-elle une tache gaussienne autour du point clé, plutôt qu'un seul pixel à 1 et tout le reste à 0 ?</p>
+<button type="button">Le calcul devient plus rapide</button>
+<button type="button" data-right>Un pixel d'écart coûte peu</button>
+<button type="button">Le pic devient plus haut</button>
+<p class="why">Avec un seul pixel à 1, viser la case voisine coûte autant que viser n'importe où. Avec la tache, une prédiction décalée d'une case recouvre encore presque toute la cible : petite erreur, petite loss. Le pic, lui, vaut 1 dans les deux cas.</p>
+</div>
+<div class="quiz">
+<p>Sur une heatmap, l'argmax tombe en colonne 10. La case de gauche vaut 0,4, celle de droite 0,8. On affine avec dx = 0,25 × (droite − gauche). Quelle colonne obtient-on ?</p>
+<button type="button">9,9</button>
+<button type="button" data-right>10,1</button>
+<button type="button">10,4</button>
+<p class="why">0,25 × (0,8 − 0,4) = 0,1, donc 10 + 0,1 = 10,1 : le point glisse vers le voisin le plus haut. 10,4 oublie le 0,25 ; 9,9 part du mauvais côté.</p>
+</div>
+<div class="quiz">
+<p>Pipeline top-down (exemple inventé) : le détecteur de personnes prend 20 ms par image, le modèle de points clés 5 ms par personne. Combien de temps pour une image où il y a 12 personnes ?</p>
+<button type="button" data-right>80 ms</button>
+<button type="button">25 ms</button>
+<button type="button">300 ms</button>
+<p class="why">20 + 12 × 5 = 80 ms. 25 ms serait le coût pour une seule personne ; 300 ms multiplie aussi le détecteur par 12, alors qu'il ne passe qu'une fois sur l'image.</p>
+</div>
+<div class="quiz">
+<p>Score d'une paire avec les Part Affinity Fields : on additionne, en trois points de la ligne qui relie les deux points clés, le produit scalaire flèche · direction. Direction de la ligne : (0,6 ; 0,8). Flèches lues : (1 ; 0), (1 ; 0) et (0 ; 0). Quel score ?</p>
+<button type="button">2</button>
+<button type="button">1,8</button>
+<button type="button" data-right>1,2</button>
+<p class="why">(1 ; 0) · (0,6 ; 0,8) = 0,6, deux fois, puis 0 pour le point sans flèche : 0,6 + 0,6 + 0 = 1,2. 2 compte les flèches sans regarder leur direction ; 1,8 compte aussi le point vide.</p>
+</div>
+<div class="quiz">
+<p>Caméra sur un quai de gare : une quarantaine de personnes par image, et il faut tenir la cadence quelle que soit l'affluence. Quelle approche choisir, et pourquoi ?</p>
+<button type="button" data-right>Bottom-up, une seule passe</button>
+<button type="button">Top-down, une seule passe</button>
+<button type="button">Top-down, moins de calcul</button>
+<p class="why">Top-down lance le modèle de points clés une fois par personne : 40 personnes, 40 passes de plus que le détecteur. Bottom-up sort tous les points en une passe, puis les regroupe : son temps ne dépend presque pas de la foule.</p>
+</div>
+<div class="quiz">
+<p>Un modèle bottom-up trouve bien tous les coudes et tous les poignets d'une image, mais relie souvent le coude d'une personne au poignet de sa voisine. Quelle sortie du réseau est en cause ?</p>
+<button type="button">Les heatmaps des poignets</button>
+<button type="button">Le détecteur de personnes</button>
+<button type="button" data-right>Le champ d'association PAF</button>
+<p class="why">Les points sont bien placés, donc les heatmaps font leur travail. C'est le regroupement qui échoue, et il repose sur les PAF, les flèches qui longent chaque membre. Un modèle bottom-up n'a pas de détecteur de personnes.</p>
+</div>
+<div class="quiz">
+<p>Top-down : la boîte découpée contient deux personnes. La heatmap « poignet gauche » a deux pics : 0,8 en (12, 30) et 0,7 en (40, 28). Que rend l'argmax ?</p>
+<button type="button">Les deux points ensemble</button>
+<button type="button" data-right>Le point (12, 30)</button>
+<button type="button">Le point (26, 29)</button>
+<p class="why">L'argmax rend une seule case, la plus haute : 0,8, en (12, 30). Le second poignet est perdu, et rien ne fait la moyenne des deux. C'est pourquoi top-down dépend de boîtes qui ne contiennent qu'une personne.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0092-points-cles-et-estimation-de-pose.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
