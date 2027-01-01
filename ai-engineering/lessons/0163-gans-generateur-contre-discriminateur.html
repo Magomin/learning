@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GANs : générateur contre discriminateur · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Generative AI</p>
+<h1>GANs : générateur contre discriminateur</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main le signal que le juge renvoie au générateur, dire de quel côté il pousse un faux, et repérer un mode collapse en comptant les tas.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un modèle entraîné à coller à la moyenne répond ce qui n'existe pas (0 entre deux tas, du flou entre plusieurs images). Un GAN remplace cette loss par un juge appris : le <b>discriminateur</b> D.</li>
+<li>Le <b>générateur</b> G ne voit jamais les vraies données. Son signal traverse D : pente de −ln(D(x)) par rapport à x = <b>(D(x) − 1) × w</b>, avec w le poids de D. Il pousse le faux vers ce que D trouve vrai.</li>
+<li>Avec la forme d'origine ln(1 − D(x)), la pente vaut −D(x) × w : presque nulle quand D est sûr de lui (<i>vanishing gradient</i>). On utilise donc −ln(D(x)), la forme <i>non-saturating</i>.</li>
+<li><i>Mode collapse</i> : G ne fabrique plus qu'un tas, et D ne corrige pas ce qu'on ne lui montre pas. Mesure du dépôt : 400 faux, compter chaque tas, alarme si le plus petit passe sous 50. À l'équilibre D répond 0,5 partout et ne renvoie plus rien.</li>
+<li>Le reste, en une ligne : si D dépasse 95 % de bonnes réponses, G n'apprend plus (diviser le learning rate de D par 2 à 5) ; WGAN et <i>spectral norm</i> stabilisent l'entraînement ; StyleGAN reste le plus net sur les visages ; un GAN génère en un seul passage, d'où son usage pour distiller la diffusion.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/08-generative-ai/03-gans-generator-discriminator">AI Engineering from Scratch, « GANs — Generator vs Discriminator »</a> (phase 08, leçon 03). Les deux tas en −2 et +2, le bruit de 4 nombres, le signal (D − 1) renvoyé à travers D, le comptage sur 400 faux avec l'alarme sous 50, la règle des 95 % et les 20 à 50 passages de la diffusion en viennent ; le juge D(x) = σ(x), le faux parti de −1, le learning rate 1 et les comptages 12 / 388 et 203 / 197 sont un exemple inventé ici.</p>
+<p class="cite">Les deux loss calculées sur des images, leurs valeurs à l'équilibre et les pannes lues sur les loss sont dans <a href="0080-generer-des-images-les-gans.html">Générer des images : les GANs</a>.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1406.2661">Goodfellow et al. (2014), « Generative Adversarial Nets »</a> : l'article d'origine des GANs, d'après le dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Le juge est D(x) = σ(w × x) avec w = 2. Un faux est en x = 0, où D(0) = 0,5. La pente de la loss de G par rapport à x vaut (D(x) − 1) × w, et un pas fait x ← x − learning rate × pente. Avec un learning rate de 0,5, où arrive le faux ?</p>
+<button type="button" data-right>0,5</button>
+<button type="button">−0,5</button>
+<button type="button">0,25</button>
+<p class="why">Pente : (0,5 − 1) × 2 = −1. Pas : 0 − 0,5 × (−1) = 0,5. −0,5 oublie le signe moins de la règle (on va à l'opposé de la pente) ; 0,25 oublie de multiplier par le poids w.</p>
+</div>
+<div class="quiz">
+<p>Les vrais nombres forment deux tas, un sous 0 et un au-dessus. Tu tires 400 faux de ton générateur : 362 sous 0, 38 au-dessus. La règle : alarme de mode collapse si le plus petit tas compte moins de 50 faux. Alarme ?</p>
+<button type="button">Non, 362 dépasse bien 50</button>
+<button type="button" data-right>Oui, 38 passe sous 50</button>
+<button type="button">Non, aucun tas n'est vide</button>
+<p class="why">On regarde le plus petit des deux tas : 38 &lt; 50, alarme. Le gros tas ne dit rien, et il ne faut pas attendre qu'un tas soit vide : à 38 sur 400, la moitié des vraies données n'est presque plus fabriquée.</p>
+</div>
+<div class="quiz">
+<p>Tes vrais nombres sont −3, −3, 3 et 3. Un modèle doit répondre un seul nombre, le plus proche possible des quatre (l'écart au carré moyen le plus petit). Que répond-il, et qu'est-ce qui cloche ?</p>
+<button type="button">3 : un tas oublié</button>
+<button type="button">−3 : un tas oublié</button>
+<button type="button" data-right>0 : aucun vrai là</button>
+<p class="why">L'écart au carré est le plus petit à la moyenne : (−3 − 3 + 3 + 3) / 4 = 0. Or aucun vrai nombre ne vaut 0. C'est le flou des modèles entraînés à la moyenne, et la raison d'être du juge d'un GAN, qui récompense « ça a l'air vrai ».</p>
+</div>
+<div class="quiz">
+<p>Le juge note un faux D(x) = 0,02, et son poids est w = 1. Avec la loss −ln(D(x)), la pente renvoyée à G vaut (D(x) − 1) × w. Avec la forme d'origine ln(1 − D(x)), elle vaut −D(x) × w. Combien de fois la première est-elle plus forte ?</p>
+<button type="button">50</button>
+<button type="button" data-right>49</button>
+<button type="button">0,96</button>
+<p class="why">(0,02 − 1) × 1 = −0,98 contre −0,02 : 0,98 / 0,02 = 49 fois. 50 divise 1 par 0,02 sans passer par D − 1 ; 0,96 soustrait les deux pentes au lieu de les diviser.</p>
+</div>
+<div class="quiz">
+<p>Ton discriminateur D donne la bonne réponse 99 fois sur 100 et le générateur G ne progresse plus. Le dépôt fixe le seuil à 95 %. Quel réglage propose-t-il ?</p>
+<button type="button">Monter le learning rate de D</button>
+<button type="button">Baisser le learning rate de G</button>
+<button type="button" data-right>Baisser le learning rate de D</button>
+<p class="why">Au-dessus de 95 % de bonnes réponses, D est trop fort : il faut le ralentir, en divisant son learning rate par 2 à 5. Ralentir G creuserait l'écart, accélérer D aussi.</p>
+</div>
+<div class="quiz">
+<p>Les faux recouvrent exactement les vrais. Le juge D répond 0,5 pour tout x : sa courbe est plate, son poids w vaut 0. La pente renvoyée à G vaut (D(x) − 1) × w. Combien vaut-elle, et que fait G ?</p>
+<button type="button" data-right>0 : G s'arrête là</button>
+<button type="button">−0,5 : G recule encore</button>
+<button type="button">0,5 : G avance encore</button>
+<p class="why">(0,5 − 1) × 0 = 0 : une courbe plate ne désigne aucune direction, G ne reçoit plus de signal. −0,5 oublie de multiplier par w ; c'est la pente de la courbe de D qui porte le signal, pas sa hauteur.</p>
+</div>
+<div class="quiz">
+<p>Un réseau met 25 ms par passage. Un modèle de diffusion fabrique une image en 40 passages ; sa version distillée avec un juge de GAN en 4 passages. Combien de temps gagne-t-on par image ?</p>
+<button type="button">975 ms</button>
+<button type="button">100 ms</button>
+<button type="button" data-right>900 ms</button>
+<p class="why">40 × 25 = 1000 ms contre 4 × 25 = 100 ms : 900 ms gagnées. 100 ms est le temps qui reste, pas le gain ; 975 ms supposerait un seul passage.</p>
+</div>
+<div class="quiz">
+<p>Les vrais nombres forment deux tas, en −2 et en +2. Ton générateur ne fabrique plus que des nombres autour de +2, et le juge D les note 0,5. Pourquoi D ne ramène-t-il pas G vers −2 ?</p>
+<button type="button" data-right>D n'y voit aucun faux</button>
+<button type="button">D est devenu trop fort</button>
+<button type="button">Le bruit z est épuisé</button>
+<p class="why">D ne corrige que ce que G lui montre. Plus aucun faux ne tombe vers −2 : rien à rejeter là-bas, donc aucun signal qui y ramène G. Un D trop fort noterait les faux près de 0, pas 0,5 ; le bruit z se tire à chaque fois, il ne s'épuise pas.</p>
+</div>
+<div class="quiz">
+<p>Le juge est D(x) = σ(x), de poids w = 1. Un faux est en x = 1 et σ(1) = 0,73. La pente pour G vaut (D(x) − 1) × w, et un pas fait x ← x − learning rate × pente. Avec un learning rate de 2, où arrive le faux ?</p>
+<button type="button">0,46</button>
+<button type="button" data-right>1,54</button>
+<button type="button">1,27</button>
+<p class="why">Pente : (0,73 − 1) × 1 = −0,27. Pas : 1 − 2 × (−0,27) = 1,54. 0,46 part du mauvais côté (signe oublié) ; 1,27 oublie le learning rate de 2.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0163-gans-generateur-contre-discriminateur.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
