@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loss functions : MSE contre cross-entropy · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Deep Learning Core</p>
+<h1>Loss functions : MSE contre cross-entropy</h1>
+<p class="lede">Ce que tu gagnes : noter à la main la même prédiction avec MSE et avec cross-entropy, et expliquer pourquoi un classifieur sûr de lui et faux n'apprend presque rien avec la première.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La <i>loss</i> est le seul nombre que l'entraînement fait baisser. Elle doit mesurer ce que tu veux vraiment.</li>
+<li><i>MSE</i> = moyenne des (prédiction − cible)². Pour une cible 0 ou 1 elle plafonne à 1.</li>
+<li><i>Binary cross-entropy</i> = −(y × ln(p) + (1 − y) × ln(1 − p)) : −ln(p) si la cible est 1, −ln(1 − p) si elle est 0. Pas de plafond : une certitude fausse coûte très cher.</li>
+<li>Derrière une sigmoid, la pente par rapport à z vaut 2(p − y) × p(1 − p) pour MSE, et p − y pour la cross-entropy. La première s'éteint quand p approche 0 ou 1, la seconde grandit avec l'erreur.</li>
+<li>Régression (un prix, une température) : MSE. Classification : cross-entropy.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/03-deep-learning-core/05-loss-functions">AI Engineering from Scratch, « Loss Functions »</a> (phase 03, leçon 05). Les deux formules et la comparaison MSE contre cross-entropy pour p = 0,9, 0,5 et 0,1 en viennent ; toutes les valeurs, et les deux pentes par rapport à z, sont recalculées ici.</p>
+<p class="cite">Source à lire : <a href="https://d2l.ai/chapter_linear-classification/softmax-regression.html">Zhang, Lipton, Li et Smola, <i>Dive into Deep Learning</i>, section 3.1, « Softmax Regression »</a> ; sa partie 3.1.2, « The Cross-Entropy Loss », la dérive du maximum de vraisemblance et montre (3.1.2.2, « The Gradient ») que sa pente par rapport aux scores est prédiction − cible, avec plusieurs classes aussi.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Cible y = 1, prédiction p = 0,2. Que vaut la MSE ?</p>
+<button type="button">0,04</button>
+<button type="button" data-right>0,64</button>
+<button type="button">0,8</button>
+<p class="why">(0,2 − 1)² = (−0,8)² = 0,64. La cross-entropy vaudrait −ln(0,2) = 1,609.</p>
+</div>
+<div class="quiz">
+<p>Cible y = 0, prédiction p = 0,99 : sûr de lui et faux. Pente de la cross-entropy par rapport à z ?</p>
+<button type="button" data-right>+0,99</button>
+<button type="button">−0,99</button>
+<button type="button">+0,01</button>
+<p class="why">p − y = 0,99 − 0 = +0,99. Positive : il faut baisser z, et fort. La pente de MSE serait 2 × 0,99 × 0,99 × 0,01 = 0,02 seulement.</p>
+</div>
+<div class="quiz">
+<p>Un modèle répond p = 0,5 à tout ; la moitié des cibles vaut 1, l'autre 0. Sa MSE moyenne ?</p>
+<button type="button">0</button>
+<button type="button">0,5</button>
+<button type="button" data-right>0,25</button>
+<p class="why">(0,5 − 1)² = (0,5 − 0)² = 0,25 pour chaque exemple. Une note correcte en apparence pour un modèle qui ne distingue rien : un chiffre de loss seul ne dit pas que le modèle est utile.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0019-loss-functions.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

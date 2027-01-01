@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fonctions d'activation : pourquoi il en faut · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Deep Learning Core</p>
+<h1>Fonctions d'activation : pourquoi il en faut</h1>
+<p class="lede">Ce que tu gagnes : montrer par le calcul que des couches empilées sans activation n'en font qu'une, et dire ce que ReLU et sigmoid font aux mêmes nombres, à l'aller comme au retour.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Sans activation, W₂(W₁x + b₁) + b₂ = (W₂W₁)x + (W₂b₁ + b₂) : une seule couche. Ici 3(2x + 1) − 4 = 6x − 1.</li>
+<li><i>ReLU</i>(z) = max(0, z) : le négatif devient 0, le positif passe. Chaque neurone ReLU ajoute un coude à la fonction que le réseau trace.</li>
+<li><i>Sigmoid</i>(z) = 1 / (1 + e⁻ᶻ) : tout est écrasé entre 0 et 1. Utile en sortie pour une probabilité.</li>
+<li>Au retour : pente de ReLU = 1 si z &gt; 0, sinon 0 ; pente de sigmoid = a × (1 − a), au plus 0,25. ReLU garde le gradient entier dans les couches profondes.</li>
+<li><i>Dead neuron</i> : un neurone ReLU dont z est négatif pour tous les exemples sort 0, reçoit un gradient 0 et ne bouge plus. Leaky ReLU et GELU, dans la leçon du dépôt, laissent passer un peu de négatif pour l'éviter.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/03-deep-learning-core/04-activation-functions">AI Engineering from Scratch, « Activation Functions »</a> (phase 03, leçon 04). La preuve que deux couches linéaires n'en font qu'une, les formules de ReLU et de sigmoid et leurs dérivées en viennent ; les deux couches 2x + 1 et 3a − 4 sont un exemple inventé ici, chaque nombre calculé à partir d'elles.</p>
+<p class="cite">Source à lire : <a href="https://d2l.ai/chapter_multilayer-perceptrons/mlp.html">Zhang, Lipton, Li et Smola, <i>Dive into Deep Learning</i>, section 4.1, « Multilayer Perceptrons »</a> ; sa partie 4.1.2.2, « The Role of the Nonlinearity », fait le même développement avec des matrices, et sa partie 4.1.4, « Activation Functions », compare ReLU, sigmoid, tanh et GELU.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Réseau de la scène, avec ReLU, et x = −1. Que vaut la sortie y ?</p>
+<button type="button">−7</button>
+<button type="button" data-right>−4</button>
+<button type="button">−1</button>
+<p class="why">z₁ = 2 × (−1) + 1 = −1, ReLU donne 0, y = 3 × 0 − 4 = −4. Sans activation on aurait eu 6 × (−1) − 1 = −7.</p>
+</div>
+<div class="quiz">
+<p>Trois couches sans biais ni activation, de poids 2, 3 et 4. Quel poids unique les remplace ?</p>
+<button type="button" data-right>24</button>
+<button type="button">9</button>
+<button type="button">234</button>
+<p class="why">4 × (3 × (2 × x)) = 24x. Les poids se multiplient : trois couches linéaires valent une couche de poids 24.</p>
+</div>
+<div class="quiz">
+<p>Un gradient traverse dix ReLU dont le z est positif. Par combien ces activations le multiplient-elles ?</p>
+<button type="button">0,000001</button>
+<button type="button">10</button>
+<button type="button" data-right>1</button>
+<p class="why">La pente de ReLU vaut 1 pour z &gt; 0 : 1 × 1 × … × 1 = 1. Dix sigmoids l'auraient multiplié par 0,25¹⁰ au mieux, environ un millionième.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0018-fonctions-d-activation.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

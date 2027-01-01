@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Réseau multicouche : le forward pass · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Deep Learning Core</p>
+<h1>Réseau multicouche : le forward pass</h1>
+<p class="lede">Ce que tu gagnes : dérouler à la main le forward pass d'un réseau 2-2-1, nombre par nombre, et dire pourquoi deux couches résolvent XOR là où un neurone seul échoue.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>Forward pass</i> : pour chaque couche, z = weights × entrées + bias, puis a = activation(z). La sortie d'une couche est l'entrée de la suivante. Aucun apprentissage ici, seulement du calcul.</li>
+<li>Un réseau 2-2-1 : 2 entrées, 2 neurones dans la <i>hidden layer</i>, 1 sortie. Paramètres : (2 × 2 + 2) + (2 × 1 + 1) = 9.</li>
+<li>La <i>sigmoid</i> écrase z entre 0 et 1 : sigmoid(10) = 0,99995, sigmoid(0) = 0,5, sigmoid(−10) = 0,00005.</li>
+<li>XOR = AND(OR, NAND). La hidden layer transforme (x₁, x₂) en (h₁, h₂) ; dans ce nouvel espace, une droite suffit.</li>
+<li>La matrice de poids d'une couche a une ligne par neurone de la couche et une colonne par entrée : ici 2 × 2, puis 1 × 2.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/03-deep-learning-core/02-multi-layer-networks">AI Engineering from Scratch, « Multi-Layer Networks and Forward Pass »</a> (phase 03, leçon 02). Le réseau 2-2-1, ses poids réglés à la main (20, 20, −10 ; −20, −20, 30 ; 20, 20, −30) et la sigmoid en viennent ; chaque z et chaque sortie sont recalculés ici.</p>
+<p class="cite">Source à lire : <a href="https://d2l.ai/chapter_multilayer-perceptrons/mlp.html">Zhang, Lipton, Li et Smola, <i>Dive into Deep Learning</i>, section 4.1, « Multilayer Perceptrons »</a> ; sa partie 4.1.2, « Hidden Layers », pose le modèle et résout XOR avec une autre hidden layer de deux neurones, en ReLU et avec des poids entiers.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Entrées (0, 1), même réseau. Que sort la hidden layer (h₁, h₂), arrondie ?</p>
+<button type="button" data-right>(1, 1)</button>
+<button type="button">(0, 1)</button>
+<button type="button">(1, 0)</button>
+<p class="why">h₁ : 20 × 0 + 20 × 1 − 10 = 10, donc ≈ 1. h₂ : −20 × 0 − 20 × 1 + 30 = 10, donc ≈ 1. Le même point que pour (1, 0).</p>
+</div>
+<div class="quiz">
+<p>Un réseau 2-3-1 (trois neurones dans la hidden layer) a combien de paramètres ?</p>
+<button type="button">9</button>
+<button type="button" data-right>13</button>
+<button type="button">6</button>
+<p class="why">Hidden layer : 3 neurones × 2 poids + 3 biais = 9. Sortie : 3 poids + 1 biais = 4. Total 13.</p>
+</div>
+<div class="quiz">
+<p>On remplace h₂ (NAND) par une copie de h₁ (OR). Que calcule alors le réseau ?</p>
+<button type="button">Toujours XOR, rien ne change</button>
+<button type="button">Toujours 0, la sortie bloque</button>
+<button type="button" data-right>Un simple OR, XOR perdu</button>
+<p class="why">La sortie reçoit deux fois le OR : z = 20 + 20 − 30 = 10 s'il vaut 1, −30 sinon. Pour (1, 1) elle répond 1 au lieu de 0 : il fallait deux neurones cachés qui regardent des choses différentes.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0017-reseau-multicouche-forward-pass.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

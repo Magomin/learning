@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Optimizers : SGD, momentum, Adam · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Deep Learning Core</p>
+<h1>Optimizers : SGD, momentum, Adam</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main un pas de SGD, de momentum et d'Adam sur le même gradient, et dire ce que chacun ajoute au précédent.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>SGD</i> : w ← w − lr × gradient. Gradient minuscule, pas minuscule.</li>
+<li><i>Momentum</i> : m ← β × m + gradient, puis w ← w − lr × m. Les gradients de même signe s'additionnent (jusqu'à 1 / (1 − β) = 10 fois le gradient pour β = 0,9) ; ceux qui changent de signe à chaque pas s'annulent, ce qui calme le zigzag dans une vallée étroite.</li>
+<li><i>Adam</i> : m, moyenne des gradients ; v, moyenne de leurs carrés ; le pas est lr × m̂ / (√v̂ + ε), avec ε minuscule contre la division par zéro. Chaque paramètre a sa propre échelle.</li>
+<li><i>Bias correction</i> : m̂ = m / (1 − β₁ᵗ) et v̂ = v / (1 − β₂ᵗ), t étant le numéro du pas. Elle compte aux premiers pas, puis tend vers une division par 1.</li>
+<li>Le pas d'Adam vaut à peu près lr quelle que soit la pente : d'où un lr petit, 0,001 par défaut. <i>AdamW</i>, dans la leçon du dépôt, y ajoute un <i>weight decay</i> appliqué directement aux poids.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/03-deep-learning-core/06-optimizers">AI Engineering from Scratch, « Optimizers »</a> (phase 03, leçon 06). Les trois règles de mise à jour, β = 0,9 et β₂ = 0,999 en viennent ; le plateau de pente −0,1, les learning rates 1 et 0,25 et tous les pas sont un exemple inventé ici, calculé avec ces règles.</p>
+<p class="cite">Sources à lire : <a href="https://d2l.ai/chapter_optimization/momentum.html">Zhang, Lipton, Li et Smola, <i>Dive into Deep Learning</i>, section 9.4, « Momentum »</a> (la vitesse comme somme pondérée des gradients passés, amplifiée dans une direction constante, amortie dans une direction qui alterne) et <a href="https://d2l.ai/chapter_optimization/adam.html">section 9.5, « Adam and AdamW »</a> (au premier pas, Adam avance d'exactement lr dans le sens opposé au gradient). L'article d'origine : <a href="https://arxiv.org/abs/1412.6980">Kingma et Ba, « Adam: A Method for Stochastic Optimization », 2014</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Momentum, β = 0,9, m part de 0. Deux gradients de suite : +1, puis −1. Que vaut m après le second ?</p>
+<button type="button">−1</button>
+<button type="button" data-right>−0,1</button>
+<button type="button">0</button>
+<p class="why">m = 0,9 × 0 + 1 = 1, puis m = 0,9 × 1 − 1 = −0,1. SGD aurait fait un pas entier dans chaque sens ; momentum annule presque le second : c'est le zigzag qui s'éteint.</p>
+</div>
+<div class="quiz">
+<p>Cinquième pas de momentum sur le plateau de la scène (m = −0,344 ; w = 0,905). Nouveau w ?</p>
+<button type="button" data-right>1,31</button>
+<button type="button">1,01</button>
+<button type="button">1,25</button>
+<p class="why">m = 0,9 × (−0,344) − 0,1 = −0,41, donc w = 0,905 + 0,41 = 1,31. Le pas grandit encore ; SGD aurait ajouté 0,1.</p>
+</div>
+<div class="quiz">
+<p>Premier pas d'Adam avec lr = 0,001 et un gradient de +500. De combien w bouge-t-il ?</p>
+<button type="button">−500</button>
+<button type="button">−0,5</button>
+<button type="button" data-right>−0,001</button>
+<p class="why">m̂ = 500 et √v̂ = 500 : le rapport vaut 1, le pas vaut lr. SGD avec le même lr aurait sauté de 0,5.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0020-optimizers.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
