@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entraînement distribué : data parallelism, FSDP, pipeline · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Entraînement distribué : data parallelism, FSDP, pipeline</h1>
+<p class="lede">Ce que tu gagnes : calculer la mémoire qu'il faut pour entraîner un modèle, dire combien de GPU elle demande, et expliquer ce que chaque façon de répartir le travail (copies, morceaux, chaîne) achète et ce qu'elle coûte.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Mémoire d'un entraînement avec Adam, avant les activations : 2 octets par poids pour les poids, 8 pour les deux mémoires d'Adam (vues dans <a href="0020-optimizers.html">« Optimizers : SGD, momentum, Adam »</a>), 2 pour le gradient. 12 octets par poids : 840 Go pour 70 milliards de poids, face à des GPU de 80 Go.</li>
+<li><i>Mixed precision</i> : poids et gradient en 16 bits, Adam en 32. On passe de 16 à 12 octets par poids : −25 %, pas −50 %.</li>
+<li><i>Data parallelism</i> : une copie entière par GPU, le batch coupé en parts, la moyenne des gradients (<i>all-reduce</i>). Plus vite, pas moins de mémoire par GPU.</li>
+<li><i>FSDP</i> (ZeRO-3) : chaque GPU garde 1/N des poids, d'Adam et du gradient ; une couche est reconstituée juste avant de servir (<i>all-gather</i>). Moins de mémoire, plus d'échanges. ZeRO-1 ne partage qu'Adam, ZeRO-2 ajoute le gradient.</li>
+<li><i>Pipeline parallelism</i> : les couches à la chaîne sur N GPU. Part du temps au repos : (N − 1) / (M + N − 1) avec M micro-batches. Le dépôt décrit aussi le <i>tensor parallelism</i> (une même matrice coupée entre les GPU d'une machine, qui demande des liens très rapides) et la combinaison des trois : 8 × 16 × 128 = 16 384 GPU pour Llama 3 405B.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/05-scaling-distributed">AI Engineering from Scratch, « Scaling: Distributed Training, FSDP, DeepSpeed »</a> (phase 10, leçon 05). Le budget mémoire du modèle de 70 milliards de poids (140, 560, 140, 840 Go), le GPU de 80 Go, les 105 et 52,5 Go par GPU en FSDP, les 25 % de la mixed precision et les 32 couches sur 4 GPU en viennent, recalculés ici. Les quatre gradients (0,2, 0,6, 0,4, 0,8) et le batch de 64 sont un exemple inventé. La part de repos du pipeline est recomptée case par case : 3/19 = 16 % pour 16 micro-batches, là où le texte du dépôt écrit 3/16 = 18,75 %, qui est le repos rapporté au temps utile.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1910.02054">Rajbhandari et al., 2020, « ZeRO: Memory Optimizations Toward Training Trillion Parameter Models »</a>, l'article de DeepSpeed ZeRO que le dépôt donne en lecture.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un modèle de 8 milliards de poids s'entraîne avec Adam : poids en 2 octets, deux mémoires d'Adam de 4 octets par poids, gradient en 2 octets. Mémoire nécessaire, avant les activations ?</p>
+<button type="button">32 Go</button>
+<button type="button" data-right>96 Go</button>
+<button type="button">48 Go</button>
+<p class="why">8 × 2 = 16 Go de poids, 8 × 4 × 2 = 64 Go pour Adam, 16 Go de gradient : 96 Go. Les 32 Go oublient Adam ; les 48 Go ne lui comptent qu'une mémoire de 2 octets.</p>
+</div>
+<div class="quiz">
+<p>Quatre GPU en data parallelism. Pour un même poids, ils calculent les gradients 1,0, 0,2, 0,6 et 0,2. Après l'all-reduce, quel gradient appliquent-ils ?</p>
+<button type="button" data-right>0,5 sur les quatre</button>
+<button type="button">2,0 sur les quatre</button>
+<button type="button">Chacun garde le sien</button>
+<p class="why">L'all-reduce donne à tous la moyenne : (1,0 + 0,2 + 0,6 + 0,2) / 4 = 0,5. 2,0 est la somme. Si chacun gardait le sien, les quatre copies du modèle ne seraient plus les mêmes au pas suivant.</p>
+</div>
+<div class="quiz">
+<p>Pipeline de N = 3 GPU, batch coupé en M = 6 micro-batches. La part du temps où un GPU attend vaut (N − 1) / (M + N − 1). Combien ?</p>
+<button type="button">33 %</button>
+<button type="button">67 %</button>
+<button type="button" data-right>25 %</button>
+<p class="why">(3 − 1) / (6 + 3 − 1) = 2 / 8 = 25 %. Le 33 % divise par M seul (2 / 6) ; le 67 % est 2 / 3, la part de repos sans aucun micro-batch.</p>
+</div>
+<div class="quiz">
+<p>Un modèle de 13 milliards de poids demande 12 octets par poids (poids, Adam, gradient), soit 156 Go. En FSDP sur 4 GPU de 80 Go, combien par GPU ?</p>
+<button type="button" data-right>39 Go, ça tient</button>
+<button type="button">156 Go, trop gros</button>
+<button type="button">78 Go, trop juste</button>
+<p class="why">FSDP donne à chaque GPU 1/N de tout : 156 / 4 = 39 Go, il reste 41 Go pour les activations. 156 Go par GPU serait le data parallelism, où chacun porte une copie entière.</p>
+</div>
+<div class="quiz">
+<p>Tu passes de 1 à 8 GPU en data parallelism. L'entraînement plante toujours : mémoire pleine sur chaque GPU. Pourquoi ?</p>
+<button type="button">Le batch est devenu trop grand</button>
+<button type="button" data-right>Chaque GPU garde une copie entière</button>
+<button type="button">Les gradients s'additionnent sur chaque GPU</button>
+<p class="why">Le data parallelism copie tout le modèle, Adam et le gradient sur chaque GPU : la mémoire par GPU ne baisse pas. Il partage le batch, donc le temps. Pour partager la mémoire il faut FSDP.</p>
+</div>
+<div class="quiz">
+<p>Modèle de 7 milliards de poids, tout en 4 octets : 28 Go de poids, 56 Go pour Adam, 28 Go de gradient, 112 Go. Tu passes poids et gradient à 2 octets, Adam reste à 4. Nouveau total ?</p>
+<button type="button">56 Go</button>
+<button type="button">98 Go</button>
+<button type="button" data-right>84 Go</button>
+<p class="why">14 + 56 + 14 = 84 Go : un quart de moins. 56 Go serait la moitié, si Adam passait aussi à 2 octets ; 98 Go ne réduit que les poids.</p>
+</div>
+<div class="quiz">
+<p>En FSDP, ton entraînement tient en mémoire, mais les GPU passent beaucoup de temps à échanger des données avant chaque couche. Quelle opération en est la cause ?</p>
+<button type="button" data-right>Reconstituer les poids partagés</button>
+<button type="button">Moyenner les gradients calculés</button>
+<button type="button">Recopier le batch entier</button>
+<p class="why">Chaque GPU ne garde que 1/N des poids : avant de calculer une couche, il doit recevoir les autres morceaux (all-gather). C'est le prix de la mémoire gagnée. La moyenne des gradients existe aussi en data parallelism, une fois par pas.</p>
+</div>
+<div class="quiz">
+<p>Pipeline de N = 4 GPU. Sans découpe, un seul GPU travaille à la fois : 75 % de repos. Tu coupes le batch en M = 8 micro-batches. La part de repos, (N − 1) / (M + N − 1), devient :</p>
+<button type="button">38 %</button>
+<button type="button" data-right>27 %</button>
+<button type="button">9 %</button>
+<p class="why">(4 − 1) / (8 + 4 − 1) = 3 / 11 = 27 %. Le 38 % est 3 / 8, qui oublie les pas de temps ajoutés par la chaîne ; le 9 % est 1 / 11.</p>
+</div>
+<div class="quiz">
+<p>Un modèle de 70 milliards de poids demande 840 Go pour ses poids, Adam et son gradient. En FSDP, combien de GPU de 80 Go faut-il au minimum, sans compter les activations ?</p>
+<button type="button">8 GPU</button>
+<button type="button">10 GPU</button>
+<button type="button" data-right>11 GPU</button>
+<p class="why">840 / 80 = 10,5 : il en faut 11 (76,4 Go chacun). À 10, chaque GPU devrait porter 84 Go ; à 8, 105 Go. En pratique on en prend davantage pour laisser de la place aux activations.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0192-entrainement-distribue-fsdp-et-pipeline.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
