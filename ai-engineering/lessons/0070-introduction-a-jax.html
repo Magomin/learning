@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JAX : grad, vmap, jit · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Deep Learning Core</p>
+<h1>JAX : grad, vmap, jit</h1>
+<p class="lede">Ce que tu gagnes : prédire ce que rendent <code>grad</code>, <code>vmap</code> et <code>jit</code> sur une petite fonction, et savoir pourquoi un <code>print()</code> ou un <code>if</code> se comporte bizarrement dans du code JAX.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>JAX transforme des <b>fonctions</b> : <code>grad(f)</code> rend la fonction pente, <code>vmap(f)</code> la version par batch, <code>jit(f)</code> la version compilée. Elles s'emboîtent : <code>jit(vmap(grad(loss)))</code>.</li>
+<li>Rien n'est modifié sur place : un pas d'entraînement reçoit les poids et en <b>renvoie de nouveaux</b>. Les poids sont un simple dictionnaire de tableaux imbriqués, un <i>pytree</i>.</li>
+<li><code>jit</code> : le premier appel trace et compile (lent), les suivants sautent Python (rapides). Ça ne paie que pour une fonction appelée beaucoup de fois.</li>
+<li>Le prix est la <i>pure function</i> : <code>print()</code> ne tourne qu'au tracing, un <code>if</code> sur une donnée se remplace par <code>jax.lax.cond</code>, et le hasard demande une clé explicite (<code>jax.random.PRNGKey</code>) qu'on découpe avec <code>split</code>.</li>
+<li>Le reste du dépôt, en une ligne : <code>pmap</code> répartit sur plusieurs GPU, Optax fournit les optimizers, Flax et Equinox les couches. Son conseil : reste sur PyTorch sauf raison précise (TPU, gradients par exemple, très grande échelle).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/03-deep-learning-core/12-intro-to-jax">AI Engineering from Scratch, « Introduction to JAX »</a> (phase 03, leçon 12). f(x) = x², <code>grad(f)(3.0)</code>, <code>grad(grad(f))</code>, <code>vmap(grad(loss))</code> et le comportement de <code>jit</code> en viennent ; la loss (w × x − y)², le batch de trois exemples et les durées (20, 100 et 2 ms) sont des exemples inventés ici.</p>
+<p class="cite">Source à lire : <a href="https://jax.readthedocs.io/">la documentation de JAX</a>, que la leçon du dépôt recommande pour ses tutoriels sur grad, jit et vmap.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Tu écris <code>f(x) = x ** 3</code>, dont la pente est 3x². Que renvoie <code>jax.grad(f)(2.0)</code> ?</p>
+<button type="button" data-right>12</button>
+<button type="button">8</button>
+<button type="button">6</button>
+<p class="why"><code>grad(f)</code> est la fonction pente, 3x². En x = 2 : 3 × 4 = 12. 8 est f(2) elle-même ; 6 serait 3 × 2, le carré oublié.</p>
+</div>
+<div class="quiz">
+<p><code>f(x) = x ** 3</code> : sa pente est 3x², et la pente de 3x² est 6x. Que renvoie <code>jax.grad(jax.grad(f))(5.0)</code> ?</p>
+<button type="button">75</button>
+<button type="button" data-right>30</button>
+<button type="button">6</button>
+<p class="why">Deux <code>grad</code> emboîtés : la pente de la pente, 6x. En x = 5 : 30. 75 est la première pente seulement (3 × 25).</p>
+</div>
+<div class="quiz">
+<p>Une fonction décorée <code>@jax.jit</code> contient un <code>print("pas")</code>. Tu l'appelles trois fois avec des tableaux de même forme. Combien de « pas » s'affichent ?</p>
+<button type="button">Trois fois aussi</button>
+<button type="button">Aucune fois jamais</button>
+<button type="button" data-right>Une seule fois</button>
+<p class="why">Ton code Python ne tourne qu'au premier appel, pendant le tracing. Les appels suivants exécutent la version compilée, où le <code>print</code> n'existe plus. Pour afficher à chaque appel : <code>jax.debug.print</code>.</p>
+</div>
+<div class="quiz">
+<p>loss(w) = (w × x − y)², dont le gradient est 2 × (w × x − y) × x. Avec x = 3, y = 6, w = 1 et un learning rate de 0,1, que vaut le nouveau w après un pas (w − learning rate × gradient) ?</p>
+<button type="button">1,6</button>
+<button type="button" data-right>2,8</button>
+<button type="button">−0,8</button>
+<p class="why">Gradient : 2 × (3 − 6) × 3 = −18. Pas : 1 − 0,1 × (−18) = 2,8. 1,6 oublie le « × x » ; −0,8 avance dans le sens du gradient au lieu de l'opposé.</p>
+</div>
+<div class="quiz">
+<p>Sans <code>jit</code>, un appel prend 30 ms. Avec <code>jit</code>, le premier appel prend 240 ms (tracing et compilation), les suivants 6 ms. À partir de quel appel le temps total avec <code>jit</code> passe-t-il sous celui sans <code>jit</code> ?</p>
+<button type="button" data-right>Dès le 10e appel</button>
+<button type="button">Dès le 8e appel</button>
+<button type="button">Dès le 2e appel</button>
+<p class="why">Après 9 appels : 270 ms sans, 240 + 8 × 6 = 288 avec. Après 10 : 300 sans, 294 avec. 8 est 240 / 30, qui oublie que les appels compilés coûtent encore 6 ms.</p>
+</div>
+<div class="quiz">
+<p>loss pour un exemple : (w × x − y)², gradient 2 × (w × x − y) × x. Avec w = 2, tu appelles <code>vmap(grad(loss))</code> sur le batch x = [1, 4], y = [3, 6]. Que reçois-tu ?</p>
+<button type="button">1 et 4</button>
+<button type="button">−1 et 2</button>
+<button type="button" data-right>−2 et 16</button>
+<p class="why">Un gradient par exemple : 2 × (2 − 3) × 1 = −2 et 2 × (8 − 6) × 4 = 16. « −1 et 2 » sont les erreurs seules, « 1 et 4 » les deux loss.</p>
+</div>
+<div class="quiz">
+<p>Au premier appel d'une fonction <code>jit</code>, JAX la trace : il connaît la forme du tableau x, pas ses chiffres. La fonction contient <code>if x &gt; 0:</code>. Que se passe-t-il ?</p>
+<button type="button" data-right>Une erreur au tracing</button>
+<button type="button">Le test marche normalement</button>
+<button type="button">La branche fausse toujours</button>
+<p class="why">Python ne peut pas choisir une branche sans la valeur de x, et au tracing elle n'existe pas encore. On écrit le choix avec <code>jax.lax.cond</code>, que le compilateur sait garder.</p>
+</div>
+<div class="quiz">
+<p>En JAX, <code>params</code> contient w = 3. Tu exécutes <code>new_params = step(params)</code>, où le gradient vaut −16 et le learning rate 0,05. Que contient <code>params</code> après cette ligne ?</p>
+<button type="button">3,8, le nouveau</button>
+<button type="button">−16, le gradient</button>
+<button type="button" data-right>3, l'ancien poids</button>
+<p class="why">Rien n'est modifié sur place : <code>step</code> renvoie un nouveau jeu de poids (3,8, dans <code>new_params</code>) et l'ancien reste intact. Oublier de récupérer le retour, c'est ne jamais entraîner.</p>
+</div>
+<div class="quiz">
+<p>Tu chronomètres un seul appel d'une fonction avec <code>jit</code>, puis un seul sans : la version <code>jit</code> est cinq fois plus lente. Quelle cause est la plus probable ?</p>
+<button type="button">Le GPU est trop lent</button>
+<button type="button" data-right>La compilation du premier appel</button>
+<button type="button">Le vmap a été oublié</button>
+<p class="why">Le premier appel paie le tracing et la compilation. On « chauffe » la fonction avec un appel avant de mesurer, et on compare sur les appels suivants.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0070-introduction-a-jax.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

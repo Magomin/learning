@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Introduction à PyTorch · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Deep Learning Core</p>
+<h1>Introduction à PyTorch</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main ce que loss.backward() range dans .grad, et expliquer chaque ligne d'une boucle d'entraînement PyTorch à partir du mini framework que tu as construit.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>Autograd</i> : tu écris le calcul aller, PyTorch note chaque opération sur une <i>tape</i>, et backward() la relit à l'envers. Le résultat arrive dans .grad des tensors créés avec requires_grad=True (les poids d'un modèle le sont d'office).</li>
+<li>Les gradients s'ajoutent d'un backward() au suivant : <b>optimizer.zero_grad()</b> avant chacun. Sous <b>torch.no_grad()</b>, rien n'est enregistré : c'est pour l'évaluation, avec model.eval().</li>
+<li>Un tour d'entraînement : zero_grad(), model(x), la loss, loss.backward(), optimizer.step(). Les mêmes cinq lignes quel que soit le modèle.</li>
+<li>Un <i>tensor</i> a une <i>shape</i> (ses dimensions), un <i>dtype</i> (le type de ses nombres, float32 par défaut) et un <i>device</i> (CPU ou GPU). Tous les tensors d'une opération doivent être sur le même device : model.to(device), et chaque paquet d'exemples aussi.</li>
+<li>nn.Linear(entrées, sorties) a entrées × sorties + sorties paramètres, et nn.Module les recense tout seul. nn.CrossEntropyLoss reçoit les scores bruts, sans softmax. On sauvegarde model.state_dict(), le dictionnaire des poids.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/03-deep-learning-core/11-intro-to-pytorch">AI Engineering from Scratch, « Introduction to PyTorch »</a> (phase 03, leçon 11). La formule y = x² + 3x, les règles d'autograd, la boucle en cinq lignes et le réseau de 235 146 paramètres en viennent ; les valeurs x = [1, 2, −1] et tous les gradients sont un exemple inventé, calculé ici. Les vitesses que le dépôt annonce ne sont pas reprises : elles ne se recalculent pas à la main.</p>
+<p class="cite">Source à lire, parmi celles que le dépôt recommande : <a href="https://pytorch.org/tutorials/beginner/pytorch_with_examples.html">PyTorch Tutorials, « Learning PyTorch with Examples »</a>, le chemin officiel des tensors à nn.Module.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>x = torch.tensor([2.0, −1.0], requires_grad=True) ; z = (x ** 2 + 3 * x).sum() ; z.backward(). Que vaut x.grad ?</p>
+<button type="button" data-right>[7, 1]</button>
+<button type="button">[10, −2]</button>
+<button type="button">[4, −2]</button>
+<p class="why">La dérivée de x² + 3x est 2x + 3 : 2 × 2 + 3 = 7 et 2 × (−1) + 3 = 1. [10, −2] sont les valeurs de y, pas ses pentes ; [4, −2] oublie le 3 de la branche 3x.</p>
+</div>
+<div class="quiz">
+<p>w = torch.tensor(3.0, requires_grad=True). Tu calcules loss = w * w puis loss.backward() : w.grad vaut 6. Sans rien remettre à zéro, tu recalcules loss = w * w et tu rappelles loss.backward(). Que vaut w.grad ?</p>
+<button type="button">6</button>
+<button type="button">36</button>
+<button type="button" data-right>12</button>
+<p class="why">backward() ajoute au gradient déjà rangé : 6 + 6 = 12. Pour retrouver 6, il fallait remettre w.grad à zéro entre les deux, ce que fait optimizer.zero_grad().</p>
+</div>
+<div class="quiz">
+<p>x = torch.tensor(1.0, requires_grad=True) ; a = 3 * x ; y = a ** 2 ; y.backward(). Que vaut x.grad ?</p>
+<button type="button">6</button>
+<button type="button" data-right>18</button>
+<button type="button">9</button>
+<p class="why">La tape se relit à l'envers : y = a² donne 2a = 2 × 3 = 6, puis a = 3x multiplie par 3 : 18. 6 s'arrête à la première opération ; 9 est la valeur de y.</p>
+</div>
+<div class="quiz">
+<p>Un nn.Linear(entrées, sorties) a entrées × sorties poids et un biais par sortie. Un modèle enchaîne nn.Linear(10, 4), nn.ReLU() et nn.Linear(4, 2). Combien de paramètres ?</p>
+<button type="button">48</button>
+<button type="button">20</button>
+<button type="button" data-right>54</button>
+<p class="why">10 × 4 + 4 = 44, puis 4 × 2 + 2 = 10, et ReLU n'en a aucun : 54. 48 oublie les biais ; 20 additionne les tailles au lieu de les multiplier.</p>
+</div>
+<div class="quiz">
+<p>x est un tensor de shape (2, 3, 4) : 2 × 3 × 4 nombres. reshape garde tous les nombres et change seulement leur rangement. Laquelle de ces shapes est impossible ?</p>
+<button type="button">(6, 4)</button>
+<button type="button" data-right>(5, 5)</button>
+<button type="button">(8, 3)</button>
+<p class="why">Le tensor contient 24 nombres. 6 × 4 et 8 × 3 font 24 ; 5 × 5 en demande 25, il en manquerait un.</p>
+</div>
+<div class="quiz">
+<p>Tu as déplacé ton modèle sur le GPU (la carte graphique) avec model.to("cuda"). Au premier paquet d'exemples : RuntimeError, « Expected all tensors to be on the same device ». Cause la plus probable ?</p>
+<button type="button" data-right>Le batch est resté sur CPU</button>
+<button type="button">Le learning rate est trop grand</button>
+<button type="button">La tape a été vidée avant</button>
+<p class="why">Une opération exige tous ses tensors au même endroit. Le modèle est sur le GPU, les données encore sur le processeur (CPU) : il faut aussi inputs.to(device) et targets.to(device).</p>
+</div>
+<div class="quiz">
+<p>Pendant l'évaluation, tu places le calcul sous « with torch.no_grad(): ». Qu'est-ce que cela change ?</p>
+<button type="button">Le dropout est coupé</button>
+<button type="button" data-right>Aucune tape n'est enregistrée</button>
+<button type="button">Les gradients sont effacés</button>
+<p class="why">no_grad arrête l'enregistrement des opérations : moins de mémoire, plus vite. Couper le dropout est le rôle de model.eval() ; effacer les gradients, celui de zero_grad().</p>
+</div>
+<div class="quiz">
+<p>nn.CrossEntropyLoss applique elle-même softmax, la fonction qui change des scores bruts en probabilités. Tu lui donnes des sorties déjà passées par softmax. Que se passe-t-il ?</p>
+<button type="button" data-right>Aucune erreur, apprentissage faussé</button>
+<button type="button">Une erreur immédiate s'affiche</button>
+<button type="button">Aucun effet, résultat identique</button>
+<p class="why">Softmax est appliquée deux fois. Le code tourne sans message, mais la loss et ses gradients ne sont plus ceux du bon calcul. On lui passe les scores bruts (les <i>logits</i>).</p>
+</div>
+<div class="quiz">
+<p>x = torch.tensor(3.0, requires_grad=True) ; a = 2 * x ; b = x * x ; y = a + b ; y.backward(). Que vaut x.grad ?</p>
+<button type="button">6</button>
+<button type="button">15</button>
+<button type="button" data-right>8</button>
+<p class="why">x a servi dans deux opérations, ses deux gradients s'additionnent : 2 (de a = 2x) + 2 × 3 (de b = x²) = 8. 6 oublie la branche a ; 15 est la valeur de y.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0069-introduction-a-pytorch.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

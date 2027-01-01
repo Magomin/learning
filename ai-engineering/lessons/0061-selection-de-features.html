@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sélection de features · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Sélection de features</h1>
+<p class="lede">Ce que tu gagnes : trier les colonnes d'un jeu de données à la main, par variance puis par mutual information, et savoir quand laisser un modèle faire le tri (RFE, L1).</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Trois familles. <i>Filter</i> : une note par colonne, sans modèle (variance, mutual information). <i>Wrapper</i> : un modèle réentraîné à chaque essai (RFE). <i>Embedded</i> : le tri se fait pendant l'entraînement (L1, importance des arbres).</li>
+<li>Variance = moyenne des (valeur − moyenne)². Une variance nulle condamne une colonne ; une variance élevée ne prouve rien, le bruit varie aussi.</li>
+<li>Mutual information = somme, case par case, de p(case) × ln(p(case) / (p(ligne) × p(colonne))). Elle vaut 0 quand la feature et la cible sont indépendantes, et elle voit aussi les liens qui ne sont pas des droites.</li>
+<li>RFE : entraîner, retirer le plus petit poids (sans son signe), recommencer. Il juge les features ensemble, au prix d'un entraînement par feature retirée.</li>
+<li>L1 tire chaque poids vers 0 à chaque pas et en laisse certains à 0 pile ; plus alpha est grand, plus il en tombe. Le dépôt montre aussi l'importance par arbres et la <i>permutation importance</i> (mélanger une colonne et mesurer la chute du score).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/18-feature-selection">AI Engineering from Scratch, « Feature Selection »</a> (phase 02, leçon 18). Les trois familles, les formules de la variance et de la mutual information, la boucle de RFE et le seuil de L1 en viennent. Les 8 mails, leurs 5 features et tous les chiffres sont inventés et calculés ici (régression logistique partie de poids nuls, learning rate 0,1, 300 pas ; alpha 0,05 pour L1).</p>
+<p class="cite">Source à lire : <a href="https://scikit-learn.org/stable/modules/feature_selection.html">scikit-learn Feature Selection Guide</a>, que le dépôt donne en lecture : les mêmes méthodes, prêtes à l'emploi.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une colonne vaut 1, 1, 1, 0 sur quatre exemples. La variance est la moyenne des (valeur − moyenne)². Combien vaut-elle ?</p>
+<button type="button" data-right>0,1875</button>
+<button type="button">0,75</button>
+<button type="button">0,25</button>
+<p class="why">Moyenne 0,75. Écarts au carré : trois fois 0,25² = 0,0625 et une fois 0,75² = 0,5625. Somme 0,75, divisée par 4 : 0,1875. 0,75 est la moyenne, pas la variance.</p>
+</div>
+<div class="quiz">
+<p>20 mails : 10 spams, 10 normaux. Un mot est dans les 10 spams et dans aucun mail normal. MI = somme, sur les cases non vides, de p(case) × ln(p(case) / (p(ligne) × p(colonne))), et ln 2 = 0,69. Que vaut la MI ?</p>
+<button type="button">1,39</button>
+<button type="button" data-right>0,69</button>
+<button type="button">0</button>
+<p class="why">Deux cases non vides, chacune avec p = 0,5, p(ligne) = 0,5 et p(colonne) = 0,5 : 0,5 × ln(0,5 / 0,25) = 0,5 × 0,69. Deux fois : 0,69, le maximum pour une cible à deux classes égales. 1,39 oublie de multiplier par p(case).</p>
+</div>
+<div class="quiz">
+<p>RFE doit garder 2 features sur 4. Au premier tour, les poids appris sont a = 0,9 ; b = −1,4 ; c = 0,2 ; d = −0,5. Laquelle est retirée en premier ?</p>
+<button type="button">b</button>
+<button type="button">d</button>
+<button type="button" data-right>c</button>
+<p class="why">RFE retire le plus petit poids sans regarder le signe : 0,2, donc c. b a le poids le plus négatif, mais c'est aussi le plus grand en taille : c'est la feature dont le modèle se sert le plus.</p>
+</div>
+<div class="quiz">
+<p>Sur 20 mails, un mot apparaît dans 5 des 10 spams et dans 5 des 10 mails normaux. MI = somme de p(case) × ln(p(case) / (p(ligne) × p(colonne))). Que vaut-elle ?</p>
+<button type="button">0,25</button>
+<button type="button">0,5</button>
+<button type="button" data-right>0</button>
+<p class="why">Chaque case contient 5 mails : p(case) = 0,25, et p(ligne) × p(colonne) = 0,5 × 0,5 = 0,25 aussi. ln(1) = 0 partout : le mot ne dit rien sur la cible.</p>
+</div>
+<div class="quiz">
+<p>RFE retire une feature par tour et réentraîne le modèle à chaque tour. On part de 500 features pour en garder 10. Combien d'entraînements ?</p>
+<button type="button" data-right>490</button>
+<button type="button">10</button>
+<button type="button">500</button>
+<p class="why">Un entraînement par feature retirée : 500 − 10 = 490. C'est le prix des méthodes wrapper ; on l'allège en retirant plusieurs features par tour.</p>
+</div>
+<div class="quiz">
+<p>Après chaque pas de gradient, L1 rapproche chaque poids de 0 de 0,01 et met à 0 pile celui qui est plus petit que 0,01. Poids avant : 0,30 ; −0,004 ; −0,12. Et après ?</p>
+<button type="button">0,29 ; −0,014 ; −0,13</button>
+<button type="button" data-right>0,29 ; 0 ; −0,11</button>
+<button type="button">0,30 ; 0 ; −0,12</button>
+<p class="why">On rapproche de 0, quel que soit le signe : 0,30 devient 0,29 et −0,12 devient −0,11. −0,004 est plus petit que 0,01 en taille : il tombe à 0. Soustraire 0,01 partout éloigne les poids négatifs de 0.</p>
+</div>
+<div class="quiz">
+<p>Une feature a une variance élevée. Que sait-on de son utilité pour prédire la cible ?</p>
+<button type="button">Elle est forcément très utile</button>
+<button type="button" data-right>Rien, le bruit varie aussi</button>
+<button type="button">Elle est forcément en double</button>
+<p class="why">La variance ne regarde pas la cible : une colonne tirée au hasard varie beaucoup et ne prédit rien. Seule une variance nulle permet de conclure, et c'est pour retirer la colonne.</p>
+</div>
+<div class="quiz">
+<p>Un filtre garde les 2 features de plus haute mutual information. Les deux retenues disent presque la même chose. Pourquoi le filtre ne l'a-t-il pas vu ?</p>
+<button type="button">Il entraîne trop de modèles</button>
+<button type="button">Il ignore la cible prédite</button>
+<button type="button" data-right>Il note chaque feature seule</button>
+<p class="why">Un filtre compare chaque colonne à la cible, jamais deux colonnes entre elles : une feature et sa copie reçoivent la même note. RFE ou L1 les jugent ensemble et n'en gardent qu'une.</p>
+</div>
+<div class="quiz">
+<p>Avec la régularisation L1, on augmente alpha, le prix payé pour chaque poids non nul. Que se passe-t-il ?</p>
+<button type="button" data-right>Plus de poids à zéro</button>
+<button type="button">Moins de poids à zéro</button>
+<button type="button">Tous les poids grandissent ensemble</button>
+<p class="why">Un alpha plus grand tire plus fort vers 0 à chaque pas : davantage de poids y restent. Poussé trop loin, tous tombent à 0 et le modèle ne prédit plus rien.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0061-selection-de-features.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

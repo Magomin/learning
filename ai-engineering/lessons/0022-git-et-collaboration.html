@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Git et collaboration · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Setup &amp; Tooling</p>
+<h1>Git et collaboration</h1>
+<p class="lede">Ce que tu gagnes : savoir où se trouve ton travail après chaque commande git, ce qui est vraiment sauvegardé, et essayer une idée sur une branche sans rien casser.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Quatre endroits, trois commandes : <code>git add</code> inscrit un fichier sur la liste (la <i>staging area</i>), <code>git commit</code> enregistre la liste dans le dépôt local, <code>git push</code> copie les commits sur GitHub.</li>
+<li>Un commit est une photo de tout le projet, avec un message. Il ne contient que ce qui a été ajouté, et il n'existe que sur ton PC tant que tu n'as pas poussé.</li>
+<li>Une branche est une étiquette sur un commit. Celle où tu te trouves avance à chaque commit ; <code>git merge</code> ramène son travail dans main.</li>
+<li>.gitignore liste ce que git ne doit jamais proposer : pour ce cours, les fichiers de modèle <code>*.pt</code>, <code>*.pth</code> et <code>*.safetensors</code>.</li>
+<li>Pour le cours : une fois, <code>git config --global user.name</code> et <code>user.email</code> ; tu fais un fork du dépôt sur GitHub, tu clones ton fork (origin est alors ta copie) et tu travailles sur une branche my-progress. <code>git log --oneline</code> montre l'historique, une ligne par commit. Ces commandes sont les mêmes dans PowerShell et dans Git Bash.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/00-setup-and-tooling/02-git-and-collaboration">AI Engineering from Scratch, « Git &amp; Collaboration »</a> (phase 0, leçon 02). Les quatre endroits, les commandes, le fork et les extensions à ignorer en viennent. Les fichiers perceptron.py et model.pt, les noms de commits c1 à c4 (un vrai commit porte un long code de lettres et de chiffres) et le nom de branche raccourci en « experiment » sont un exemple inventé.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Tu modifies a.py, b.py et c.py. Tu lances <code>git add a.py b.py</code>, puis <code>git commit</code>. Combien de fichiers modifiés restent hors du commit ?</p>
+<button type="button">0</button>
+<button type="button" data-right>1</button>
+<button type="button">2</button>
+<p class="why">Le commit ne prend que ce qui est sur la liste (la staging area) : a.py et b.py. c.py n'a pas été ajouté, il reste modifié dans ton dossier : 1.</p>
+</div>
+<div class="quiz">
+<p>Lundi : 2 commits, puis <code>git push</code>. Mardi : 3 commits, sans push. Mardi soir ton disque meurt. Combien de commits retrouves-tu sur GitHub ?</p>
+<button type="button">5</button>
+<button type="button">3</button>
+<button type="button" data-right>2</button>
+<p class="why">GitHub n'a que ce qui a été poussé : les 2 de lundi. Un commit sans push n'existe que sur ton PC ; les 3 de mardi sont perdus avec le disque.</p>
+</div>
+<div class="quiz">
+<p>Le fichier .gitignore, déjà enregistré, contient une seule ligne : <code>*.pt</code>. Tu crées train.py, model.pt, model.pth et notes.md. Combien de nouveaux fichiers <code>git status</code> liste-t-il ?</p>
+<button type="button" data-right>3</button>
+<button type="button">2</button>
+<button type="button">4</button>
+<p class="why"><code>*.pt</code> ignore les noms qui finissent par .pt : model.pt seul. model.pth finit par .pth, il n'est pas ignoré. Restent train.py, model.pth et notes.md : 3.</p>
+</div>
+<div class="quiz">
+<p>main est sur le commit c5. Tu crées la branche test avec <code>git checkout -b test</code> et tu y fais deux commits, c6 puis c7. Sur quel commit est main ?</p>
+<button type="button">c7</button>
+<button type="button" data-right>c5</button>
+<button type="button">c6</button>
+<p class="why">Seule l'étiquette de la branche où tu te trouves avance : test est sur c7. main n'a pas bougé, elle est toujours sur c5.</p>
+</div>
+<div class="quiz">
+<p>main est sur c5. La branche test, partie de c5, a deux commits de plus : c6 puis c7. main n'a rien reçu d'autre. Tu reviens sur main et tu lances <code>git merge test</code>. Où est main ?</p>
+<button type="button" data-right>c7</button>
+<button type="button">c6</button>
+<button type="button">c5</button>
+<p class="why">main n'a aucun commit à elle depuis c5 : git avance simplement son étiquette jusqu'au bout de test, c7. Tout le travail de la branche est ramené, pas un seul commit.</p>
+</div>
+<div class="quiz">
+<p>Tu as cloné le dépôt du cours directement, sans passer par ton fork (ta copie sur GitHub). <code>git push origin main</code> est refusé. Quelle cause ?</p>
+<button type="button">Ta branche n'a aucun commit</button>
+<button type="button">Le fichier .gitignore bloque tout</button>
+<button type="button" data-right>Origin n'est pas ton fork</button>
+<p class="why">origin désigne le dépôt que tu as cloné : celui du cours, où seuls ses mainteneurs peuvent écrire. Il faut cloner ton fork pour qu'origin soit ta copie.</p>
+</div>
+<div class="quiz">
+<p>Tu lances <code>git add notes.md</code>, puis tu retouches encore notes.md, puis <code>git commit</code>. Quelle version du fichier est dans le commit ?</p>
+<button type="button">Celle du git commit</button>
+<button type="button">Un mélange des deux</button>
+<button type="button" data-right>Celle du git add</button>
+<p class="why"><code>git add</code> inscrit le fichier tel qu'il est à cet instant. La retouche faite après reste dans ton dossier tant que tu ne refais pas <code>git add</code>.</p>
+</div>
+<div class="quiz">
+<p>Ton dépôt pèse 2 Go. Tu crées une branche avec <code>git checkout -b essai</code>. Qu'est-ce qui s'ajoute sur ton disque ?</p>
+<button type="button" data-right>Une étiquette, presque rien</button>
+<button type="button">Les 2 Go entiers</button>
+<button type="button">La moitié, 1 Go</button>
+<p class="why">Une branche n'est qu'une étiquette posée sur un commit. Rien n'est copié : c'est pour cela qu'on peut en créer une pour chaque essai.</p>
+</div>
+<div class="quiz">
+<p>Tu modifies un fichier et tu lances <code>git commit</code> sans aucun <code>git add</code> avant. Que se passe-t-il ?</p>
+<button type="button">Le fichier entre</button>
+<button type="button" data-right>Aucun commit créé</button>
+<button type="button">Tout y entre</button>
+<p class="why">Le commit enregistre ce qui est sur la liste, et elle est vide : git répond qu'il n'y a rien à enregistrer. Le fichier reste modifié dans ton dossier.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0022-git-et-collaboration.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

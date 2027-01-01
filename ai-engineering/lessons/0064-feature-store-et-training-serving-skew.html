@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feature store et training-serving skew · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Feature store et training-serving skew</h1>
+<p class="lede">Ce que tu gagnes : faire à la main le join « à la date de » qui empêche le futur d'entrer dans l'entraînement, et retrouver pourquoi un modèle bon sur le papier se trompe une fois en service.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une feature a deux lecteurs. L'entraînement demande sa valeur <b>à la date de chaque label</b> ; le serving demande sa <b>dernière</b> valeur, tout de suite.</li>
+<li><i>Point-in-time join</i> : pour chaque label, les lignes du même client datées au plus tard du jour du label, puis la plus récente, puis on la jette si elle est plus vieille que le <i>TTL</i>. Un join sur le client seul lit le futur : la réponse entre dans la feature.</li>
+<li>Quatre causes de <i>training-serving skew</i> (le modèle reçoit en service autre chose qu'à l'entraînement) : deux codes pour la même feature, des valeurs d'un âge différent, deux valeurs par défaut, une lecture du futur.</li>
+<li>Le <i>feature store</i> : une définition par feature dans un registre, un <i>offline store</i> (tout l'historique daté) pour l'entraînement, un <i>online store</i> (la dernière valeur par client) pour le serving, rempli par la <i>materialization</i>. Changer une définition crée une nouvelle version ; l'ancienne reste pour les modèles qui l'ont apprise.</li>
+<li>Le reste de la leçon du dépôt : le <i>backfill</i> (recalculer une feature nouvelle à chaque date passée, sans lire après cette date, et en vérifiant aussi la date d'écriture de la ligne), le <i>skew check</i> sur des features loggées, et Feast, l'outil libre qui fait tout cela.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/21-feature-stores-and-training-serving-skew">AI Engineering from Scratch, « Feature Stores and Training-Serving Skew »</a> (phase 02, leçon 21). Le client aux quatre lignes hebdomadaires et son label du jour 16, la règle du join, le TTL de 10 jours, les défauts 365 et −1, la fenêtre décalée d'un jour et le seuil d'alerte de 1 % en viennent. Les requêtes des jours 30 et 45, les achats des jours 100, 118 et 125 et les cinq requêtes loggées sont un exemple inventé, calculé ici.</p>
+<p class="cite">Source à lire : <a href="https://docs.feast.dev/getting-started/concepts/point-in-time-joins">Feast, « Point-in-time joins »</a>, citée par la leçon du dépôt pour le sens exact du TTL et le filtre sur la date d'écriture.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un client a quatre lignes de feature : jour 10 → 5, jour 20 → 2, jour 30 → 7, jour 40 → 1. Son label est daté du jour 33. Un join point-in-time (la ligne la plus récente datée au plus tard du jour du label) lui donne quelle valeur ?</p>
+<button type="button">1</button>
+<button type="button" data-right>7</button>
+<button type="button">2</button>
+<p class="why">Les lignes des jours 10, 20 et 30 sont au plus tard du jour 33 ; la plus récente est celle du jour 30, qui vaut 7. Le 1 du jour 40 est du futur : c'est ce que lirait un join sur le client seul.</p>
+</div>
+<div class="quiz">
+<p>Une feature compte les achats des 30 derniers jours avec la règle « jour &gt; jour de lecture − 30 ». Un client a acheté les jours 60, 75 et 90. On lit au jour 90. Combien d'achats ?</p>
+<button type="button" data-right>2</button>
+<button type="button">3</button>
+<button type="button">1</button>
+<p class="why">90 − 30 = 60, et il faut un jour strictement plus grand : la fenêtre va du jour 61 au jour 90. Elle contient 75 et 90, donc 2. Un code écrit avec ≥ compterait aussi le jour 60 et donnerait 3 : un skew d'un seul caractère.</p>
+</div>
+<div class="quiz">
+<p>Un modèle entraîné avec un join sur le client seul (il prend toujours la ligne la plus récente) a une meilleure note hors ligne qu'un modèle entraîné avec un join point-in-time, puis une moins bonne en service. Pourquoi ?</p>
+<button type="button">Le serving calcule trop lentement</button>
+<button type="button">Son TTL était trop court</button>
+<button type="button" data-right>Ses features contenaient la réponse</button>
+<p class="why">La ligne la plus récente date d'après le label : elle décrit déjà ce que le label demande de prédire. Le modèle apprend à lire cette fuite, qui n'existe pas en service, où seul le passé est connu.</p>
+</div>
+<div class="quiz">
+<p>TTL de 10 jours. Un label est daté du jour 50. Le client a deux lignes de feature : jour 35 → 6 achats, jour 52 → 9 achats. Que reçoit la ligne d'entraînement de ce label ?</p>
+<button type="button">6 achats</button>
+<button type="button">9 achats</button>
+<button type="button" data-right>Le défaut</button>
+<p class="why">La ligne du jour 52 est du futur. Celle du jour 35 est la plus récente permise, mais elle a 50 − 35 = 15 jours, plus que le TTL de 10 : elle compte comme absente et la feature prend sa valeur par défaut.</p>
+</div>
+<div class="quiz">
+<p>Tu as loggé 200 requêtes du serving et recalculé la même feature par le chemin de l'entraînement, même client, même date. 6 valeurs diffèrent. L'alerte se déclenche au-delà de 1 % de valeurs différentes. Résultat ?</p>
+<button type="button" data-right>3 %, alerte</button>
+<button type="button">0,03 %, rien</button>
+<button type="button">6 %, alerte</button>
+<p class="why">6 / 200 = 0,03, soit 3 %. C'est au-dessus de 1 % : la feature est signalée. 6 % serait confondre le nombre de valeurs et le pourcentage.</p>
+</div>
+<div class="quiz">
+<p>Un online store a un TTL de 7 jours : une ligne est refusée quand son âge dépasse 7 jours. Sa dernière ligne pour un client date du jour 140 et plus rien n'est écrit ensuite. Quel est le premier jour où une lecture renvoie la valeur par défaut ?</p>
+<button type="button">Jour 147</button>
+<button type="button" data-right>Jour 148</button>
+<button type="button">Jour 141</button>
+<p class="why">Au jour 147 la ligne a 7 jours : pas plus que le TTL, elle est encore servie. Au jour 148 elle en a 8, plus que 7 : elle compte comme absente.</p>
+</div>
+<div class="quiz">
+<p>Un skew check compare, pour « jours depuis le dernier achat », le serving et l'entraînement. Presque toutes les valeurs sont égales ; celles qui diffèrent concernent uniquement des clients sans aucun achat, avec un écart énorme. Quelle cause ?</p>
+<button type="button" data-right>Deux valeurs par défaut</button>
+<button type="button">Une fenêtre trop large</button>
+<button type="button">Un join trop naïf</button>
+<p class="why">Un client sans achat n'a pas de « dernier achat » : chaque code met sa valeur par défaut, par exemple 365 d'un côté et −1 de l'autre. Une fenêtre décalée toucherait des clients qui ont des achats, avec de petits écarts.</p>
+</div>
+<div class="quiz">
+<p>Un join strict exige deux choses d'une ligne : datée au plus tard du jour du label, et écrite au plus tard ce jour-là. Label du jour 16. Ligne A : datée du jour 7, écrite le jour 7, valeur 4. Ligne B : datée du jour 14, écrite le jour 40 par un backfill, valeur 3. Quelle valeur est lue ?</p>
+<button type="button">3</button>
+<button type="button" data-right>4</button>
+<button type="button">Aucune</button>
+<p class="why">La ligne B est datée d'avant le label, mais elle n'existait pas le jour 16 : écrite le jour 40, elle a pu lire des données corrigées après coup. Le join strict l'écarte et lit la ligne A, qui vaut 4.</p>
+</div>
+<div class="quiz">
+<p>Un modèle en service a été entraîné avec une feature calculée sur 30 jours. Quelqu'un modifie sa définition dans le registre pour passer à 7 jours, sans créer de nouvelle version. Que se passe-t-il pour ce modèle ?</p>
+<button type="button">Il se réentraîne tout seul</button>
+<button type="button">Rien, le nom est identique</button>
+<button type="button" data-right>Il reçoit des valeurs inconnues</button>
+<p class="why">Le serving lit la définition du registre : le modèle reçoit maintenant des comptes sur 7 jours, plus petits que ceux qu'il a appris. Une modification doit créer une version 2 et laisser la version 1 au modèle qui l'a apprise.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0064-feature-store-et-training-serving-skew.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

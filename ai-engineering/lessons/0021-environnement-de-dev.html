@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L'environnement de dev · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Setup &amp; Tooling</p>
+<h1>L'environnement de dev</h1>
+<p class="lede">Ce que tu gagnes : savoir dans quel ordre installer tes outils, lire le verdict du préflight du dépôt, et comprendre pourquoi une librairie « installée » reste introuvable.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Quatre couches, installées de bas en haut : le système (Windows, terminal, git), le gestionnaire de paquets, les langages, les librairies.</li>
+<li>Chaque Python a son dossier de paquets. Un venv est un Python à part, vide au départ : <code>python -m venv .venv</code>, puis <code>.venv\Scripts\Activate.ps1</code>. Ce que tu installes va chez le Python qui lance la commande.</li>
+<li>Le préflight ne teste que ce que ta route exige : [PASS], [FAIL] avec la commande de réparation, et un résultat compté sur les seuls outils requis. Tu corriges la première ligne en échec, tu relances.</li>
+<li>Sous Windows la commande est <code>python</code>, là où le dépôt écrit <code>python3</code>. Un outil « introuvable » juste après son installation : ouvre un terminal neuf, l'ancien ne connaît pas encore son dossier (le PATH).</li>
+<li>Le reste attend qu'une leçon le demande : Node.js pour TypeScript, Rust, Julia, et la carte graphique (GPU), facultative au départ. Avec un venv créé par uv, la commande d'installation est <code>uv pip install numpy</code>.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/00-setup-and-tooling/01-dev-environment">AI Engineering from Scratch, « Dev Environment »</a> (phase 0, leçon 01). Les quatre couches, les routes, leurs outils requis et les lignes du préflight viennent de la leçon et de son <code>code/verify.py</code>. L'histoire de numpy installé chez le Python global puis d'un venv vide est un exemple inventé ; les commandes sont données dans leur forme Windows.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>La route agent-skills exige quatre outils : python, git, node et npx. Node n'est pas installé : ni <code>node</code> ni <code>npx</code> ne répondent. Qu'affiche le préflight ?</p>
+<button type="button">0/4</button>
+<button type="button" data-right>2/4</button>
+<button type="button">3/4</button>
+<p class="why">Python et git passent, node et npx échouent : 2 requis réussis sur 4. Chaque outil requis compte pour une ligne, même si deux échecs ont la même cause.</p>
+</div>
+<div class="quiz">
+<p>Tu installes numpy avec <code>python -m pip install numpy</code>. Puis tu crées un venv, tu l'actives, et <code>import numpy</code> échoue. Pourquoi ?</p>
+<button type="button" data-right>Le venv est vide</button>
+<button type="button">Numpy est mal installé</button>
+<button type="button">Python est trop ancien</button>
+<p class="why">Un venv a son propre dossier de paquets, vide à la création. numpy est chez le Python global ; le Python du venv ne regarde pas là.</p>
+</div>
+<div class="quiz">
+<p>Le préflight affiche : [FAIL] NumPy, « 'numpy' is not importable by C:\cours\.venv\Scripts\python.exe ». Où faut-il installer numpy ?</p>
+<button type="button">Dans le Python global</button>
+<button type="button">Dans le dossier System32</button>
+<button type="button" data-right>Dans le venv actif</button>
+<p class="why">La ligne nomme le Python interrogé : celui du dossier .venv. C'est dans ses paquets que numpy manque, donc c'est là qu'on l'installe, le venv activé.</p>
+</div>
+<div class="quiz">
+<p>La route llm-engineering a 2 outils requis (python, git) et 6 optionnels, dont torch. Tout est installé sauf torch. Tu lances le préflight sans <code>--show-later</code>. Résultat ?</p>
+<button type="button">1/2, pas prête</button>
+<button type="button" data-right>2/2, route prête</button>
+<button type="button">7/8, pas prête</button>
+<p class="why">Seuls les requis comptent : python et git passent, 2/2. Un outil optionnel qui manque ne bloque jamais la route choisie.</p>
+</div>
+<div class="quiz">
+<p>Pour Node, le préflight lit le premier nombre de la version et exige 20 ou plus. <code>node --version</code> affiche v18.20.4, sur une route où Node est requis. Quel verdict ?</p>
+<button type="button">PASS</button>
+<button type="button">LATER</button>
+<button type="button" data-right>FAIL</button>
+<p class="why">Le premier nombre est 18, et 18 est plus petit que 20 : FAIL. Le 20 qui suit n'est pas lu. LATER ne sert que pour un outil optionnel.</p>
+</div>
+<div class="quiz">
+<p>La route ml-foundations a 3 outils requis et 5 optionnels. Avec <code>--show-later</code>, les 3 requis passent ; torch et julia, optionnels, manquent. Quel résultat s'affiche ?</p>
+<button type="button" data-right>3/3</button>
+<button type="button">6/8</button>
+<button type="button">3/5</button>
+<p class="why">Le résultat ne compte que les requis : 3 sur 3. Les deux optionnels absents sont marqués LATER et n'entrent pas dans le compte.</p>
+</div>
+<div class="quiz">
+<p>La route mcp a 2 outils requis et 2 optionnels ; le préflight en connaît 11 en tout. Avec <code>--show-later</code>, combien en teste-t-il ?</p>
+<button type="button">2</button>
+<button type="button">11</button>
+<button type="button" data-right>4</button>
+<p class="why">Les requis de la route plus ses optionnels : 2 + 2 = 4. Sans l'option, 2 seulement. Jamais les 11 : une route ne regarde que ses outils.</p>
+</div>
+<div class="quiz">
+<p>Tu viens d'installer git. <code>git --version</code> répond dans un terminal neuf, mais « introuvable » dans celui resté ouvert depuis avant. Pourquoi ?</p>
+<button type="button" data-right>L'ancien terminal l'ignore encore</button>
+<button type="button">Git est mal installé</button>
+<button type="button">Windows doit être réinstallé</button>
+<p class="why">Un terminal lit au démarrage la liste des dossiers où chercher les commandes (le PATH). Ouvert avant l'installation, il n'a pas le dossier de git. Le terminal neuf prouve que git est bien installé.</p>
+</div>
+<div class="quiz">
+<p>Deux de tes projets exigent deux versions différentes de la même librairie. Que fais-tu ?</p>
+<button type="button">Installer les deux globalement</button>
+<button type="button" data-right>Un venv par projet</button>
+<button type="button">Garder la plus récente</button>
+<p class="why">Un Python ne garde qu'une version d'une librairie. Chaque venv a ses propres paquets : chaque projet y installe la sienne sans toucher l'autre.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0021-environnement-de-dev.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

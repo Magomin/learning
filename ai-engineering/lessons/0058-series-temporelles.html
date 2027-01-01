@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séries temporelles : prédire sans lire le futur · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Séries temporelles : prédire sans lire le futur</h1>
+<p class="lede">Ce que tu gagnes : transformer une série en tableau d'entraînement, la noter sans laisser fuir le futur, et savoir si ton modèle fait mieux que « demain sera comme aujourd'hui ».</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Dans une <i>time series</i> l'ordre compte : chaque valeur dépend des précédentes. Un split au hasard met des jours futurs dans le train et donne une note trop belle.</li>
+<li><b>Walk-forward validation</b> : le train est toujours avant le test, puis on avance. Fenêtre qui grandit (<i>expanding</i>) si le vieux passé sert encore, fenêtre de taille fixe (<i>sliding</i>) si le monde a changé.</li>
+<li><b>Lag features</b> : la veille, l'avant-veille… deviennent les colonnes d'entrée, la valeur du jour est la cible. Une cible glissée dans ses propres entrées donne un modèle parfait et inutile.</li>
+<li>Une série dont la moyenne dérive n'est pas <i>stationary</i>. Le <i>differencing</i> (valeur − valeur de la veille) enlève la tendance ; on s'arrête dès que la série est plate.</li>
+<li>Toujours comparer à une <i>baseline</i> : « comme hier », ou « comme il y a une semaine » quand le motif se répète (<i>seasonality</i>). Le dépôt couvre aussi l'autocorrélation (ACF, pour choisir combien de lags), ARIMA, les statistiques glissantes et la prévision à plusieurs pas (récursive ou directe).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/15-time-series">AI Engineering from Scratch, « Time Series Fundamentals »</a> (phase 02, leçon 15). Le differencing, les lag features, la walk-forward validation et les baselines en viennent ; les douze jours de ventes, le modèle « la veille + la hausse moyenne » et tous leurs chiffres sont un exemple inventé ici.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://otexts.com/fpp3/">Hyndman and Athanasopoulos, <i>Forecasting: Principles and Practice</i> (3rd ed.)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Série [5, 8, 12, 17]. Le differencing remplace chaque valeur par sa hausse depuis la précédente. Que donne-t-il ?</p>
+<button type="button" data-right>[3, 4, 5]</button>
+<button type="button">[13, 20, 29]</button>
+<button type="button">[3, 7, 12]</button>
+<p class="why">8 − 5 = 3, 12 − 8 = 4, 17 − 12 = 5. On soustrait la valeur précédente, pas la première (ce qui donnerait 3, 7, 12), et on n'additionne pas.</p>
+</div>
+<div class="quiz">
+<p>Série [7, 9, 8, 11, 10]. lag_1 est la valeur de la veille, lag_2 celle de l'avant-veille. Pour la ligne dont la cible est 11, que valent lag_2 puis lag_1 ?</p>
+<button type="button">8 puis 9</button>
+<button type="button" data-right>9 puis 8</button>
+<button type="button">8 puis 10</button>
+<p class="why">Avant 11 vient 8 (la veille, lag_1) et avant lui 9 (l'avant-veille, lag_2). Le 10 vient après 11 : c'est le futur, il n'a rien à faire dans la ligne.</p>
+</div>
+<div class="quiz">
+<p>Noté sur des jours tirés au hasard dans la série, un modèle de prévision fait une erreur moyenne de 1,0. Mis en service, il fait 2,0. Quelle cause explique l'écart ?</p>
+<button type="button">Il manquait plusieurs lag features utiles</button>
+<button type="button">La série était beaucoup trop courte</button>
+<button type="button" data-right>Le train contenait des jours futurs</button>
+<p class="why">Avec un tirage au hasard, le lendemain d'un jour de test est souvent dans le train : le modèle a pu s'appuyer dessus. En service, le lendemain n'existe pas encore.</p>
+</div>
+<div class="quiz">
+<p>Train : [10, 13, 17, 19]. Le modèle prédit « la veille + la hausse moyenne du train ». Le jour suivant vaut en vrai 24. Quelle est l'erreur du modèle ?</p>
+<button type="button">5</button>
+<button type="button">3</button>
+<button type="button" data-right>2</button>
+<p class="why">Hausse moyenne : (19 − 10) / 3 = 3. Prédiction : 19 + 3 = 22. Erreur : |24 − 22| = 2. 5 serait l'erreur de « comme hier », 3 est la hausse, pas l'erreur.</p>
+</div>
+<div class="quiz">
+<p>La veille du test vaut 40, puis les quatre jours de test valent 42, 46, 45, 48. Quelle est la MAE (moyenne des erreurs sans leur signe) de la baseline « demain = aujourd'hui » ?</p>
+<button type="button" data-right>2,5</button>
+<button type="button">10</button>
+<button type="button">5,25</button>
+<p class="why">Chaque jour est prédit par le précédent : erreurs 2, 4, 1, 3, somme 10, divisée par 4 = 2,5. 5,25 vient de prédire 40 partout ; 10 oublie de diviser.</p>
+</div>
+<div class="quiz">
+<p>Série de 20 jours. Walk-forward avec une fenêtre de train qui grandit : premier train = jours 1 à 8, chaque test = les 4 jours suivants. Quel est le train du troisième fold ?</p>
+<button type="button">Jours 9 à 16</button>
+<button type="button" data-right>Jours 1 à 16</button>
+<button type="button">Jours 1 à 20</button>
+<p class="why">Fold 1 : train 1 à 8, test 9 à 12. Fold 2 : train 1 à 12, test 13 à 16. Fold 3 : train 1 à 16, test 17 à 20. La fenêtre grandit, elle ne lâche pas le début ; et le train ne contient jamais son propre test.</p>
+</div>
+<div class="quiz">
+<p>En walk-forward, ton modèle fait une MAE (erreur moyenne) de 3,1. La baseline « demain = aujourd'hui » fait 2,4 sur les mêmes jours. Que conclure ?</p>
+<button type="button">Le modèle bat la baseline</button>
+<button type="button" data-right>Le modèle n'apprend rien d'utile</button>
+<button type="button">La baseline voit le futur</button>
+<p class="why">Une erreur plus petite est meilleure : 2,4 bat 3,1. Un modèle qui perd contre « comme hier » n'a rien appris d'utile, ou cache un bug. La baseline ne lit que la veille, qui est connue.</p>
+</div>
+<div class="quiz">
+<p>Sur une série bruitée, un modèle à lag features obtient une erreur de 0 pile sur le test. Quelle est la cause la plus probable ?</p>
+<button type="button">Le modèle a trop de lags</button>
+<button type="button">La série est devenue trop stationnaire</button>
+<button type="button" data-right>La cible figure parmi les entrées</button>
+<p class="why">Une série bruitée ne se prédit pas sans erreur. Si une colonne d'entrée contient la valeur du jour à prédire, le modèle la recopie : parfait sur le papier, inutile en vrai.</p>
+</div>
+<div class="quiz">
+<p>Série [2, 4, 8, 14, 22]. Combien de tours de differencing (valeur − valeur précédente) faut-il pour obtenir une série constante ?</p>
+<button type="button" data-right>Deux tours</button>
+<button type="button">Un tour</button>
+<button type="button">Trois tours</button>
+<p class="why">Premier tour : [2, 4, 6, 8], qui monte encore. Deuxième tour : [2, 2, 2], constante. Un troisième tour ne ferait qu'ajouter du bruit.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0058-series-temporelles.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Détection d'anomalies : décrire le normal · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Détection d'anomalies : décrire le normal</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main un z-score et les clôtures de l'IQR, dire pourquoi une grosse anomalie peut passer sous le z-score, et expliquer ce que compte une isolation forest.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Les anomalies sont rares et rarement étiquetées : on décrit le <b>normal</b> et on signale ce qui s'en écarte. Ça attrape aussi les pannes et les fraudes jamais vues, au prix de plus de fausses alertes.</li>
+<li><b>Z-score</b> = (x − moyenne) / écart-type, signalé au-delà de 3. Simple, mais une anomalie dans les données tire la moyenne et gonfle l'écart-type : elle se cache elle-même. Apprends le normal sur une période saine.</li>
+<li><b>IQR</b> = Q3 − Q1 ; clôtures à Q1 − 1,5 × IQR et Q3 + 1,5 × IQR. Les quartiles ne bougent pas quand une valeur extrême grossit. Une colonne à la fois seulement.</li>
+<li><b>Isolation forest</b> : des coupes au hasard ; un point isolé en peu de coupes est suspect. Score vers 1 : anomalie, vers 0,5 : normal. Pas d'hypothèse sur la forme des données, tient avec beaucoup de colonnes.</li>
+<li>Le seuil est un choix de coût entre fausses alertes et anomalies ratées. L'accuracy ne dit rien ici : on regarde la <i>precision@k</i> (parmi les k points les plus suspects, combien sont vrais). Le dépôt couvre aussi LOF (densité comparée à celle des voisins), One-Class SVM, les types d'anomalies (ponctuelle, contextuelle, collective) et la combinaison de plusieurs détecteurs.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/16-anomaly-detection">AI Engineering from Scratch, « Anomaly Detection »</a> (phase 02, leçon 16). Les trois méthodes, leurs seuils par défaut (3 et 1,5) et la formule du score en viennent ; les neuf mesures du capteur, l'arbre de quatre coupes et tous leurs chiffres sont un exemple inventé ici.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://cs.nju.edu.cn/zhouzh/zhouzh.files/publication/icdm08b.pdf">Liu et al., <i>Isolation Forest</i> (2008)</a>, l'article d'origine.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Le normal a été appris sur une période saine : moyenne 100, écart-type 10. La règle signale une mesure quand son z-score, (x − moyenne) / écart-type, dépasse 3 en valeur absolue. Laquelle est signalée ?</p>
+<button type="button">La mesure 125</button>
+<button type="button" data-right>La mesure 135</button>
+<button type="button">La mesure 72</button>
+<p class="why">(135 − 100) / 10 = 3,5 : au-delà de 3. Pour 125 : 2,5. Pour 72 : −2,8, soit 2,8 en valeur absolue. Les deux restent sous le seuil.</p>
+</div>
+<div class="quiz">
+<p>Neuf valeurs triées : 5, 7, 8, 9, 10, 11, 12, 14, 40. Q1 est la 3e (8), Q3 la 7e (12). Où tombe la clôture haute, Q3 + 1,5 × IQR ?</p>
+<button type="button" data-right>18</button>
+<button type="button">16</button>
+<button type="button">24</button>
+<p class="why">IQR = 12 − 8 = 4. Clôture : 12 + 1,5 × 4 = 18. Le 40 est dehors, le 14 dedans. 16 oublie le facteur 1,5 ; 24 multiplie Q1 au lieu de l'IQR.</p>
+</div>
+<div class="quiz">
+<p>Neuf mesures, dont une énorme. Moyenne et écart-type sont calculés sur les neuf, et le z-score de la mesure énorme reste sous 3. Pourquoi ?</p>
+<button type="button">Le seuil est trop bas</button>
+<button type="button">Les quartiles ont trop bougé</button>
+<button type="button" data-right>Elle gonfle moyenne et écart-type</button>
+<p class="why">Elle tire la moyenne vers elle et gonfle l'écart-type : l'écart est divisé par un nombre qu'elle a elle-même grossi. Un seuil plus bas que 3 aurait aidé, pas gêné ; et le z-score n'utilise pas les quartiles.</p>
+</div>
+<div class="quiz">
+<p>Dix valeurs. La plus petite vaut 10, l'anomalie vaut 100, et la plus grande des neuf autres vaut 30. On tire une coupe au hasard, uniforme entre 10 et 100. Quelle chance a-t-elle d'isoler le 100 à elle seule ?</p>
+<button type="button" data-right>Environ 78 %</button>
+<button type="button">Environ 10 %</button>
+<button type="button">Environ 70 %</button>
+<p class="why">Il faut tomber entre 30 et 100 : (100 − 30) / (100 − 10) = 70 / 90 = 78 %. On divise par la largeur de la plage, 90, pas par 100 ; et le nombre de points ne compte pas.</p>
+</div>
+<div class="quiz">
+<p>10 000 transactions dont 10 fraudes. Un détecteur paresseux répond « normal » à tout. Quelle est son accuracy (la part de réponses justes) ?</p>
+<button type="button">90 %</button>
+<button type="button" data-right>99,9 %</button>
+<button type="button">0 %</button>
+<p class="why">Il a juste sur les 9 990 normales : 9 990 / 10 000 = 99,9 %, sans attraper une seule fraude. Avec des anomalies aussi rares, l'accuracy ne mesure rien d'utile.</p>
+</div>
+<div class="quiz">
+<p>Un détecteur range 1000 points du plus suspect au moins suspect. Parmi les 20 premiers, 5 sont de vraies anomalies ; il y en a 50 en tout. Que vaut la precision@20 (la part de vraies anomalies parmi les 20 premiers) ?</p>
+<button type="button">10 %</button>
+<button type="button">40 %</button>
+<button type="button" data-right>25 %</button>
+<p class="why">5 vraies sur 20 signalées = 25 %. 10 % serait 5 sur les 50 existantes : c'est la part retrouvée (le recall), pas la precision.</p>
+</div>
+<div class="quiz">
+<p>Q1 = 40, Q3 = 50. Une mesure vaut 72. La clôture haute est Q3 + facteur × IQR. La mesure est-elle signalée avec le facteur 1,5, avec le facteur 3 ?</p>
+<button type="button">Signalée les deux fois</button>
+<button type="button" data-right>Signalée à 1,5 seulement</button>
+<button type="button">Signalée à 3 seulement</button>
+<p class="why">IQR = 10. Facteur 1,5 : clôture à 65, 72 est dehors. Facteur 3 : clôture à 80, 72 est dedans. Un facteur plus grand donne moins d'alertes, jamais plus.</p>
+</div>
+<div class="quiz">
+<p>Tu as 12 fraudes étiquetées sur un million de transactions. Pourquoi décrire le normal plutôt qu'entraîner un classifier sur ces 12 fraudes ?</p>
+<button type="button">Le classifier exige des données normalisées</button>
+<button type="button">Le classifier coûte trop de calcul</button>
+<button type="button" data-right>Le classifier rate les fraudes nouvelles</button>
+<p class="why">Un classifier n'apprend que les fraudes qu'on lui montre, et 12 exemples c'est trop peu. La fraude de demain ne leur ressemblera pas ; un écart au normal, lui, se voit quelle que soit sa forme.</p>
+</div>
+<div class="quiz">
+<p>Dans une isolation forest, un point est isolé en 2 coupes en moyenne, un autre en 9. Lequel est le plus suspect ?</p>
+<button type="button" data-right>Celui isolé en 2 coupes</button>
+<button type="button">Celui isolé en 9 coupes</button>
+<button type="button">Aucun, il faut leur z-score</button>
+<p class="why">Un point loin des autres est séparé par presque n'importe quelle coupe. Un point au milieu d'un groupe dense demande beaucoup de coupes avant d'être seul.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0059-detection-d-anomalies.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

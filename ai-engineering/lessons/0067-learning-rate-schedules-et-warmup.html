@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learning rate schedules et warmup · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Deep Learning Core</p>
+<h1>Learning rate schedules et warmup</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main le learning rate à n'importe quel pas d'un entraînement, avec un warmup puis un cosine, et savoir pourquoi on démarre petit.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <i>schedule</i> est une fonction : le numéro du pas entre, le learning rate sort. Le but : de grands pas au début pour avancer, de petits à la fin pour se poser.</li>
+<li><b>Cosine</b> : lr = min + (max − min) × (1 + cos(π × a)) ÷ 2, où a est l'avancement de 0 à 1. La descente est douce, puis raide, puis douce.</li>
+<li><b>Warmup</b> : lr = max × pas ÷ durée du warmup. Il laisse aux moyennes d'Adam le temps de se remplir avant les grands pas. Warmup + cosine est le réglage standard, avec un warmup de 1 à 5 % des pas.</li>
+<li><b>Step decay</b> : des marches (× 0,1 tous les tant de pas), à placer soi-même. <b>1cycle</b> : monter puis redescendre, rapide sur un budget court, mais le total des pas doit être connu.</li>
+<li>Le reste du dépôt en une ligne : PyTorch fournit ces schedules dans <code>torch.optim.lr_scheduler</code>, et un essai court où le learning rate grimpe sert à trouver le bon maximum.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/03-deep-learning-core/09-learning-rate-schedules">AI Engineering from Scratch, « Learning Rate Schedules and Warmup »</a> (phase 03, leçon 09). Les formules des schedules, les bornes du 1cycle, le min égal au dixième du max et la raison du warmup en viennent ; l'entraînement de 1000 pas, son maximum de 0,1, la marche de 0,5 tous les 250 pas et la loss (w − 3)² sont un exemple inventé ici, et chaque valeur est recalculée.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Warmup en ligne droite : lr = max × pas ÷ durée du warmup. Le maximum est 0,0003 et le warmup dure 2000 pas. Quel learning rate au pas 500 ?</p>
+<button type="button">0,0003</button>
+<button type="button">0,00015</button>
+<button type="button" data-right>0,000075</button>
+<p class="why">0,0003 × 500 ÷ 2000 = 0,0003 × 0,25 = 0,000075. Le maximum n'est atteint qu'au pas 2000 ; 0,00015 serait le pas 1000.</p>
+</div>
+<div class="quiz">
+<p>Schedule cosine : lr = min + (max − min) × (1 + cos(π × a)) ÷ 2, avec a = pas ÷ total, et cos(π × 0,5) = 0. Maximum 0,02, minimum 0,002, 2000 pas. Quel learning rate au pas 1000 ?</p>
+<button type="button" data-right>0,011</button>
+<button type="button">0,01</button>
+<button type="button">0,002</button>
+<p class="why">a = 0,5, cos = 0 : lr = 0,002 + 0,018 × 1 ÷ 2 = 0,011. 0,01 oublie d'ajouter le minimum ; 0,002 est la valeur de fin.</p>
+</div>
+<div class="quiz">
+<p>Step decay : le learning rate part de 0,1 et il est multiplié par 0,1 toutes les 30 époques. Combien vaut-il à l'époque 70 ?</p>
+<button type="button">0,01</button>
+<button type="button" data-right>0,001</button>
+<button type="button">0,0001</button>
+<p class="why">À l'époque 70, deux paliers sont passés (30 et 60) : 0,1 × 0,1 × 0,1 = 0,001. Le troisième n'arrive qu'à l'époque 90.</p>
+</div>
+<div class="quiz">
+<p>Un Transformer entraîné avec Adam voit sa loss exploser dans les cent premiers pas, au learning rate 0,001. Le même 0,001, atteint après une montée progressive, marche très bien. Qu'est-ce qui manquait ?</p>
+<button type="button" data-right>Pas de warmup au départ</button>
+<button type="button">Le cosine descend trop vite</button>
+<button type="button">Un learning rate trop petit</button>
+<p class="why">Au début, les moyennes de gradients d'Adam sont vides et ses pas mal dirigés : un plein learning rate les amplifie. Le warmup démarre petit le temps qu'elles se remplissent.</p>
+</div>
+<div class="quiz">
+<p>Warmup de 200 pas, puis cosine jusqu'au pas 2000 : lr = min + (max − min) × (1 + cos(π × a)) ÷ 2, avec a = (pas − warmup) ÷ (total − warmup), et cos(π × 0,5) = 0. Maximum 0,004, minimum 0. Quel learning rate au pas 1100 ?</p>
+<button type="button">0,004</button>
+<button type="button" data-right>0,002</button>
+<button type="button">0,0017</button>
+<p class="why">a = (1100 − 200) ÷ (2000 − 200) = 900 ÷ 1800 = 0,5, donc lr = 0,004 × 1 ÷ 2 = 0,002. Oublier de retirer le warmup donne a = 0,55 et 0,0017.</p>
+</div>
+<div class="quiz">
+<p>Step decay et cosine font tous deux baisser le learning rate. Quel avantage pratique a le cosine, dont la courbe va du maximum au minimum sans marche ?</p>
+<button type="button">Il finit toujours à zéro</button>
+<button type="button">Il remplace le warmup aussi</button>
+<button type="button" data-right>Aucun palier à placer soi-même</button>
+<p class="why">Le step decay demande de deviner quand couper, et ce réglage change d'un problème à l'autre. Le cosine ne demande que le maximum, le minimum et le total des pas.</p>
+</div>
+<div class="quiz">
+<p>Schedule 1cycle : le learning rate part de max ÷ 25 et monte en ligne droite jusqu'au max, atteint à la moitié des pas. Maximum 0,05, 800 pas en tout. Quel learning rate au pas 100 ?</p>
+<button type="button">0,0125</button>
+<button type="button" data-right>0,014</button>
+<button type="button">0,002</button>
+<p class="why">Départ : 0,05 ÷ 25 = 0,002. Au pas 100, un quart de la montée (100 ÷ 400) : 0,002 + 0,048 × 0,25 = 0,014. 0,0125 oublie le point de départ.</p>
+</div>
+<div class="quiz">
+<p>Tu ne sais pas d'avance combien de pas durera l'entraînement. Lequel ne peut pas se calculer : le constant, le step decay (× 0,5 tous les 250 pas) ou le cosine (avancement = pas ÷ total) ?</p>
+<button type="button">Le schedule constant</button>
+<button type="button">Le step decay</button>
+<button type="button" data-right>Le schedule cosine</button>
+<p class="why">Le cosine divise par le total des pas : sans lui, pas d'avancement. Le step decay ne regarde que le numéro du pas, le constant ne regarde rien.</p>
+</div>
+<div class="quiz">
+<p>Schedule cosine : lr = min + (max − min) × (1 + cos(π × a)) ÷ 2, avec a = pas ÷ total, et cos(π × 0,25) ≈ 0,707. Un quart de l'entraînement est passé. Quelle part de sa descente, du maximum au minimum, le learning rate a-t-il déjà faite ?</p>
+<button type="button" data-right>Environ 15 %</button>
+<button type="button">Exactement 25 %</button>
+<button type="button">Environ 50 %</button>
+<p class="why">Il reste (1 + 0,707) ÷ 2 ≈ 0,854 de l'écart, donc 15 % de fait. 25 % serait une ligne droite : le cosine descend doucement au début et rattrape au milieu.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0067-learning-rate-schedules-et-warmup.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

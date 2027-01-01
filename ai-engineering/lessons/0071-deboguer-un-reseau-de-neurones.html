@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Déboguer un réseau de neurones · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Deep Learning Core</p>
+<h1>Déboguer un réseau de neurones</h1>
+<p class="lede">Ce que tu gagnes : face à un réseau qui tourne sans erreur et n'apprend pas, savoir quel test lancer d'abord, refaire un gradient check à la main et lire un vanishing gradient dans quatre chiffres.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un réseau cassé ne plante pas. Une loss collée à <b>−ln(1/classes)</b> (0,693 pour 2 classes, 2,303 pour 10) veut dire qu'il répond au hasard.</li>
+<li>Premier test, toujours : <i>overfit one batch</i>. 8 exemples, 200 pas, la loss doit passer sous 0,1. Sinon le bug est dans la boucle, pas dans les données.</li>
+<li><i>Gradient check</i> : pente mesurée = (loss(w + eps) − loss(w − eps)) / (2 × eps), comparée au backward. Écart relatif sous 0,00001 : juste ; au-dessus de 0,001 : bug.</li>
+<li>Gradient par couche : du même ordre partout, c'est sain ; des centaines de fois plus petit à l'entrée, c'est un <i>vanishing gradient</i>. Learning rate : balayer, puis prendre dix fois moins que le point de chute la plus raide.</li>
+<li>Le reste du dépôt, en une ligne : oublier <code>zero_grad()</code> additionne les gradients, oublier <code>model.eval()</code> fausse le test, un <i>broadcasting</i> silencieux trompe sur les formes ; on change une chose à la fois.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/03-deep-learning-core/13-debugging-neural-networks">AI Engineering from Scratch, « Debugging Neural Networks »</a> (phase 03, leçon 13). Les seuils (0,1 ; 0,00001 ; 0,001), les gradients par couche, le balayage du learning rate et le tableau des symptômes en viennent ; la courbe du test réussi et le gradient check sur (2w − 10)² sont des exemples inventés ici.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un classifieur à 4 classes répond la même probabilité, 1/4, à chaque classe. Sa loss cross-entropy vaut −ln(probabilité donnée à la bonne classe). À quelle valeur reste-t-elle collée ?</p>
+<button type="button" data-right>1,386</button>
+<button type="button">0,25</button>
+<button type="button">0,693</button>
+<p class="why">−ln(1/4) = 1,386. 0,25 est la probabilité elle-même, pas sa loss ; 0,693 est le cas à 2 classes, −ln(1/2). Une loss collée à −ln(1/classes) signale un modèle qui répond au hasard.</p>
+</div>
+<div class="quiz">
+<p>Gradient check sur loss(w) = w³ en w = 2, avec eps = 0,1 : loss(2,1) = 9,261 et loss(1,9) = 6,859. Règle : (loss(w + eps) − loss(w − eps)) / (2 × eps). Quelle pente mesures-tu ?</p>
+<button type="button">2,402</button>
+<button type="button">24,02</button>
+<button type="button" data-right>12,01</button>
+<p class="why">(9,261 − 6,859) / 0,2 = 2,402 / 0,2 = 12,01. La vraie pente, 3 × 2², vaut 12. 2,402 oublie la division ; 24,02 divise par eps au lieu de 2 × eps.</p>
+</div>
+<div class="quiz">
+<p>Le backward annonce un gradient de 4, la mesure numérique donne 5. Écart relatif = |backward − mesure| / le plus grand des deux. Sous 0,00001 c'est juste, au-dessus de 0,001 c'est un bug. Verdict ?</p>
+<button type="button">0,25 donc un bug</button>
+<button type="button" data-right>0,2 donc un bug</button>
+<button type="button">0,2 donc c'est correct</button>
+<p class="why">|4 − 5| / 5 = 0,2, deux cents fois le seuil de 0,001 : le backward est faux. 0,25 divise par le plus petit des deux.</p>
+</div>
+<div class="quiz">
+<p>Deux classes. Tu entraînes 200 pas sur un seul batch de 8 exemples et la loss reste à 0,69. Que conclus-tu ?</p>
+<button type="button">Il manque beaucoup de données</button>
+<button type="button">Le modèle a trop appris</button>
+<button type="button" data-right>Un bug dans la boucle</button>
+<p class="why">Un réseau sain apprend 8 exemples par cœur : sa loss tombe vers 0. Rester à 0,69 = −ln(1/2), c'est répondre au hasard même là : loss, backward, optimizer ou labels sont cassés. Plus de données n'y changerait rien.</p>
+</div>
+<div class="quiz">
+<p>Gradient moyen par couche, de la première à la dernière : 0,0002 · 0,004 · 0,03 · 0,06. Quel est le rapport entre la dernière et la première, et le diagnostic ?</p>
+<button type="button" data-right>300, gradient qui s'évanouit</button>
+<button type="button">300, gradient qui explose</button>
+<button type="button">15, réseau plutôt sain</button>
+<p class="why">0,06 / 0,0002 = 300 : la première couche reçoit 300 fois moins de signal, elle n'apprend presque plus. C'est un vanishing gradient. 15 compare la dernière couche à la deuxième.</p>
+</div>
+<div class="quiz">
+<p>Balayage du learning rate : à 0,0001 la loss vaut 2,3 ; à 0,001 : 2,2 ; à 0,01 : 1,2 ; à 0,1 : 0,7 ; à 1 : NaN. Règle : prendre dix fois moins que le learning rate où la loss chute le plus vite. Lequel choisis-tu ?</p>
+<button type="button" data-right>0,001</button>
+<button type="button">0,1</button>
+<button type="button">0,01</button>
+<p class="why">La plus grosse chute arrive à 0,01 (de 2,2 à 1,2). Dix fois moins : 0,001. 0,1 a la loss la plus basse mais frôle l'explosion ; 0,01 est le point raide lui-même, sans marge.</p>
+</div>
+<div class="quiz">
+<p>Dans PyTorch, <code>backward()</code> ajoute le gradient à celui déjà stocké, et <code>zero_grad()</code> le remet à zéro. Tu oublies <code>zero_grad()</code>. Le vrai gradient vaut −2 au pas 1 et −2 au pas 2. Quel gradient l'optimizer utilise-t-il au pas 2 ?</p>
+<button type="button">−2</button>
+<button type="button" data-right>−4</button>
+<button type="button">0</button>
+<p class="why">Sans remise à zéro, les gradients s'additionnent : −2 + (−2) = −4. Au pas 3 ce serait −6. Les pas grossissent tout seuls et la loss oscille, sans aucun message d'erreur.</p>
+</div>
+<div class="quiz">
+<p>Un modèle atteint 99 % de bonnes réponses sur ses données d'entraînement et 55 % sur des données jamais vues. Quelle cause explique cet écart ?</p>
+<button type="button">Le learning rate explose</button>
+<button type="button" data-right>Le modèle a mémorisé</button>
+<button type="button">Les ReLU sont mortes</button>
+<p class="why">Bon en train, mauvais en test : overfitting, le modèle a retenu ses exemples au lieu d'une règle. Un learning rate qui explose ou des ReLU mortes empêcheraient déjà d'atteindre 99 % en train.</p>
+</div>
+<div class="quiz">
+<p>La loss vaut NaN dès le tout premier pas, avant la moindre mise à jour des poids. Quelle cause est la plus probable ?</p>
+<button type="button">Learning rate trop grand</button>
+<button type="button">Trop peu de données</button>
+<button type="button" data-right>Un log de zéro</button>
+<p class="why">Le learning rate n'agit qu'à la mise à jour : il ne peut rien casser avant. Un NaN immédiat vient du calcul lui-même : ln(0) ou une division par zéro. Remède : borner la probabilité avec un petit epsilon.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0071-deboguer-un-reseau-de-neurones.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
