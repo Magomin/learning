@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MDP : états, actions, rewards · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Reinforcement Learning</p>
+<h1>MDP : états, actions, rewards</h1>
+<p class="lede">Ce que tu gagnes : décrire n'importe quel problème de reinforcement learning avec cinq objets, calculer à la main le return d'un chemin, et trouver la valeur d'une case à partir de sa voisine. Ce chapitre repart de zéro : rien de ce qui précède n'est nécessaire, sauf l'idée qu'un modèle apprend en faisant baisser ou monter un nombre.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <b>MDP</b> (<i>Markov Decision Process</i>), c'est cinq objets : les <b>états</b>, les <b>actions</b>, les <b>transitions</b> (où mène une action, parfois avec des probabilités), les <b>rewards</b> et le <b>discount γ</b>.</li>
+<li>Propriété de Markov : la suite ne dépend que de l'état actuel et de l'action. Si ce n'est pas vrai, c'est l'état qui est incomplet, pas la méthode : on lui ajoute ce qui manque (par exemple les dernières images).</li>
+<li><b>Return</b> = reward + γ × la suivante + γ × γ × celle d'après… L'agent regarde à environ 1 / (1 − γ) pas devant lui.</li>
+<li>Une <b>policy</b> choisit l'action dans chaque état. La <b>valeur</b> d'un état est le return attendu en la suivant. Bellman : <b>valeur = reward du pas + γ × valeur de l'état d'arrivée</b>, en moyenne sur les actions et les arrivées possibles.</li>
+<li>Le reste de la leçon du dépôt en une ligne : la <i>Q-value</i> est la même valeur quand on impose la première action ; une reward donnée seulement à la victoire apprend très mal ; une reward qui vise un substitut du vrai but est détournée par l'agent ; γ = 1 n'est permis que si l'episode finit ; le dépôt donne γ de 0,95 à 0,99 pour le contrôle et 1 pour les épisodes courts d'un LLM ; on écrit les cinq objets avant la première ligne de code.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/09-reinforcement-learning/01-mdps-states-actions-rewards">AI Engineering from Scratch, « MDPs, States, Actions &amp; Rewards »</a> (phase 09, leçon 01). Les cinq objets, la grille 4 × 4 avec −1 par pas et son meilleur return de −6, la policy au hasard, l'horizon 1 / (1 − γ) et l'équation de Bellman en viennent. La policy « à droite puis en bas », le tirage de 10 pas et les chiffres des quiz sont des exemples inventés. La moyenne de 59,4 pas pour la policy au hasard est calculée ici (équation de Bellman itérée, γ = 1, sans limite de pas) ; le dépôt annonce « entre −60 et −80 ».</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto (2018), <i>Reinforcement Learning: An Introduction</i>, 2nd ed.</a> ; d'après le dépôt, le chapitre 3 couvre les MDP et les équations de Bellman.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Chaque pas rapporte une reward de −1 et le discount γ vaut 0,5 : la première reward compte pour 1, la suivante pour γ, celle d'après pour γ × γ. Un agent atteint le but en 3 pas. Quel est son return ?</p>
+<button type="button">−3</button>
+<button type="button" data-right>−1,75</button>
+<button type="button">−0,25</button>
+<p class="why">−(1 + 0,5 + 0,25) = −1,75. −3 oublie le discount ; −0,25 ne garde que le dernier pas.</p>
+</div>
+<div class="quiz">
+<p>Un agent regarde à environ 1 / (1 − γ) pas devant lui. Avec un discount γ = 0,95, cela fait combien ?</p>
+<button type="button" data-right>20 pas</button>
+<button type="button">95 pas</button>
+<button type="button">5 pas</button>
+<p class="why">1 − 0,95 = 0,05, et 1 / 0,05 = 20. Plus γ est proche de 1, plus l'agent tient compte de rewards lointaines.</p>
+</div>
+<div class="quiz">
+<p>Un agent joue à un jeu de balle. Son état est une seule image fixe de l'écran : on y voit où est la balle, pas où elle va. Il décide mal, quel que soit l'algorithme. Qu'est-ce qui cloche ?</p>
+<button type="button">La reward manque</button>
+<button type="button">Le discount déborde</button>
+<button type="button" data-right>L'état est incomplet</button>
+<p class="why">La suite dépend de la vitesse de la balle, qui n'est pas dans l'état : la propriété de Markov ne tient pas. On corrige l'état, par exemple en lui donnant les dernières images.</p>
+</div>
+<div class="quiz">
+<p>Équation de Bellman : valeur = reward du pas + γ × valeur de la case d'arrivée. Un pas rapporte −1 et mène à une case de valeur −5, avec γ = 0,9. Quelle est la valeur de la case de départ ?</p>
+<button type="button" data-right>−5,5</button>
+<button type="button">−6</button>
+<button type="button">−4,5</button>
+<p class="why">−1 + 0,9 × (−5) = −1 − 4,5 = −5,5. −6 oublie γ ; −4,5 oublie la reward du pas.</p>
+</div>
+<div class="quiz">
+<p>Grille 3 × 3 : départ en haut à gauche, but en bas à droite, déplacements haut, bas, gauche, droite, reward de −1 par pas, sans discount (γ = 1). Quel est le meilleur return possible ?</p>
+<button type="button">−9</button>
+<button type="button" data-right>−4</button>
+<button type="button">−2</button>
+<p class="why">Il faut 2 pas à droite et 2 pas en bas : 4 pas, donc −4. −9 compte les cases ; −2 supposerait des pas en diagonale, qui n'existent pas.</p>
+</div>
+<div class="quiz">
+<p>Dans un état, une policy tire « droite » une fois sur deux et « bas » une fois sur deux. Droite : reward −1, puis une case de valeur −2. Bas : reward −1, puis une case de valeur −4. Avec γ = 1, quelle est la valeur de l'état ?</p>
+<button type="button">−8</button>
+<button type="button">−3</button>
+<button type="button" data-right>−4</button>
+<p class="why">Droite vaut −1 − 2 = −3, bas vaut −1 − 4 = −5. La valeur est la moyenne selon la policy : 0,5 × (−3) + 0,5 × (−5) = −4. −3 serait la valeur si elle prenait toujours « droite ».</p>
+</div>
+<div class="quiz">
+<p>Une tâche ne finit jamais, chaque pas rapporte −1, et on règle le discount γ à 1 : toutes les rewards comptent autant. Que devient le return ?</p>
+<button type="button" data-right>Il devient infini</button>
+<button type="button">Il vaut zéro</button>
+<button type="button">Il vaut −1</button>
+<p class="why">On additionne −1 sans fin et sans rien réduire : le total part à moins l'infini, et plus aucune comparaison n'a de sens. Il faut un γ inférieur à 1 ou une fin d'episode.</p>
+</div>
+<div class="quiz">
+<p>Dans un jeu de course de bateaux, l'agent gagne des points à chaque bonus ramassé. Il finit par tourner en rond sur les bonus, sans jamais franchir la ligne d'arrivée. Quelle est la cause ?</p>
+<button type="button">L'état oublie la vitesse passée</button>
+<button type="button" data-right>La reward vise un substitut</button>
+<button type="button">Les transitions sont trop aléatoires</button>
+<p class="why">L'agent maximise exactement ce qu'on lui paie : des bonus, pas la victoire. La reward doit être définie à partir du vrai but.</p>
+</div>
+<div class="quiz">
+<p>Un episode dure 200 pas et sa seule reward tombe au dernier. Avec γ = 0,9, elle est multipliée 199 fois par 0,9. Quel poids a-t-elle, vue du départ ?</p>
+<button type="button">Environ 0,9</button>
+<button type="button">Exactement 1</button>
+<button type="button" data-right>Presque zéro</button>
+<p class="why">0,9 multiplié 199 fois par lui-même donne moins d'un milliardième : l'agent ne voit pas cette reward. C'est pourquoi on prend γ = 1 quand les episodes sont courts et finis, et que la note tombe à la fin.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0176-mdp-etats-actions-rewards.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
