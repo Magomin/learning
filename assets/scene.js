@@ -1,4 +1,5 @@
 // A stepped isometric scene: scene(target, { nodes, links, metrics, legend, steps }).
+// A node's kind is a plain solid (box, cell, cylinder, slab, crowd) or a model of the thing itself (server, valve, pump…): tools/models.html shows them all.
 // demo.html is the worked example; DIAGRAMS.md (teach skill) says when a lesson uses one.
 (() => {
   const C = Math.cos(Math.PI / 6), S = 0.5, U = 44
@@ -21,7 +22,10 @@
 
   const COLORS = { white: '#ffffff', grey: '#e4e4e4', blue: '#c9dcf4', green: '#cfe8cf', yellow: '#f6e3a6', red: '#f4c4bb', ink: '#4a4a4a' }
   const CROWD = ['#c9dcf4', '#f6e3a6', '#cfe8cf', '#f4c4bb', '#ffffff']
-  const HEIGHT = { box: 0.7, cell: 0.6, cylinder: 0.8, slab: 0.15, crowd: 0.6 }
+  // How tall each kind stands, in grid units: its badge sits above that.
+  const HEIGHT = { box: 0.7, cell: 0.6, cylinder: 0.8, slab: 0.15, crowd: 0.6,
+    server: 1.6, database: 1.3, controller: 0.7, panel: 1.9, screen: 1.3, switch: 0.3, person: 0.9, room: 1.1, neuron: 0.95,
+    valve: 1.4, valve3: 1.4, pump: 0.95, fan: 1.3, sensor: 0.95, boiler: 1.95, radiator: 1.1, coil: 1.2, damper: 1.2, motor: 1.0, drive: 1.3 }
   const PEOPLE = [[-0.5, -0.5], [0.1, -0.5], [-0.5, 0.1], [0.5, -0.1], [0, 0.1], [-0.2, 0.55], [0.5, 0.5]]
 
   const prism = (g, w, d, h) => {
@@ -49,6 +53,118 @@
       })
     },
   }
+
+  // Models: a kind drawn as the thing itself, from a few solids. Sizes are in grid units around the node's place;
+  // a part with a tone (metal, dark, lite) keeps it, the others take the node's colour and its state.
+  const hull = (pts) => {
+    const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1])
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    const half = (list) => list.reduce((h, q) => { while (h.length > 1 && cross(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); return h }, [])
+    return [...half(p).slice(0, -1), ...half([...p].reverse()).slice(0, -1)]
+  }
+  const ring = (c, axis, r) => Array.from({ length: 24 }, (_, i) => {
+    const u = r * Math.cos(i / 12 * Math.PI), v = r * Math.sin(i / 12 * Math.PI)
+    return axis === 'x' ? [c[0], c[1] + u, c[2] + v] : axis === 'y' ? [c[0] + u, c[1], c[2] + v] : [c[0] + u, c[1] + v, c[2]]
+  })
+  const parts = (g, s) => {
+    const k = (p) => p.map((v) => v * s), flat = (pts) => pts.map((p) => iso(...p))
+    const shape = (cls, pts) => svg('polygon', { class: cls, points: pts.map((p) => p.join(',')).join(' ') }, g)
+    return {
+      // a box standing on c, the centre of its base
+      box: (c, w, d, h, tone = '') => {
+        const [x, y, z] = k(c), a = x - w * s / 2, b = x + w * s / 2, n = y - d * s / 2, e = y + d * s / 2, t = z + h * s
+        shape(`side l ${tone}`, flat([[a, e, t], [b, e, t], [b, e, z], [a, e, z]]))
+        shape(`side r ${tone}`, flat([[b, n, t], [b, e, t], [b, e, z], [b, n, z]]))
+        shape(`top ${tone}`, flat([[a, n, t], [b, n, t], [b, e, t], [a, e, t]]))
+      },
+      // a cylinder from c along an axis; len > 0, so its visible end is the far one
+      rod: (c, axis, len, r, tone = '', cap = tone) => {
+        const from = k(c), to = [...from]
+        to['xyz'.indexOf(axis)] += len * s
+        shape(`side l ${tone}`, hull(flat([...ring(from, axis, r * s), ...ring(to, axis, r * s)])))
+        shape(`top ${cap}`, flat(ring(to, axis, r * s)))
+      },
+      disc: (c, axis, r, cls) => shape(cls, flat(ring(k(c), axis, r * s))),
+      face: (cls, pts) => shape(cls, flat(pts.map(k))),
+      line: (pts) => svg('polyline', { class: 'ln', points: flat(pts.map(k)).map((p) => p.join(',')).join(' ') }, g),
+    }
+  }
+  const pipeValve = (p, third) => {
+    p.rod([-0.8, 0, 0.35], 'x', 0.35, 0.2, 'metal'); p.rod([-0.45, 0, 0.35], 'x', 0.08, 0.33, 'metal')
+    p.rod([-0.3, 0, 0.35], 'x', 0.6, 0.3)
+    if (third) { p.rod([0, 0.25, 0.35], 'y', 0.2, 0.3); p.rod([0, 0.45, 0.35], 'y', 0.08, 0.33, 'metal'); p.rod([0, 0.53, 0.35], 'y', 0.3, 0.2, 'metal') }
+    p.rod([0.37, 0, 0.35], 'x', 0.08, 0.33, 'metal'); p.rod([0.45, 0, 0.35], 'x', 0.35, 0.2, 'metal')
+    p.rod([0, 0, 0.62], 'z', 0.3, 0.07, 'metal'); p.box([0, 0, 0.92], 0.55, 0.55, 0.45)
+  }
+  const MODELS = {
+    server: (p) => {
+      p.box([0, 0, 0], 1.1, 1.3, 1.6)
+      ;[0.35, 0.75, 1.15].forEach((z) => { p.line([[-0.4, 0.65, z], [0.25, 0.65, z]]); p.disc([0.4, 0.65, z], 'y', 0.05, 'led') })
+    },
+    database: (p) => [0, 0.45, 0.9].forEach((z) => p.rod([0, 0, z], 'z', 0.4, 0.62)),
+    controller: (p) => {
+      p.box([0, 0, 0], 1.6, 1, 0.55); p.box([-0.25, -0.05, 0.55], 0.8, 0.5, 0.12, 'dark')
+      for (let i = 0; i < 6; i++) p.face('top dark', [[-0.68 + i * 0.24, 0.5, 0.12], [-0.52 + i * 0.24, 0.5, 0.12], [-0.52 + i * 0.24, 0.5, 0.34], [-0.68 + i * 0.24, 0.5, 0.34]])
+      ;[-0.25, 0, 0.25].forEach((y) => p.disc([0.55, y, 0.55], 'z', 0.06, 'led'))
+    },
+    panel: (p) => {
+      p.box([0, 0, 0], 1.3, 0.6, 1.9); p.line([[0, 0.3, 0.1], [0, 0.3, 1.8]])
+      p.face('top dark', [[0.08, 0.3, 0.85], [0.16, 0.3, 0.85], [0.16, 0.3, 1.1], [0.08, 0.3, 1.1]])
+      p.disc([-0.4, 0.3, 1.6], 'y', 0.07, 'led'); p.disc([-0.2, 0.3, 1.6], 'y', 0.07, 'flame'); p.face('top lite', [[0.25, 0.3, 1.45], [0.5, 0.3, 1.45], [0.5, 0.3, 1.7], [0.25, 0.3, 1.7]])
+    },
+    screen: (p) => {
+      p.box([0, 0, 0], 0.7, 0.5, 0.06, 'metal'); p.box([0, 0, 0.06], 0.12, 0.12, 0.4, 'metal'); p.box([0, 0.05, 0.46], 1.4, 0.1, 0.85, 'dark')
+      p.face('top', [[-0.62, 0.1, 0.54], [0.62, 0.1, 0.54], [0.62, 0.1, 1.23], [-0.62, 0.1, 1.23]])
+      p.line([[-0.45, 0.1, 0.7], [-0.15, 0.1, 0.95], [0.1, 0.1, 0.8], [0.45, 0.1, 1.1]])
+    },
+    switch: (p) => {
+      p.box([0, 0, 0], 1.7, 0.9, 0.28)
+      for (let i = 0; i < 7; i++) p.face('top dark', [[-0.72 + i * 0.2, 0.45, 0.07], [-0.6 + i * 0.2, 0.45, 0.07], [-0.6 + i * 0.2, 0.45, 0.2], [-0.72 + i * 0.2, 0.45, 0.2]])
+      p.disc([0.72, 0.45, 0.14], 'y', 0.04, 'led')
+    },
+    room: (p) => {
+      p.face('side l', [[-0.9, -0.9, 0.08], [0.9, -0.9, 0.08], [0.9, -0.9, 1.1], [-0.9, -0.9, 1.1]]); p.face('side r', [[-0.9, -0.9, 0.08], [-0.9, 0.9, 0.08], [-0.9, 0.9, 1.1], [-0.9, -0.9, 1.1]])
+      p.face('top lite', [[-0.1, -0.9, 0.45], [0.55, -0.9, 0.45], [0.55, -0.9, 0.9], [-0.1, -0.9, 0.9]]); p.box([0, 0, 0], 1.8, 1.8, 0.08, 'lite')
+    },
+    valve: (p) => pipeValve(p, false),
+    valve3: (p) => pipeValve(p, true),
+    pump: (p) => {
+      p.rod([-0.85, -0.12, 0.45], 'x', 0.5, 0.18, 'metal'); p.rod([0, -0.32, 0.45], 'y', 0.35, 0.46); p.rod([0.38, -0.12, 0.45], 'x', 0.47, 0.18, 'metal')
+      p.rod([0, 0.03, 0.45], 'y', 0.75, 0.32, '', 'dark'); p.box([0, 0.4, 0.75], 0.25, 0.3, 0.12, 'dark')
+    },
+    fan: (p) => {
+      p.box([0, 0, 0], 0.5, 1.3, 1.3); p.disc([0.25, 0, 0.65], 'x', 0.52, 'top lite')
+      for (let i = 0; i < 6; i++) p.line([[0.25, 0, 0.65], [0.25, 0.48 * Math.cos(i * Math.PI / 3), 0.65 + 0.48 * Math.sin(i * Math.PI / 3)]])
+      p.disc([0.25, 0, 0.65], 'x', 0.12, 'top dark')
+    },
+    sensor: (p) => { p.rod([0, 0, 0], 'z', 0.55, 0.05, 'metal'); p.box([0, 0, 0.55], 0.5, 0.5, 0.4); p.disc([0, 0.25, 0.75], 'y', 0.06, 'top dark') },
+    boiler: (p) => {
+      p.box([0, 0, 0], 1.2, 1.2, 1.5); p.rod([-0.25, -0.25, 1.5], 'z', 0.45, 0.16, 'metal')
+      p.disc([0, 0.6, 0.45], 'y', 0.2, 'flame'); p.face('top dark', [[-0.35, 0.6, 1.02], [0.35, 0.6, 1.02], [0.35, 0.6, 1.3], [-0.35, 0.6, 1.3]])
+    },
+    radiator: (p) => { for (let i = 0; i < 7; i++) p.box([0, -0.6 + i * 0.2, 0.15], 0.18, 0.14, 0.95) },
+    coil: (p) => {
+      p.box([0, 0, 0], 0.35, 1.3, 1.2)
+      p.line([0.2, 0.4, 0.6, 0.8, 1].flatMap((z, i) => (i % 2 ? [[0.175, 0.5, z], [0.175, -0.5, z]] : [[0.175, -0.5, z], [0.175, 0.5, z]])))
+    },
+    damper: (p) => {
+      p.box([0, 0, 0], 0.3, 1.3, 1.2); p.face('top lite', [[0.15, -0.55, 0.1], [0.15, 0.55, 0.1], [0.15, 0.55, 1.1], [0.15, -0.55, 1.1]])
+      ;[0.22, 0.47, 0.72, 0.97].forEach((z) => p.face('top metal', [[0.15, -0.55, z - 0.07], [0.15, 0.55, z - 0.07], [0.15, 0.55, z + 0.07], [0.15, -0.55, z + 0.07]]))
+    },
+    motor: (p) => {
+      p.box([0, -0.05, 0], 0.7, 0.7, 0.08, 'metal'); p.rod([0, -0.5, 0.45], 'y', 0.9, 0.38); p.rod([0, 0.4, 0.45], 'y', 0.3, 0.08, 'metal'); p.box([0, -0.05, 0.82], 0.35, 0.4, 0.15, 'dark')
+    },
+    drive: (p) => {
+      p.box([0, 0, 0], 0.8, 0.5, 1.3); p.face('top dark', [[-0.25, 0.25, 0.85], [0.25, 0.25, 0.85], [0.25, 0.25, 1.15], [-0.25, 0.25, 1.15]])
+      ;[-0.15, 0, 0.15].forEach((x) => p.disc([x, 0.25, 0.6], 'y', 0.05, 'top dark')); [0.2, 0.3].forEach((z) => p.line([[-0.28, 0.25, z], [0.28, 0.25, z]]))
+    },
+  }
+  Object.entries(MODELS).forEach(([kind, draw]) => { SHAPES[kind] = (g, s) => draw(parts(g, s)) })
+  SHAPES.person = (g, s) => {
+    const body = svg('g', { class: 'person' }, g)
+    svg('rect', { x: -7 * s, y: -26 * s, width: 14 * s, height: 26 * s, rx: 7 * s }, body); svg('circle', { cx: 0, cy: -33 * s, r: 7.5 * s }, body)
+  }
+  SHAPES.neuron = (g, s) => { svg('ellipse', { class: 'shade', cx: 0, cy: 0, rx: 18 * s, ry: 7 * s }, g); svg('circle', { class: 'top', cx: 0, cy: -21 * s, r: 21 * s }, g) }
 
   const pill = (parent, y, cls) => {
     const g = svg('g', { class: `pill ${cls}`, transform: `translate(0,${y})` }, parent)

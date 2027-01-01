@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- Every model scene.js can draw, to look at after changing one: http://127.0.0.1:8765/tools/models.html -->
+<meta charset="utf-8">
+<title>Models</title>
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="stylesheet" href="../assets/scene.css">
+<body style="padding:16px;max-width:1300px">
+<div id="scene"></div>
+<script src="../assets/scene.js"></script>
+<script>
+const KINDS = ['box', 'cell', 'cylinder', 'slab', 'crowd', 'person', 'server', 'database', 'screen', 'switch', 'controller', 'panel', 'drive', 'motor', 'neuron',
+  'sensor', 'valve', 'valve3', 'pump', 'fan', 'boiler', 'radiator', 'coil', 'damper', 'room']
+const COLORS = ['blue', 'yellow', 'green', 'red', 'grey', 'white']
+const nodes = {}
+KINDS.forEach((kind, i) => { const u = (i % 5) * 4.4, v = Math.floor(i / 5) * 8.4; nodes[kind] = { at: [(u + v) / 2, (v - u) / 2], kind, color: COLORS[i % 6], label: kind } })
+scene('#scene', { nodes, steps: [{ name: 'Models', text: '' }, { name: 'States', text: '', state: Object.fromEntries(KINDS.map((k, i) => [k, ['on', 'hot', 'ok', 'off'][i % 4]])) }] })
+</script>

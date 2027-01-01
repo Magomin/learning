@@ -9,11 +9,11 @@ const SHORT = ['te', 'v3v', 'pompe', 'sonde', 'emet', 'c1', 'te']
 const PIPES = ['chaud', 'emet', 'c1', 'te', 'c2']
 window.SCENE = {
   nodes: {
-    chaud: { at: P(0, 0), color: 'red', label: 'Chaudière' },
-    v3v: { at: P(3.6, 0), color: 'grey', size: 0.7, label: 'Vanne 3 voies' },
-    pompe: { at: P(6.2, 0), kind: 'cylinder', color: 'green', size: 0.8, label: 'Pompe' },
-    sonde: { at: P(8.4, 0), kind: 'cell', size: 0.5, color: 'yellow', label: 'Sonde départ' },
-    emet: { at: P(12, 0), dims: [0.5, 1.6, 1], color: 'red', label: 'Émetteurs' },
+    chaud: { at: P(0, 0), kind: 'boiler', color: 'red', label: 'Chaudière' },
+    v3v: { at: P(3.6, 0), kind: 'valve3', color: 'grey', label: 'Vanne 3 voies' },
+    pompe: { at: P(6.2, 0), kind: 'pump', color: 'green', label: 'Pompe' },
+    sonde: { at: P(8.4, 0), kind: 'sensor', color: 'yellow', label: 'Sonde départ' },
+    emet: { at: P(12, 0), kind: 'radiator', color: 'red', size: 1.2, label: 'Émetteurs' },
     c1: { at: P(7, 5), kind: 'cell', size: 0.25, color: 'grey' },
     te: { at: P(-1.4, 5), kind: 'cell', size: 0.4, color: 'blue', label: 'Retour' },
     c2: { at: P(-5, 5), kind: 'cell', size: 0.25, color: 'grey' },

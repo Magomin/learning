@@ -12,7 +12,7 @@ Matthieu's lessons, every subject in one site, published at https://magomin.gith
   - `subject.js`: its chapters and its lessons. The sidebar, the home and the subject's page are drawn from it: a lesson missing from it cannot be reached.
   - `index.html`: the subject's page, its whole programme. The same file in every subject but for its name and `data-subject`.
   - `lessons/NNNN-name.html` with its scene's data in `lessons/NNNN-name.js` (it sets `window.SCENE`; the home reuses it as the subject's picture).
-- `tools/sheet.sh`, `tools/sheet.html`: every step of one lesson in a single screenshot, to check it.
+- `tools/sheet.sh`, `tools/sheet.html`: every step of one lesson in a single screenshot, to check it. `tools/models.html`: every model the scenes can draw.
 
 New lessons go to AI Engineering and BMS first (Matthieu, 2027-01-01: « concentre tout sur AI Engineering et BMS »). AI Engineering follows the repo's lessons in order, one of ours per lesson of the repo. The BMS programme was drawn up here: it is the `planned` lists of `bms/subject.js`, his to correct. A chapter's `planned` (a title, or `[title, folder in the repo]`) shows on the subject's page as lessons to come; a planned lesson that gets written moves into `lessons`.
 
@@ -25,6 +25,7 @@ New lessons go to AI Engineering and BMS first (Matthieu, 2027-01-01: « concent
 - A new lesson gets its line in its subject's `subject.js`, under its chapter, with a `pitch` (one sentence) and `preview` (the step its picture freezes on, counted from 0). A new subject is a new folder with its `subject.js` and `index.html`, and its id added to `assets/course.js`.
 - A lesson is written for Matthieu's mission, in French, in his words. The free courses named as sources are read, cited and linked; their text and pictures are never copied.
 - Each answer of a quiz has the same number of words, and the right answer is not always in the same place. A figure in a scene comes from the cited source, or the lesson says it is an invented example.
+- A node that stands for a real object (a valve, a pump, a server, a controller) takes its model as `kind`, never a plain box (Matthieu, 2027-01-01). `tools/models.html` shows every model; a missing one is added to `MODELS` in `assets/scene.js`. Plain solids are for what has no shape: a number, a cell, a message.
 - A scene file that declares a `const` wraps its code in a `{ … }` block: the home loads several scene files in one page, and two top-level names that match stop the second one. `name:` appears only on a step's line (`tools/sheet.sh` counts the steps with it).
 - A change to `scene.js` or `scene.css` is copied back to `cadlan-hub/setup/claude/skills/teach/kit/`.
 - The look is one decision, recorded at the top of `assets/app.css` (style `achromatic-ledger` of the `design-taste-frontend` skill): no colour in the chrome, colour only in the scenes. A page that needs another look goes through that skill, not around it.
