@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flow matching et reflow · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Generative AI</p>
+<h1>Flow matching et reflow</h1>
+<p class="lede">Ce que tu gagnes : expliquer pourquoi un modèle de flow matching a encore besoin de plusieurs pas alors qu'on l'entraîne sur des droites, et refaire à la main le reflow qui le ramène à un seul pas.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>On entraîne sur des droites, mais chaque donnée reçoit un bruit <b>au hasard</b> : les droites se croisent. Là où deux droites se croisent, le réseau répond la <b>moyenne</b> de leurs vitesses, et le chemin qu'il apprend est courbe.</li>
+<li>Un chemin courbe demande plusieurs pas d'Euler, <b>x ← x − dt × v</b>. Dans l'exemple : 1 pas arrive sur 0, 2 pas sur 1,52, 4 pas sur 2,00.</li>
+<li><b>Reflow</b> (rectified flow) : générer avec le modèle 1, garder les couples (bruit, arrivée), entraîner un modèle 2 dessus. Ces droites ne se croisent plus : une seule cible par point, et un pas suffit.</li>
+<li>Le prix : une génération complète par paire, et le modèle 2 hérite des arrivées du modèle 1, bonnes ou mauvaises.</li>
+<li>Le reste en une ligne : le dépôt compte t = 0 à la donnée et t = 1 au bruit (certains articles font l'inverse) ; SD3 tire t plus souvent vers le milieu (<i>logit-normal</i>) ; le <i>classifier-free guidance</i> reste valable, v = (1 + w) × v<sub>avec</sub> − w × v<sub>sans</sub> ; les modèles en 1 à 4 pas (Flux schnell, SD3-Turbo) ajoutent une distillation.</li>
+</ul>
+<p class="cite">La droite, la vitesse cible et le pas d'Euler en deux dimensions, ainsi que le réseau DiT, sont dans <a href="0094-diffusion-transformers-rectified-flow.html">Diffusion Transformers et rectified flow</a> ; cette leçon-ci ajoute le croisement des droites et le reflow.</p>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/08-generative-ai/13-flow-matching-rectified-flows">AI Engineering from Scratch, « Flow Matching &amp; Rectified Flows »</a> (phase 08, leçon 13). La droite, la vitesse cible, le pas d'Euler, l'essai à deux valeurs −2 et +2 comparé en 1, 2, 4 et 20 pas, la procédure de reflow et son coût en viennent. Les données exactement égales à −2 et +2, les quatre bruits et leurs paires sont un exemple inventé ici ; les chemins et les arrivées (0, 1,52, 2,00) sont calculés ici pour un réseau idéal, qui répond en chaque point la vitesse moyenne des droites qui y passent, et ne sont pas des chiffres du dépôt.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2209.03003">Liu, Gong, Liu (2022), « Flow Straight and Fast: Learning to Generate and Transfer Data with Rectified Flow »</a>, cité par le dépôt pour le rectified flow.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Flow matching sur un seul nombre : x<sub>t</sub> = (1 − t) × donnée + t × bruit, et la cible du réseau est v = bruit − donnée. Deux paires tirées au hasard, (donnée −1, bruit 1) et (donnée 1, bruit −1), passent toutes deux en x = 0 à t = 0,5. Quelle réponse du réseau en ce point minimise la MSE ?</p>
+<button type="button">2</button>
+<button type="button" data-right>0</button>
+<button type="button">−2</button>
+<p class="why">Les cibles valent 1 − (−1) = 2 et −1 − 1 = −2. Le réseau ne donne qu'une réponse par point (x, t) : celle qui minimise la moyenne des écarts au carré est la moyenne des cibles, (2 − 2) / 2 = 0. Répondre 2 ou −2 serait juste pour une paire et faux de 4 pour l'autre.</p>
+</div>
+<div class="quiz">
+<p>Rectified flow : après un premier modèle de flow matching, on fait un <i>reflow</i> puis on entraîne un deuxième modèle. Qu'est-ce que le reflow change pour ce deuxième modèle ?</p>
+<button type="button" data-right>Les paires bruit–donnée</button>
+<button type="button">La loss utilisée</button>
+<button type="button">Le réseau lui-même</button>
+<p class="why">Le reflow remplace les paires tirées au hasard par les couples (bruit, arrivée du modèle 1 parti de ce bruit). La loss reste la même MSE sur la vitesse, et le réseau peut garder la même forme. Ce sont ces nouvelles paires, dont les droites ne se croisent plus, qui redressent le chemin.</p>
+</div>
+<div class="quiz">
+<p>Après un reflow, le bruit 1,2 est apparié à la donnée −3 et aucune autre droite ne passe par ce bruit : le modèle 2 y répond donc v = bruit − donnée. Tu génères en un seul pas, x ← x − dt × v avec dt = 1. Où arrives-tu ?</p>
+<button type="button">4,2</button>
+<button type="button">5,4</button>
+<button type="button" data-right>−3</button>
+<p class="why">v = 1,2 − (−3) = 4,2, puis x = 1,2 − 1 × 4,2 = −3 : pile la donnée. 4,2 est la vitesse, pas une position ; 5,4 ajoute la vitesse au lieu de la retrancher et repart du mauvais côté.</p>
+</div>
+<div class="quiz">
+<p>Tu génères par la méthode d'Euler, x ← x − dt × v, en deux pas de dt = 0,5 à partir du bruit x = 1. Le réseau répond v = 1 au départ, puis v = −4 à mi-chemin. Où arrives-tu ?</p>
+<button type="button" data-right>2,5</button>
+<button type="button">−1,5</button>
+<button type="button">3</button>
+<p class="why">Premier pas : 1 − 0,5 × 1 = 0,5. Deuxième pas : 0,5 − 0,5 × (−4) = 0,5 + 2 = 2,5. On trouve −1,5 en oubliant que retrancher une vitesse négative fait monter ; 3 en appliquant seulement la deuxième vitesse depuis le départ.</p>
+</div>
+<div class="quiz">
+<p>Deux droites de flow matching, x<sub>t</sub> = (1 − t) × donnée + t × bruit : la paire (donnée 4, bruit −1) et la paire (donnée −4, bruit 1). À quel temps t se croisent-elles ?</p>
+<button type="button">0,5</button>
+<button type="button">0,2</button>
+<button type="button" data-right>0,8</button>
+<p class="why">La première vaut 4 − 5t, la seconde −4 + 5t. Égales quand 10t = 8, soit t = 0,8 : là, 0,2 × 4 + 0,8 × (−1) = 0 pour l'une et 0,2 × (−4) + 0,8 × 1 = 0 pour l'autre. À t = 0,5 elles valent 1,5 et −1,5 : pas encore croisées.</p>
+</div>
+<div class="quiz">
+<p>Pour un reflow, tu fabriques 50 000 paires (bruit, arrivée). Chaque paire demande une génération complète du modèle 1, en 20 pas d'Euler. Combien d'appels au réseau cela coûte-t-il ?</p>
+<button type="button">50 000</button>
+<button type="button" data-right>1 million</button>
+<button type="button">2 500</button>
+<p class="why">Un appel au réseau par pas : 50 000 × 20 = 1 000 000. C'est le prix du reflow, à payer avant même d'entraîner le modèle 2 ; le dépôt conseille de ne le faire que si tu as vraiment besoin de générer en 1 ou 2 pas.</p>
+</div>
+<div class="quiz">
+<p>Pour aller vite, tu fabriques les paires d'un reflow avec un seul pas d'Euler du modèle 1. Depuis le bruit pur, ce pas unique atterrit toujours sur la moyenne des données. Que saura faire le modèle 2 entraîné sur ces paires ?</p>
+<button type="button">Aller vite vers les données</button>
+<button type="button" data-right>Aller vite vers la moyenne</button>
+<button type="button">Rien, car sa loss diverge</button>
+<p class="why">Le modèle 2 apprend les droites (bruit, arrivée) qu'on lui donne. Si toutes les arrivées sont la moyenne, il apprend à y aller tout droit, en un pas, et ne produit jamais une vraie donnée. Le reflow redresse le chemin du modèle 1, il ne corrige pas ses arrivées : les paires se génèrent avec assez de pas.</p>
+</div>
+<div class="quiz">
+<p>Avec une vitesse, le <i>classifier-free guidance</i> (forcer le respect du prompt) s'écrit v = (1 + w) × v<sub>avec</sub> − w × v<sub>sans</sub>, les réponses du réseau avec et sans le prompt. Ici v<sub>avec</sub> = −2, v<sub>sans</sub> = 1 et w = 2. Que vaut v ?</p>
+<button type="button" data-right>−8</button>
+<button type="button">−6</button>
+<button type="button">−4</button>
+<p class="why">(1 + 2) × (−2) − 2 × 1 = −6 − 2 = −8. On trouve −6 en multipliant v<sub>avec</sub> par w au lieu de 1 + w ; −4 en ajoutant le second terme au lieu de le retrancher.</p>
+</div>
+<div class="quiz">
+<p>En flow matching sur un seul nombre, les droites d'entraînement (paires tirées au hasard) se croisent. Pourtant deux chemins de génération du réseau appris ne se croisent jamais. Pourquoi ?</p>
+<button type="button">Le bruit est tiré après</button>
+<button type="button">Les pas sont trop petits</button>
+<button type="button" data-right>Une seule vitesse par point</button>
+<p class="why">Le réseau est une fonction : en un point (x, t) il répond une seule vitesse. Deux chemins qui se toucheraient repartiraient donc ensemble, ils ne peuvent pas se traverser. Les droites d'entraînement, elles, sont tracées paire par paire, sans cette contrainte ; là où elles se croisent, le réseau répond leur moyenne et le chemin se courbe.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0173-flow-matching-et-reflow.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

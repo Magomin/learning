@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inpainting, outpainting et retouche · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Generative AI</p>
+<h1>Inpainting, outpainting et retouche</h1>
+<p class="lede">Ce que tu gagnes : régénérer à la main un seul pixel d'une photo en gardant les autres intacts, retourner le même calcul pour agrandir l'image, et choisir le pas de départ d'une retouche sans masque. Tu sais déjà <a href="0081-modeles-de-diffusion.html">bruiter et débruiter une image</a> et <a href="0082-stable-diffusion.html">suivre un run de Stable Diffusion</a> ; ici on ne génère plus une image neuve, on en corrige une qui existe.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le masque vaut 1 là où on régénère, 0 là où on garde. Règle finale, pixel par pixel : <b>résultat = masque × généré + (1 − masque) × photo</b>.</li>
+<li>Pendant la génération, à chaque pas, les pixels gardés sont écrasés par la photo bruitée au niveau de ce pas (part d'image × pixel + part de bruit × ε). Le réseau débruite toute la grille : le trou se remplit d'après ses voisins.</li>
+<li>Un vrai modèle d'inpainting est réentraîné avec <b>9 canaux</b> en entrée : 4 du latent bruité, 4 de la photo encodée, 1 du masque. Il sait où est le trou, donc moins de coutures.</li>
+<li><i>Outpainting</i> : la photo au milieu d'une toile plus grande, le masque à 1 sur les cases nouvelles. <i>SDEdit</i> : pas de masque, on bruite toute la photo jusqu'à un pas t puis on débruite avec un autre prompt ; t bas garde la photo, t haut la perd.</li>
+<li>Le reste de la leçon du dépôt en une ligne : InstructPix2Pix est réentraîné sur des triplets (image, consigne, image retouchée) et prend une consigne comme « make it sunset » ; RePaint renvoie de temps en temps la grille vers plus de bruit pour effacer les coutures ; SAM fabrique le masque à partir d'un clic ; contre une couture, élargir le masque de 8 à 16 pixels ; sur un petit masque, baisser la guidance.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/08-generative-ai/09-inpainting-outpainting-editing">AI Engineering from Scratch, « Inpainting, Outpainting &amp; Image Editing »</a> (phase 08, leçon 09). La boucle de réinjection, les 9 canaux, l'outpainting comme masque retourné, SDEdit et ses trois points de départ en viennent. Les parts d'image et de bruit sont recalculées ici avec le schedule de la leçon de diffusion du dépôt (β de 0,0001 à 0,02 sur 1 000 pas). La photo 3 × 3, les bruits, les réponses du réseau, la toile 3 × 5 et tous les chiffres des quiz sont des exemples inventés.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://arxiv.org/abs/2201.09865">Lugmayr et al., 2022, <i>RePaint: Inpainting using Denoising Diffusion Probabilistic Models</i></a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Inpainting, à un pas où la part d'image vaut 0,6 et la part de bruit 0,8. Un pixel hors masque vaut 1 sur la photo ; le bruit frais tiré pour lui vaut −0,5. Quelle valeur reçoit-il avant l'appel du réseau ?</p>
+<button type="button">1</button>
+<button type="button" data-right>0,2</button>
+<button type="button">−0,5</button>
+<p class="why">Part d'image × pixel + part de bruit × ε = 0,6 × 1 + 0,8 × (−0,5) = 0,6 − 0,4 = 0,2. Ni la photo propre (1), ni le bruit seul (−0,5) : la photo bruitée au niveau du pas.</p>
+</div>
+<div class="quiz">
+<p>Règle de collage : résultat = masque × généré + (1 − masque) × photo. Sur trois pixels : masque (0 ; 1 ; 0), photo (0,4 ; −0,8 ; 0,2), généré (0,1 ; 0,3 ; 0,9). Quel est le résultat ?</p>
+<button type="button" data-right>(0,4 ; 0,3 ; 0,2)</button>
+<button type="button">(0,1 ; −0,8 ; 0,9)</button>
+<button type="button">(0,1 ; 0,3 ; 0,9)</button>
+<p class="why">Masque à 0 : on garde la photo (0,4 et 0,2). Masque à 1 : on prend le généré (0,3). La deuxième réponse retourne le masque, la troisième oublie de recoller la photo.</p>
+</div>
+<div class="quiz">
+<p>Inpainting par réinjection. À un pas où la grille est presque du bruit pur, quelqu'un colle les pixels gardés propres, sans les bruiter. Qu'est-ce qui cloche ?</p>
+<button type="button">Le masque ne sert plus</button>
+<button type="button">Le trou reste toujours vide</button>
+<button type="button" data-right>Deux niveaux de bruit mêlés</button>
+<p class="why">Le réseau a été entraîné sur des grilles bruitées partout au niveau du pas qu'on lui annonce. Des pixels propres à côté d'un trou très bruité, il n'en a jamais vu : il faut bruiter la photo au niveau du pas avant de la réinjecter.</p>
+</div>
+<div class="quiz">
+<p>Un modèle d'inpainting reçoit le latent bruité (4 canaux), la photo encodée (4 canaux) et le masque (1 canal), chacun en 32 × 32. Combien de nombres en entrée ?</p>
+<button type="button">4 096</button>
+<button type="button">8 192</button>
+<button type="button" data-right>9 216</button>
+<p class="why">4 + 4 + 1 = 9 canaux, et 9 × 32 × 32 = 9 216. 4 096 ne compte que le latent bruité ; 8 192 oublie le canal du masque.</p>
+</div>
+<div class="quiz">
+<p>Outpainting : une photo de 4 × 4 pixels est posée au milieu d'une toile de 6 × 8. Combien de cases le masque met-il à 1 ?</p>
+<button type="button" data-right>32</button>
+<button type="button">16</button>
+<button type="button">48</button>
+<p class="why">La toile a 6 × 8 = 48 cases, la photo en occupe 16 : 48 − 16 = 32 cases nouvelles à générer. 16, ce sont les cases gardées, où le masque vaut 0.</p>
+</div>
+<div class="quiz">
+<p>SDEdit sur un modèle de diffusion à 500 pas. On bruite la photo jusqu'à t / T = 0,4, puis on débruite jusqu'à 0. Combien de pas de débruitage ?</p>
+<button type="button">300</button>
+<button type="button" data-right>200</button>
+<button type="button">500</button>
+<p class="why">0,4 × 500 = 200 : on part du pas 200 et on descend à 0. Les 300 pas du haut, ceux où l'image n'est presque que du bruit, ne sont pas refaits : c'est ce qui conserve la photo.</p>
+</div>
+<div class="quiz">
+<p>Après une retouche SDEdit d'un portrait, le visage n'est plus celui de la personne et la pose a changé. Quelle cause ?</p>
+<button type="button" data-right>Pas de départ trop haut</button>
+<button type="button">Pas de départ trop bas</button>
+<button type="button">Masque tracé trop au large</button>
+<p class="why">Plus le pas de départ est haut, moins il reste de part d'image : le réseau réinvente presque tout. Un départ trop bas donnerait l'inverse, une photo à peine changée. Et SDEdit n'a pas de masque.</p>
+</div>
+<div class="quiz">
+<p>Inpainting par réinjection, avec un modèle qui n'a pas été réentraîné pour ça : une ligne visible suit le bord du masque. Quel remède ?</p>
+<button type="button">Monter très fort la guidance</button>
+<button type="button" data-right>Élargir un peu le masque</button>
+<button type="button">Réduire le masque au minimum</button>
+<p class="why">Le dépôt conseille d'élargir le masque de 8 à 16 pixels, ou de passer à un modèle d'inpainting à 9 canaux, qui sait où est le trou. Une guidance forte sur un petit masque donne au contraire une tache saturée.</p>
+</div>
+<div class="quiz">
+<p>Photo d'une chaise vide devant un mur. Tu masques l'assise pour y faire apparaître un chat, avec un modèle d'inpainting. Quel prompt lui donner ?</p>
+<button type="button">un chat, seul, sans rien autour</button>
+<button type="button">remplace cette zone par un chat</button>
+<button type="button" data-right>un chat assis sur une chaise</button>
+<p class="why">Le prompt d'un inpainting décrit toute l'image voulue, pas seulement le contenu du trou : le réseau débruite la grille entière. Une consigne comme « remplace… » est faite pour un modèle entraîné sur des consignes, InstructPix2Pix par exemple.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0169-inpainting-outpainting-et-retouche.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
