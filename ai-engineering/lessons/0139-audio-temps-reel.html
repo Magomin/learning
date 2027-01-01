@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio en temps réel · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>Audio en temps réel : traiter 20 ms avant les 20 suivantes</h1>
+<p class="lede">Ce que tu gagnes : additionner le budget de latence d'un assistant vocal étage par étage, suivre à la main un ring buffer qui déborde, décider « parole ou silence » sur une trame, et dire si une coupure de parole ou un paquet en retard tient dans les temps.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La note d'un système vocal, c'est sa <b>latence</b> : 230 ms entre humains, robotique au-delà de 500 ms, cassé au-delà de 1 500 ms. Budget du dépôt : micro 20 + VAD 10 + ASR 150 + LLM 100 + TTS 100 + sortie 20 = 400 ms.</li>
+<li>Le son circule en <b>trames</b> de taille fixe : 20 ms à 16 kHz = 320 mesures. Chaque étage doit finir sa trame avant la suivante.</li>
+<li>Le <b>ring buffer</b> sépare celui qui écrit de celui qui lit. Ce qui attend dedans est du retard : taille = retard maximal × cadence, et pas plus. Plein, il écrase la trame la plus vieille.</li>
+<li>Le <b>VAD</b> ferme la porte sur le silence (énergie de la trame contre un seuil), le <b>streaming</b> fait travailler chaque étage sur des résultats partiels, le <b>barge-in</b> coupe le TTS et jette la suite du LLM en moins de 100 ms.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : le <i>jitter buffer</i> (60 à 80 ms) contre les paquets en désordre ; l'annulation d'écho (AEC), sans quoi le micro réentend la voix de l'assistant ; le transport WebRTC avec Opus (trames de 20 ms, 48 kHz) ; chauffer le TTS avant le premier tour (100 à 200 ms au premier appel) ; des morceaux de TTS d'environ 320 ms ; garder Python hors du fil audio.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/11-real-time-audio-processing">AI Engineering from Scratch, « Real-Time Audio Processing »</a> (phase 06, leçon 11). Les seuils 230, 500 et 1 500 ms, les latences de Moshi, de GPT-4o-realtime et des chaînes de 2022, le budget de 400 ms, la trame de 320 mesures, la règle de taille du ring buffer, le VAD par énergie et son seuil 0,01, les blocs de 320 ms, les 100 ms du barge-in et les 60 à 80 ms du jitter buffer en viennent. Le ring de 4 cases et ses trames t1 à t6, les deux trames de 4 mesures, la phrase « allume la lumière », la coupure à 200 ms arrêtée à 260 ms et les quatre paquets (30, 70, 25, 40 ms) sont des exemples inventés ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2307.14743">Macháček et al., 2023, « Whisper-Streaming »</a>, cité par la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un micro de téléphone mesure le son 8 000 fois par seconde (8 kHz) et le livre par trames de 30 ms. Combien de mesures contient une trame ?</p>
+<button type="button">267 mesures</button>
+<button type="button" data-right>240 mesures</button>
+<button type="button">24 mesures</button>
+<p class="why">30 ms = 0,030 s, et 0,030 × 8 000 = 240. Répondre 267, c'est diviser 8 000 par 30 ; 24, c'est prendre 30 ms pour 0,003 s.</p>
+</div>
+<div class="quiz">
+<p>Règle : au-delà de 500 ms de latence un assistant vocal paraît robotique, au-delà de 1 500 ms il paraît cassé. Tes étages mesurent : micro 20 ms, VAD 10, ASR 200, LLM 150, TTS 120, sortie 20. Verdict ?</p>
+<button type="button" data-right>520 ms, paraît robotique</button>
+<button type="button">470 ms, reste fluide</button>
+<button type="button">520 ms, paraît cassé</button>
+<p class="why">20 + 10 + 200 + 150 + 120 + 20 = 520 ms : au-dessus de 500, loin de 1 500. Trouver 470, c'est oublier des étages (le micro, le VAD et la sortie font 50 ms à eux trois).</p>
+</div>
+<div class="quiz">
+<p>Ton budget total est de 400 ms. « Pour être tranquille », tu attends d'avoir 500 ms de son dans le buffer avant de le passer à l'ASR (la parole vers le texte). Qu'obtiens-tu ?</p>
+<button type="button">Un son bien plus net qu'avant</button>
+<button type="button">Un ASR deux fois plus rapide</button>
+<button type="button" data-right>Au moins 500 ms de retard</button>
+<p class="why">Le son qui attend dans le buffer est du retard pur : la réponse ne peut plus partir avant 500 ms, plus tout le reste. Le budget est déjà dépassé avant que l'ASR ait commencé.</p>
+</div>
+<div class="quiz">
+<p>Un ring buffer a 3 cases d'une trame. On écrit case 0, 1, 2, puis on reboucle sur la case 0, et écrire sur une case pleine l'écrase. Le lecteur est bloqué et n'a rien lu. Le micro écrit t1, t2, t3, t4, t5. Que contiennent les cases 0, 1, 2 ?</p>
+<button type="button">t3, t4, t5</button>
+<button type="button">t1, t2, t3</button>
+<button type="button" data-right>t4, t5, t3</button>
+<p class="why">t1, t2, t3 remplissent les cases 0, 1, 2. t4 reboucle sur la case 0 et écrase t1, t5 écrase t2 en case 1. Rien ne glisse : les trames restent dans leur case, d'où t4, t5, t3. Deux trames jamais lues sont perdues.</p>
+</div>
+<div class="quiz">
+<p>Un VAD par énergie : moyenne des mesures au carré, comparée au seuil au carré. Seuil 0,02. Trame de 4 mesures : 0,03 ; −0,01 ; 0,01 ; −0,03. Énergie et décision ?</p>
+<button type="button" data-right>0,0005 : parole</button>
+<button type="button">0,0005 : silence</button>
+<button type="button">0,002 : parole</button>
+<p class="why">Carrés : 0,0009 + 0,0001 + 0,0001 + 0,0009 = 0,002 ; divisé par 4 : 0,0005. Seuil au carré : 0,02² = 0,0004. 0,0005 &gt; 0,0004 : parole. Répondre « silence », c'est comparer 0,0005 à 0,02 sans le mettre au carré.</p>
+</div>
+<div class="quiz">
+<p>Cinq paquets audio traversent le réseau avec des retards de 45, 20, 90, 60 et 35 ms. Le jitter buffer garde chaque paquet 50 ms avant de le jouer : un paquet plus en retard que ça arrive trop tard. Combien manquent à l'écoute ?</p>
+<button type="button">1 paquet</button>
+<button type="button" data-right>2 paquets</button>
+<button type="button">3 paquets</button>
+<p class="why">90 ms et 60 ms dépassent 50 ms : 2 paquets arrivent après leur tour, 2 trous. Les trois autres (45, 20, 35) sont là à temps. Passer le buffer à 90 ms les sauverait tous, au prix de 40 ms de latence en plus.</p>
+</div>
+<div class="quiz">
+<p>Le haut-parleur et le micro d'un assistant vocal sont dans la même pièce. Dès qu'il parle, l'assistant transcrit sa propre voix et se répond à lui-même. Quelle est la cause ?</p>
+<button type="button" data-right>Aucune annulation d'écho active</button>
+<button type="button">Le jitter buffer déborde</button>
+<button type="button">Des trames trop courtes</button>
+<p class="why">Le son du haut-parleur rentre par le micro, le VAD y voit de la parole et l'ASR le transcrit. L'annulation d'écho (AEC) retire du micro ce que l'assistant est en train de jouer. Le jitter buffer ne concerne que les paquets du réseau.</p>
+</div>
+<div class="quiz">
+<p>Règle : entre le début de ta voix et l'arrêt du son de l'assistant, moins de 100 ms. Ton système attend 2 trames de 20 ms pour être sûr que tu parles, met 30 ms à annuler le TTS (le texte vers la voix), et 50 ms de son déjà envoyés au haut-parleur sont joués quand même. Verdict ?</p>
+<button type="button">80 ms : c'est bon</button>
+<button type="button" data-right>120 ms : trop lent</button>
+<button type="button">120 ms : c'est bon</button>
+<p class="why">2 × 20 + 30 + 50 = 120 ms, au-dessus des 100 ms : l'assistant te parle dessus et paraît sourd. Trouver 80, c'est oublier les 40 ms d'attente du VAD.</p>
+</div>
+<div class="quiz">
+<p>Tu dis une phrase de 3 secondes. Un ASR classique attend la fin de la phrase pour commencer ; un ASR en streaming rend un texte partiel toutes les 320 ms. Aucun des deux ne calcule plus vite que l'autre. Pourquoi le second fait-il gagner du temps ?</p>
+<button type="button">Il saute les trames de silence</button>
+<button type="button">Il compresse le son du micro</button>
+<button type="button" data-right>Il travaille pendant que tu parles</button>
+<p class="why">Quand tu finis ta phrase, presque tout est déjà transcrit, et les étages suivants ont pu commencer sur les textes partiels. Sauter le silence est le travail du VAD, pas du streaming.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0139-audio-temps-reel.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

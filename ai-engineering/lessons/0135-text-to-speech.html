@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synthèse vocale (TTS) · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>Synthèse vocale (TTS)</h1>
+<p class="lede">Ce que tu gagnes : suivre un texte jusqu'au son à travers les trois étages d'un TTS, et calculer à la main combien de trames et de mesures audio il produit.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Trois étages : le <b>frontend</b> (texte normalisé, puis phonèmes), le <b>modèle acoustique</b> (phonèmes vers mel spectrogram), le <b>vocoder</b> (mel vers waveform). Les modèles récents fondent les deux derniers en un seul, mais ce découpage reste celui qui sert à trouver une panne.</li>
+<li>Les comptes : durée = somme des trames × durée d'une trame ; mesures audio = trames × mesures par trame. Exemple : 22 trames de 12,5 ms = 275 ms, et 22 × 300 = 6600 mesures à 24 000 Hz.</li>
+<li>Normaliser <b>avant</b> de phonémiser (« 6 », « 2026 », « Dr. »), et prévoir un modèle de secours lettres-vers-sons pour les noms propres inconnus.</li>
+<li><i>Autoregressive</i> (Tacotron 2) : une trame après l'autre, lent. Avec des durées prédites (FastSpeech 2) : toutes les trames en une passe. On contrôle la voix par le CER (un ASR la relit) et le MOS (des auditeurs notent de 1 à 5).</li>
+<li>Le dépôt couvre aussi : VITS (tout en un seul modèle), F5-TTS (335 M de paramètres, clone une voix avec 5 s d'exemple), Kokoro (82 M, tourne sur CPU, anglais), l'histoire des vocoders de WaveNet à HiFi-GAN, et deux pièges de sortie : couper le signal entre −1 et 1, et rééchantillonner quand la suite attend 16 kHz au lieu de 24 kHz.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/07-text-to-speech">AI Engineering from Scratch, « Text-to-Speech (TTS) »</a> (phase 06, leçon 07). Les trois étages, la phrase « … at 6 pm », les durées par phonème et la trame de 12,5 ms (300 mesures à 24 kHz) de son code, les 80 bandes du mel, Tacotron 2 contre FastSpeech 2 et le tableau des CER en viennent. Le suivi du seul mot « six », les cases allumées du mel et la forme de la waveform sont des exemples inventés ici ; les totaux (22 trames, 275 ms, 1760, 6600) sont recalculés.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2010.05646">Kong, Kim, Bae (2020), « HiFi-GAN »</a>, l'article du vocoder que le dépôt donne en lecture.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un prédicteur de durées donne 4, 7 et 5 trames à trois phonèmes. Une trame dure 12,5 ms. Combien de temps dure l'audio produit ?</p>
+<button type="button" data-right>200 ms</button>
+<button type="button">37,5 ms</button>
+<button type="button">16 ms</button>
+<p class="why">4 + 7 + 5 = 16 trames, et 16 × 12,5 = 200 ms. 37,5 ms compte une trame par phonème ; 16 est le nombre de trames, pas une durée.</p>
+</div>
+<div class="quiz">
+<p>Un modèle acoustique sort un mel de 30 trames, 80 bandes chacune. Le vocoder rend 300 mesures audio par trame. Combien de mesures dans le fichier son ?</p>
+<button type="button">2400</button>
+<button type="button">380</button>
+<button type="button" data-right>9000</button>
+<p class="why">30 × 300 = 9000 mesures. 2400 = 30 × 80 est la taille du mel, ce qui entre dans le vocoder et pas ce qui en sort.</p>
+</div>
+<div class="quiz">
+<p>Une voix de synthèse lit « 2026 » comme « deux zéro deux six » et « Dr. Lee » comme « drive Lee ». Le reste est parfait. Quel morceau corriger ?</p>
+<button type="button">Le vocoder neuronal HiFi-GAN</button>
+<button type="button" data-right>Le normaliseur de texte</button>
+<button type="button">Le prédicteur de durées</button>
+<p class="why">Chiffres et abréviations doivent être réécrits en mots avant la traduction en phonèmes. Le vocoder et les durées reçoivent des sons déjà choisis : ils ne peuvent pas changer ce qui est dit.</p>
+</div>
+<div class="quiz">
+<p>Un vocoder HiFi-GAN agrandit le mel en quatre blocs qui multiplient la longueur par 8, 8, 2 et 2. Combien de mesures audio sortent pour une trame de mel ?</p>
+<button type="button">20</button>
+<button type="button" data-right>256</button>
+<button type="button">64</button>
+<p class="why">Les blocs s'enchaînent, donc les facteurs se multiplient : 8 × 8 × 2 × 2 = 256. 20 est leur somme ; 64 oublie les deux derniers blocs.</p>
+</div>
+<div class="quiz">
+<p>Tu fais lire à ton TTS une phrase de 50 caractères, puis Whisper retranscrit l'audio : 3 caractères sont faux. Quel est le CER (taux d'erreur par caractère) ?</p>
+<button type="button" data-right>6 %</button>
+<button type="button">3 %</button>
+<button type="button">94 %</button>
+<p class="why">3 / 50 = 0,06, soit 6 %. 3 est le nombre d'erreurs, pas un taux ; 94 % est la part de caractères justes.</p>
+</div>
+<div class="quiz">
+<p>Tacotron 2 calcule les trames du mel une par une ; FastSpeech 2 les calcule toutes en une seule passe. Qu'est-ce qui le lui permet ?</p>
+<button type="button">Un vocoder plus rapide</button>
+<button type="button">Des phonèmes plus courts</button>
+<button type="button" data-right>Les durées prédites d'avance</button>
+<p class="why">Sachant combien de trames occupe chaque phonème, le modèle connaît la place de chaque colonne du mel et n'a plus besoin d'attendre la précédente. Le vocoder vient après et n'y change rien.</p>
+</div>
+<div class="quiz">
+<p>Un TTS rend 2 s d'audio à 24 000 mesures par seconde. La suite de ton programme attend du 16 000 Hz, donc tu rééchantillonnes. Combien de mesures après ?</p>
+<button type="button">48 000</button>
+<button type="button">72 000</button>
+<button type="button" data-right>32 000</button>
+<p class="why">La durée reste 2 s : 2 × 16 000 = 32 000 mesures. 48 000 est le compte d'avant (2 × 24 000) : le passer tel quel à un programme qui croit lire du 16 kHz fausse le son.</p>
+</div>
+<div class="quiz">
+<p>Un bug double toutes les durées prédites : 12, 10, 10, 12 trames au lieu de 6, 5, 5, 6, pour les mêmes phonèmes. Qu'entends-tu à la sortie ?</p>
+<button type="button" data-right>Une parole plus lente</button>
+<button type="button">Un mot tout différent</button>
+<button type="button">Un volume plus fort</button>
+<p class="why">Chaque son occupe deux fois plus de trames : 44 × 12,5 = 550 ms au lieu de 275. Les phonèmes sont les mêmes, donc le mot aussi ; les durées règlent le rythme, rien d'autre.</p>
+</div>
+<div class="quiz">
+<p>Quatre auditeurs notent une voix de synthèse de 1 à 5 : 5, 5, 4 et 2. Le MOS est la moyenne de ces notes. Combien vaut-il ?</p>
+<button type="button">5</button>
+<button type="button" data-right>4</button>
+<button type="button">4,5</button>
+<p class="why">(5 + 5 + 4 + 2) / 4 = 16 / 4 = 4. 5 est la note la plus donnée et 4,5 celle du milieu : le MOS est une moyenne, une seule mauvaise note le fait baisser.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0135-text-to-speech.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spectrogramme, échelle mel et log-mel · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>Spectrogramme, échelle mel et log-mel</h1>
+<p class="lede">Ce que tu gagnes : compter les frames d'un clip, lire un spectrogramme, convertir des hertz en mel, et suivre un son jusqu'au tableau log-mel que reçoit un modèle de parole.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le <b>spectrogramme</b> : on découpe le son en <i>frames</i> qui se chevauchent (une taille, un pas appelé <i>hop</i>), on multiplie chacune par une fenêtre de Hann, on fait une transformée de Fourier par frame et on colle les colonnes. Nombre de frames = <b>1 + (mesures − taille) / hop</b>, arrondi vers le bas.</li>
+<li>Réglage habituel pour la parole : frames de 25 ms tous les 10 ms, soit 400 et 160 mesures à 16 000 Hz. Dix secondes donnent 998 frames de 201 cases. Frame plus longue : fréquences plus fines, temps plus flou.</li>
+<li>L'échelle <b>mel</b> range les fréquences comme on les entend : <b>mel = 2595 × log10(1 + f / 700)</b>. Des filtres en triangle, à écarts égaux en mel, résument les 201 cases en 80 bandes ; on prend le log : c'est le <b>log-mel</b>, l'entrée de Whisper. Règle du dépôt : hors musique, commence par 80 bandes log-mel.</li>
+<li>Les <i>MFCC</i> : une transformée de plus (<i>DCT</i>, cousine de celle de Fourier) sur chaque colonne log-mel, dont on garde les 13 premiers nombres. Plus compact ; la norme jusque vers 2015, encore utilisée pour reconnaître qui parle et sur les petits appareils.</li>
+<li>Les pannes sans message d'erreur : un nombre de bandes, une cadence, un log (ln ou décibels) ou une normalisation qui ne sont pas les mêmes à l'entraînement et en production. Le modèle tourne, il répond juste mal.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/02-spectrograms-mel-features">AI Engineering from Scratch, « Spectrograms, Mel Scale &amp; Audio Features »</a> (phase 06, leçon 02). Le découpage en frames, la fenêtre de Hann, la formule mel, les filtres en triangle, le log avec son plancher de 0,0000000001, les 998 frames, les 201 cases et les 80 bandes en viennent. Le son de 48 mesures (1000 Hz puis 3000 Hz), ses 5 frames, la note de 1250 Hz et les 3 bandes mel sont des exemples inventés ici, recalculés par programme avec les formules du dépôt ; le spectrogramme de l'exemple est calculé sans fenêtre pour garder des nombres ronds.</p>
+<p class="cite">Source à lire : <a href="https://github.com/openai/whisper/blob/main/whisper/audio.py">le code source de Whisper, fonction <code>log_mel_spectrogram</code></a>, l'implémentation de référence que le dépôt recommande de lire.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un clip d'une seconde à 16 000 Hz : 16 000 mesures. Tu le découpes en frames de 400 mesures, avec un hop de 160. Nombre de frames = 1 + (mesures − taille de frame) / hop, arrondi vers le bas. Combien de frames ?</p>
+<button type="button">100 frames</button>
+<button type="button" data-right>98 frames</button>
+<button type="button">40 frames</button>
+<p class="why">(16 000 − 400) / 160 = 97,5, arrondi à 97, plus 1 = 98. 100 oublie que la dernière frame doit tenir en entier dans le clip ; 40 suppose des frames qui ne se chevauchent pas.</p>
+</div>
+<div class="quiz">
+<p>Un spectrogramme de 3 frames, avec les cases 0, 500, 1000 et 1500 Hz. Du grave à l'aigu, la frame 0 vaut [0, 8, 0, 0], la frame 1 vaut [0, 8, 0, 0], la frame 2 vaut [0, 0, 0, 8]. Qu'est-ce qui a été joué ?</p>
+<button type="button" data-right>500 Hz puis 1500 Hz</button>
+<button type="button">1500 Hz puis 500 Hz</button>
+<button type="button">Deux notes en même temps</button>
+<p class="why">Chaque colonne est un instant. Les deux premières n'ont de l'énergie que dans la case 500 Hz, la dernière que dans la case 1500 Hz : 500 Hz d'abord, 1500 Hz ensuite. Deux notes ensemble rempliraient deux cases de la même colonne.</p>
+</div>
+<div class="quiz">
+<p>L'échelle mel : mel = 2595 × log10(1 + f / 700). Pour f = 6300 Hz, 1 + 6300 / 700 = 10, et log10(10) = 1. Combien de mel ?</p>
+<button type="button">6300 mel</button>
+<button type="button">25950 mel</button>
+<button type="button" data-right>2595 mel</button>
+<p class="why">2595 × 1 = 2595 mel. 25 950 vient d'avoir multiplié par 10 en oubliant le log. Et 6300 Hz ne font pas 6300 mel : hertz et mel ne coïncident qu'autour de 1000.</p>
+</div>
+<div class="quiz">
+<p>Une bande mel donne le poids 0,5 à la case 1500 Hz, le poids 1 à la case 2000 Hz et le poids 0,5 à la case 2500 Hz. Dans une frame, ces trois cases valent 2, 6 et 4. Combien vaut la bande ?</p>
+<button type="button" data-right>9</button>
+<button type="button">12</button>
+<button type="button">6</button>
+<p class="why">0,5 × 2 + 1 × 6 + 0,5 × 4 = 1 + 6 + 2 = 9. 12 est la somme sans les poids ; 6 ne garde que la case du sommet du triangle.</p>
+</div>
+<div class="quiz">
+<p>Tu calcules un spectrogramme sans fenêtre de Hann. Une note pure de 1250 Hz, qui tombe entre deux cases, laisse de l'énergie dans toutes les cases jusqu'à 4000 Hz. Quelle est la cause ?</p>
+<button type="button">Un hop trop grand</button>
+<button type="button">Une cadence trop basse</button>
+<button type="button" data-right>La frame coupée net</button>
+<p class="why">La frame commence et finit au milieu d'une oscillation : la transformée lit ces deux marches comme des fréquences en plus. La fenêtre de Hann ramène les bords à 0 et fait disparaître cette traînée. Le hop ne change que le nombre de colonnes ; une cadence trop basse replie les sons aigus, elle n'étale pas une note grave.</p>
+</div>
+<div class="quiz">
+<p>À 16 000 Hz, tu passes de frames de 400 mesures (25 ms) à des frames de 800 mesures (50 ms). Chaque case couvre sr / N hertz. Qu'est-ce que tu obtiens ?</p>
+<button type="button">Fréquences floues, temps fin</button>
+<button type="button" data-right>Fréquences fines, temps flou</button>
+<button type="button">Fréquences et temps fins</button>
+<p class="why">Les cases passent de 16 000 / 400 = 40 Hz à 16 000 / 800 = 20 Hz : deux notes proches se séparent mieux. Mais chaque colonne résume 50 ms au lieu de 25 : un claquement bref s'y dilue. On ne gagne jamais des deux côtés ; 25 ms est le réglage habituel pour la parole.</p>
+</div>
+<div class="quiz">
+<p>Les bandes mel sont réparties à écarts égaux en mel. On en pose 80 entre 0 et 8000 Hz. Sachant que 2000 Hz = 1521 mel et 8000 Hz = 2840 mel, combien de bandes environ se trouvent sous 2000 Hz ?</p>
+<button type="button" data-right>43 bandes</button>
+<button type="button">20 bandes</button>
+<button type="button">54 bandes</button>
+<p class="why">La part des mel sous 2000 Hz est 1521 / 2840 = 0,54, et 80 × 0,54 = 43 bandes. 20 serait une répartition égale en hertz (un quart de 8000). 54 est le pourcentage, pas le nombre. Plus de la moitié des bandes décrit donc le quart grave, là où l'oreille distingue le mieux.</p>
+</div>
+<div class="quiz">
+<p>On prend le logarithme (ln) de chaque bande mel. Une bande vaut 2,08 après le log. Le même son arrive mille fois plus faible, et ln(1000) = 6,91. Combien vaut la bande maintenant ?</p>
+<button type="button">0,002</button>
+<button type="button" data-right>−4,83</button>
+<button type="button">−6,91</button>
+<p class="why">Le log change une division en soustraction : 2,08 − 6,91 = −4,83. Diviser 2,08 par 1000 (0,002) serait oublier que le nombre est déjà un log. C'est tout l'intérêt : un son mille fois plus faible reste un nombre du même ordre de grandeur, que le modèle peut lire.</p>
+</div>
+<div class="quiz">
+<p>Un modèle de parole lit une frame de 25 ms toutes les 10 ms (le hop). Tu lui donnes un clip de 30 secondes. Combien de colonnes environ compte son spectrogramme ?</p>
+<button type="button">1200 colonnes</button>
+<button type="button">300 colonnes</button>
+<button type="button" data-right>3000 colonnes</button>
+<p class="why">C'est le hop qui fixe le nombre de colonnes : 30 s / 0,010 s = 3000. Diviser par la taille de la frame (1200) suppose des frames qui ne se chevauchent pas.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0130-spectrogramme-et-echelle-mel.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clonage et conversion de voix · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>Clonage et conversion de voix</h1>
+<p class="lede">Ce que tu gagnes : expliquer comment on fait dire un texte, ou les mots d'un autre, par la voix de quelqu'un, mesurer si le clone est ressemblant, et savoir ce qui doit l'entourer : l'accord de la personne et une marque dans le son.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un son de voix = un <b>contenu</b> (ce qui est dit) + un <b>locuteur</b> (qui le dit, résumé par son <i>speaker embedding</i>) + un rythme. <b>Cloner</b> : un texte + la voix de quelqu'un. <b>Convertir</b> : l'enregistrement de l'un + la voix d'un autre.</li>
+<li><b>SECS</b> = cosinus entre l'embedding de la cible et celui du clone. Pour deux flèches de longueur 1 : on multiplie nombre par nombre et on additionne. Au-dessus de 0,70, la plupart des auditeurs ne distinguent plus ; le dépôt donne 0,65 pour XTTS v2, 0,72 pour F5-TTS, 0,78 pour VoiceBox.</li>
+<li>Un clone rate pour des raisons simples : référence avec de l'écho, transcription de la référence inexacte, émotion de la référence qui ne va pas avec l'usage, accent qui suit la voix dans une autre langue.</li>
+<li>Ce n'est pas une option : <b>accord signé et vérifié avant</b> (la voix de référence doit être celle de la personne qui a signé), <b>watermark après</b>. Le dépôt cite l'AI Act européen (août 2026) et la loi californienne AB 2905 ; sans cela, on ne livre pas.</li>
+<li>Le dépôt couvre aussi : KNN-VC (chaque tranche du son source est remplacée par la tranche la plus proche dans une minute de voix cible), les modèles qui séparent contenu et voix dans un autoencodeur (AutoVC), ceux qui traitent le son comme des tokens (VALL-E), et les détecteurs de voix synthétique (AASIST).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/08-voice-cloning-conversion">AI Engineering from Scratch, « Voice Cloning &amp; Voice Conversion »</a> (phase 06, leçon 08). Les deux tâches, les 5 secondes de référence, le SECS et son seuil de 0,70, les pièges, la consent gate, le watermark à ±0,003 de son code et les textes de loi cités en viennent. Les embeddings à 2 nombres d'Alice, de Bob et des clones, les 4 mesures marquées et la fiche d'accord sont des exemples inventés ici, recalculés.</p>
+<p class="cite">Source à lire : <a href="https://github.com/sony/silentcipher">SilentCipher (2024)</a>, le watermark audio que le dépôt donne en lecture.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>L'embedding de la voix cible est (1 ; 0), celui du clone (0,8 ; 0,6). Les deux flèches ont une longueur 1. Combien vaut le SECS, leur cosinus ?</p>
+<button type="button">1,4</button>
+<button type="button" data-right>0,8</button>
+<button type="button">0,6</button>
+<p class="why">1 × 0,8 + 0 × 0,6 = 0,8 : on multiplie nombre par nombre, puis on additionne. 1,4 additionne les nombres du clone ; 0,6 n'en garde que le second, celui que le 0 de la cible efface.</p>
+</div>
+<div class="quiz">
+<p>Tu as un enregistrement de Bob qui lit une phrase, et 5 secondes de la voix d'Alice (avec son accord). Tu veux entendre Alice dire cette phrase au rythme de Bob. Que lances-tu ?</p>
+<button type="button" data-right>Une conversion de voix</button>
+<button type="button">Un clonage depuis texte</button>
+<button type="button">Un fine-tuning sur Bob</button>
+<p class="why">Le contenu vient d'un enregistrement, pas d'un texte tapé : on en tire les sons et le rythme de Bob et on les resynthétise avec la voix d'Alice. Un clonage depuis un texte perdrait le rythme de Bob.</p>
+</div>
+<div class="quiz">
+<p>Une demande de clonage arrive avec une fiche d'accord signée par Alice, signature valide, mais l'audio de référence joint est la voix de Carol. Que doit faire la consent gate ?</p>
+<button type="button">Elle clone puis marque</button>
+<button type="button">Elle clone sans marquer</button>
+<button type="button" data-right>Elle refuse la synthèse</button>
+<p class="why">La gate vérifie la signature <b>et</b> que la voix de référence est celle de la personne qui a signé. Carol n'a rien signé : un watermark ajouté après coup ne remplace pas son accord.</p>
+</div>
+<div class="quiz">
+<p>Un watermark jouet ajoute 0,01 à une mesure pour un bit 1 et retire 0,01 pour un bit 0. Mesures : 0,50 ; 0,20 ; −0,30 ; 0,10. Bits : 1, 0, 0, 1. Que devient la troisième mesure ?</p>
+<button type="button" data-right>−0,31</button>
+<button type="button">−0,29</button>
+<button type="button">−0,30</button>
+<p class="why">Le troisième bit est 0, donc on retire 0,01 : −0,30 − 0,01 = −0,31. −0,29 serait un bit 1 ; le signe de la mesure ne change pas le sens de l'ajout.</p>
+</div>
+<div class="quiz">
+<p>Un watermark jouet ajoute 0,01 pour un bit 1 et retire 0,01 pour un bit 0. Son d'origine : 0,40 ; 0,10 ; −0,20. Son marqué : 0,39 ; 0,11 ; −0,19. Quels bits lis-tu ?</p>
+<button type="button">1 0 0</button>
+<button type="button">0 1 0</button>
+<button type="button" data-right>0 1 1</button>
+<p class="why">Marqué moins origine : −0,01 ; +0,01 ; +0,01, donc 0, 1, 1. Le piège est la troisième : −0,19 est plus grand que −0,20, la mesure a bien monté.</p>
+</div>
+<div class="quiz">
+<p>Tu caches 16 bits dans un clone, tu le compresses en MP3, puis tu relis le watermark : 12 bits sont justes. Quelle est la part de bits retrouvés ?</p>
+<button type="button">25 %</button>
+<button type="button" data-right>75 %</button>
+<button type="button">12 %</button>
+<p class="why">12 / 16 = 0,75, soit 75 %. 25 % est la part de bits perdus ; 12 est un nombre de bits, pas une part.</p>
+</div>
+<div class="quiz">
+<p>Un clone sort avec un SECS de 0,55, sous la limite de 0,70. Les 5 secondes de référence ont été enregistrées dans un hall qui résonne. Que corriges-tu d'abord ?</p>
+<button type="button">Allonger le texte demandé</button>
+<button type="button">Retirer le watermark final</button>
+<button type="button" data-right>Réenregistrer près du micro</button>
+<p class="why">L'écho se mélange au timbre : l'embedding tiré de la référence n'est plus celui de la personne. On refait la référence au sec, près du micro. Le texte à dire et le watermark ne changent pas la voix.</p>
+</div>
+<div class="quiz">
+<p>Un modèle de clonage zero-shot reçoit 5 secondes de voix et leur transcription. Dans la transcription il manque un mot que la voix prononce. Qu'est-ce qui se dérègle ?</p>
+<button type="button">Le watermark du résultat</button>
+<button type="button" data-right>L'alignement texte et son</button>
+<button type="button">La cadence des mesures</button>
+<p class="why">Le modèle apprend sur la référence quel son va avec quel mot. Un mot en trop ou en moins décale tout : la transcription doit coller à l'audio, ponctuation comprise.</p>
+</div>
+<div class="quiz">
+<p>Avec son accord, tu as 20 minutes d'enregistrement d'une voix. Le clonage zero-shot sur 5 secondes donne un résultat « correct », pas plus. Que tenter pour le rendre indiscernable ?</p>
+<button type="button" data-right>Un fine-tuning du modèle</button>
+<button type="button">Une référence plus courte</button>
+<button type="button">Un watermark plus fort</button>
+<p class="why">Avec 5 à 30 minutes de voix, on ajuste le modèle lui-même sur cette personne (le dépôt parle d'une heure de LoRA) : la qualité fait un saut. Raccourcir la référence donne moins d'information, et le watermark ne touche pas au timbre.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0136-clonage-et-conversion-de-voix.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
