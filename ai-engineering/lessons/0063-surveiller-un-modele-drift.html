@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Surveiller un modèle en production : data drift et concept drift · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · ML Fundamentals</p>
+<h1>Surveiller un modèle en production : data drift et concept drift</h1>
+<p class="lede">Ce que tu gagnes : calculer un PSI à la main pour dire si les données d'un modèle ont bougé, distinguer la dérive que les entrées montrent de celle que seuls les labels révèlent, et régler des alertes que quelqu'un lira encore.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un modèle en service se dégrade sans erreur. Quatre étages à surveiller : la santé du service, les entrées, les prédictions (disponibles tout de suite) et les résultats, seuls à mesurer si le modèle a raison, mais en retard du délai des labels.</li>
+<li><b>PSI</b> = somme, par tranche, de (part courante − part de référence) × ln(part courante / part de référence). Sous 0,1 stable, de 0,1 à 0,25 modéré, au-dessus net : une convention. Une part à zéro se remplace par une très petite valeur (0,0001) pour que le ln existe.</li>
+<li><i>Covariate drift</i> : les entrées changent, la règle non ; les moniteurs d'entrées le voient. <i>Prior drift</i> : la part de positifs change. <i>Concept drift</i> : la même entrée n'a plus la même réponse ; seuls les labels le montrent.</li>
+<li>Petite fenêtre : réagit vite mais prend le bruit pour une dérive. Grande fenêtre : stable mais en retard. La référence doit couvrir un cycle entier (un lundi ne ressemble pas à un samedi).</li>
+<li>Des alertes lisibles : alpha divisé par le nombre de tests, un écart minimal exigé, deux fenêtres de suite, et un simple avertissement sur un tableau de bord avant l'alerte envoyée à quelqu'un. Les autres mesures de la leçon du dépôt : la statistique KS (le plus grand écart entre deux distributions cumulées, sans tranches) et le test du chi-deux pour les catégories.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/02-ml-fundamentals/20-model-monitoring-and-drift">AI Engineering from Scratch, « Monitoring Models in Production — Data Drift and Concept Drift »</a> (phase 02, leçon 20). La formule du PSI et ses seuils, les trois dérives, les réglages du flux simulé (montants de moyenne 100 puis 118, frontière à 120 puis 105, fenêtre et retard de 500) et les 60 fausses alertes en viennent. Les quatre tranches et leurs parts sont un exemple inventé ; les 16 %, 47 % et 24 % sont calculés ici avec une loi normale, et la courbe de l'accuracy mesurée est un calcul idéalisé, sans bruit.</p>
+<p class="cite">Source à lire : <a href="https://research.tue.nl/en/publications/a-survey-on-concept-drift-adaptation">Gama et al., « A Survey on Concept Drift Adaptation » (ACM Computing Surveys, 2014)</a>, que la leçon du dépôt cite pour la différence entre dérive réelle (la règle change) et dérive virtuelle (seules les entrées changent).</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Deux tranches. Référence : 50 % et 50 %. Fenêtre courante : 25 % et 75 %. PSI = somme des (courant − référence) × ln(courant / référence). Combien ?</p>
+<button type="button">0,07</button>
+<button type="button" data-right>0,27</button>
+<button type="button">0,50</button>
+<p class="why">(0,25 − 0,5) × ln(0,5) = −0,25 × −0,693 = 0,173 ; (0,75 − 0,5) × ln(1,5) = 0,25 × 0,405 = 0,101. Total 0,27, au-dessus de 0,25 : décalage net. Les deux termes sont positifs : une tranche qui se vide compte autant qu'une tranche qui se remplit.</p>
+</div>
+<div class="quiz">
+<p>Les distributions de toutes les entrées sont identiques à la référence, mais l'accuracy chute de 0,95 à 0,78. Quelle dérive ?</p>
+<button type="button">Un covariate drift</button>
+<button type="button">Un prior drift</button>
+<button type="button" data-right>Un concept drift</button>
+<p class="why">Les entrées n'ont pas bougé : ce n'est pas un covariate drift. C'est la réponse attachée à une même entrée qui a changé. Les moniteurs d'entrées ne pouvaient rien voir ; seuls les labels le révèlent.</p>
+</div>
+<div class="quiz">
+<p>Tu testes 20 features toutes les heures, avec alpha = 0,01. Rien n'a changé. Combien de fausses alertes par jour, en moyenne ?</p>
+<button type="button" data-right>4,8</button>
+<button type="button">0,2</button>
+<button type="button">480</button>
+<p class="why">20 features × 24 tests par jour × 0,01 = 4,8. Le 0,2 oublie les 24 heures ; le 480 oublie alpha. Presque cinq alertes fausses par jour suffisent pour qu'on cesse de les lire.</p>
+</div>
+<div class="quiz">
+<p>Les labels arrivent 30 jours après la prédiction. La fenêtre d'accuracy couvre 7 jours de prédictions. Un concept drift commence au jour 0. Quand la fenêtre ne contient-elle plus que des prédictions d'après ?</p>
+<button type="button">Jour 7</button>
+<button type="button">Jour 30</button>
+<button type="button" data-right>Jour 37</button>
+<p class="why">Au jour t, les dernières prédictions notées datent du jour t − 30 et la fenêtre remonte jusqu'à t − 37. Elle est toute après le changement quand t − 37 = 0, donc au jour 37. Au jour 30 elle commence seulement à baisser.</p>
+</div>
+<div class="quiz">
+<p>Tu surveilles 10 features et tu veux un alpha global de 0,05. Avec la correction de Bonferroni, quel alpha pour chaque test ?</p>
+<button type="button">0,5</button>
+<button type="button" data-right>0,005</button>
+<button type="button">0,05</button>
+<p class="why">On divise par le nombre de tests : 0,05 / 10 = 0,005. Le 0,5 multiplie au lieu de diviser ; garder 0,05 par test laisse passer dix fois plus de fausses alarmes que prévu.</p>
+</div>
+<div class="quiz">
+<p>Montants répartis également entre 0 et 200 €. Le modèle dit « fraude » au-dessus de 150 €. La vraie frontière passe à 130 €. Quelle accuracy maintenant ?</p>
+<button type="button" data-right>90 %</button>
+<button type="button">80 %</button>
+<button type="button">65 %</button>
+<p class="why">Le modèle se trompe sur les paiements entre 130 et 150 € : 20 € sur 200, soit 10 % des paiements. Il reste 90 % de réponses justes. Le 65 % est la part des paiements sous 130 €, pas l'accuracy.</p>
+</div>
+<div class="quiz">
+<p>Le PSI des montants est à 0,40 depuis trois semaines, mais l'accuracy mesurée sur les labels arrivés n'a pas bougé. Que fais-tu ?</p>
+<button type="button">Couper le modèle aussitôt</button>
+<button type="button" data-right>Continuer à surveiller l'accuracy</button>
+<button type="button">Ignorer le PSI désormais</button>
+<p class="why">C'est un covariate drift qui ne fait pas de dégât : la règle apprise tient encore. On garde l'œil sur l'accuracy, et on réentraîne sur des données récentes si le trafic part vers des zones peu vues à l'entraînement.</p>
+</div>
+<div class="quiz">
+<p>Un concept drift est confirmé. Tu réentraînes aussitôt sur six mois de données étiquetées avant le changement. Que fait le nouveau modèle ?</p>
+<button type="button" data-right>Il réapprend la vieille règle</button>
+<button type="button">Il apprend la nouvelle règle</button>
+<button type="button">Il corrige son seuil seul</button>
+<p class="why">Ces labels décrivent le monde d'avant : le modèle retrouve la frontière qui vient de devenir fausse. Il faut d'abord collecter des labels d'après le changement, puis réentraîner et ressortir par étapes.</p>
+</div>
+<div class="quiz">
+<p>Avec un million de paiements par fenêtre, un test déclare « significatif » un décalage minuscule des montants. Que faut-il exiger de plus avant d'alerter ?</p>
+<button type="button">Une fenêtre plus grande</button>
+<button type="button">Un alpha plus grand</button>
+<button type="button" data-right>Un écart assez grand</button>
+<p class="why">Avec beaucoup de données, le moindre écart passe le test. On demande donc aussi une taille d'effet : un PSI ou un écart au-dessus d'un seuil. Agrandir la fenêtre ou alpha ferait sonner encore plus souvent.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0063-surveiller-un-modele-drift.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
