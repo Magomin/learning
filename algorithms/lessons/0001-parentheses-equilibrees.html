@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parenthèses équilibrées · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Algorithmes · Stacks &amp; Queues</p>
+<h1>Parenthèses équilibrées</h1>
+<p class="lede">Ce que tu gagnes : vérifier à la main, puis en code, qu'une chaîne de parenthèses et de crochets est bien formée, avec une pile.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une ouvrante : on l'<b>empile</b>. Une fermante : on compare avec le <b>sommet</b>, et on dépile si c'est le même type.</li>
+<li>On rejette dans trois cas : le sommet n'est pas du bon type, la pile est vide quand arrive une fermante, ou la pile n'est pas vide à la fin.</li>
+<li>La pile marche parce que la dernière ouvrante est toujours la première à devoir être fermée : dernier entré, premier sorti (<i>LIFO</i>).</li>
+<li>Une seule lecture de la chaîne : le temps grandit comme sa longueur, O(n).</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://algs4.cs.princeton.edu/13stacks/">Sedgewick et Wayne, <i>Algorithms</i>, section 1.3, « Bags, Queues, and Stacks »</a> ; l'exercice 1.3.4 est ce problème, avec sa solution <code>Parentheses.java</code>.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://byte-sized-algorithms.vercel.app/#/balanced-brackets/1">Algo Lab, Balanced Brackets</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Pourquoi une pile, et pas un simple compteur d'ouvrantes ?</p>
+<button type="button">Le compteur est plus lent</button>
+<button type="button" data-right>Le compteur ignore les types</button>
+<button type="button">La pile est plus rapide</button>
+<p class="why">Un compteur accepterait « ([)] » : autant d'ouvrantes que de fermantes, mais fermées dans le mauvais ordre.</p>
+</div>
+<div class="quiz">
+<p>On lit « (() » jusqu'au bout. Quel est le verdict ?</p>
+<button type="button">Correct : la pile est vide</button>
+<button type="button" data-right>Rejeté : il reste une ouvrante</button>
+<button type="button">Rejeté : une fermante en trop</button>
+<p class="why">Après la lecture il reste un « ( » sur la pile : une ouvrante n'a jamais été fermée.</p>
+</div>
+<div class="quiz">
+<p>On lit « ) » alors que la pile est vide. Que fait-on ?</p>
+<button type="button">Empiler la fermante et continuer</button>
+<button type="button" data-right>Rejeter la chaîne sans attendre</button>
+<button type="button">Ignorer ce caractère et continuer</button>
+<p class="why">Il n'y a aucune ouvrante à fermer : la chaîne est déjà fausse, inutile de lire la suite.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>algorithms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0001-parentheses-equilibrees.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

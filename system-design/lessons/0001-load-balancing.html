@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Load balancing · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · System design · Scaling</p>
+<h1>Load balancing</h1>
+<p class="lede">Ce que tu gagnes : savoir pourquoi ajouter des serveurs ne suffit pas, ce que fait un load balancer, et ce qui se passe quand un serveur ou le balancer lui-même tombe.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Des serveurs en plus ne servent à rien tant que rien ne <b>répartit</b> les requêtes entre eux.</li>
+<li>Le load balancer est la seule adresse que les utilisateurs connaissent. Par défaut il distribue chacun son tour (<i>round robin</i>) ; il peut aussi choisir le serveur qui a le moins de connexions ouvertes.</li>
+<li>Il vérifie régulièrement que chaque serveur répond (<i>health check</i>) et cesse d'envoyer du trafic à celui qui ne répond plus.</li>
+<li>Il devient lui-même le point unique de panne : on en met un second, prêt à prendre le relais.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://docs.nginx.com/nginx/admin-guide/load-balancer/http-load-balancer/">NGINX, HTTP Load Balancing</a> (les méthodes de répartition et les health checks, avec la configuration réelle).</p>
+<p class="cite">La même idée en 12 étapes, en anglais : <a href="https://designed-to-scale.vercel.app/#/load-balancing/1">Designed to Scale, Load Balancing</a>.</p>
+<p class="cite">Les chiffres de la scène (6 000 requêtes par seconde, 1,8 s, 12 %) sont un exemple inventé pour montrer le sens du changement, pas des mesures.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Tu ajoutes deux serveurs sans load balancer. Que se passe-t-il ?</p>
+<button type="button">Le trafic se répartit seul</button>
+<button type="button" data-right>Personne ne connaît leur adresse</button>
+<button type="button">La base de données sature</button>
+<p class="why">Les utilisateurs continuent d'appeler la seule adresse qu'ils connaissent. Les nouveaux serveurs restent à 0 %.</p>
+</div>
+<div class="quiz">
+<p>Comment le balancer sait-il qu'un serveur est tombé ?</p>
+<button type="button">Le serveur le prévient avant</button>
+<button type="button" data-right>Il lui envoie des vérifications</button>
+<button type="button">Les utilisateurs signalent la panne</button>
+<p class="why">Un serveur qui tombe ne prévient personne. Le balancer l'interroge à intervalles réguliers et le retire quand il ne répond plus.</p>
+</div>
+<div class="quiz">
+<p>Le serveur C redémarre et répond de nouveau. Que fait le balancer ?</p>
+<button type="button">Il attend un redémarrage manuel</button>
+<button type="button" data-right>Il lui renvoie du trafic</button>
+<button type="button">Il le laisse de côté</button>
+<p class="why">Les vérifications continuent pendant la panne. Dès que C y répond de nouveau, il reprend sa part des requêtes.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>system-design</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0001-load-balancing.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

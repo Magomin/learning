@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FIFO et SJF · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · Operating systems · CPU Scheduling</p>
+<h1>FIFO et SJF</h1>
+<p class="lede">Ce que tu gagnes : calculer le temps de rotation moyen d'une file de jobs, et voir pourquoi l'ordre de passage le change autant.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le <b>temps de rotation</b> (<i>turnaround time</i>) d'un job = l'instant où il finit − l'instant où il arrive.</li>
+<li><b>FIFO</b> est simple et juste dans l'ordre d'arrivée, mais un long job en tête fait attendre tous les courts : l'effet de convoi.</li>
+<li><b>SJF</b> passe le plus court d'abord. Quand tous les jobs sont là au départ, aucun autre ordre ne donne une meilleure moyenne.</li>
+<li>SJF a besoin de connaître les durées à l'avance et n'interrompt pas un job en cours. La leçon suivante du chapitre lève ces deux limites.</li>
+</ul>
+<p class="cite">Source à lire : <a href="https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf">OSTEP, chapitre 7, « Scheduling: Introduction »</a>, sections 7.3 et 7.4. Les trois jobs de 100 s, 10 s et 10 s et les moyennes de 110 s et 50 s viennent de là.</p>
+<p class="cite">La même idée en animation, en anglais : <a href="https://os-visualized.vercel.app/#/fcfs-sjf-srtf/1">OS Visualized, FCFS, SJF &amp; SRTF</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Avec FIFO, pourquoi la moyenne est-elle si mauvaise ici ?</p>
+<button type="button">Le CPU change trop souvent</button>
+<button type="button" data-right>Les courts attendent le long</button>
+<button type="button">Le long job est interrompu</button>
+<p class="why">A occupe le CPU 100 s pendant que B et C, qui n'en demandent que 10, attendent derrière lui.</p>
+</div>
+<div class="quiz">
+<p>Trois jobs de 30 s, 6 s et 12 s arrivent ensemble. Dans quel ordre SJF les passe-t-il ?</p>
+<button type="button">30 s, 12 s, 6 s</button>
+<button type="button" data-right>6 s, 12 s, 30 s</button>
+<button type="button">12 s, 6 s, 30 s</button>
+<p class="why">Toujours le plus court de ceux qui attendent.</p>
+</div>
+<div class="quiz">
+<p>Dans cet ordre, quel est le temps de rotation moyen ?</p>
+<button type="button">16 s</button>
+<button type="button" data-right>24 s</button>
+<button type="button">48 s</button>
+<p class="why">Ils finissent à 6 s, 18 s et 48 s : (6 + 18 + 48) / 3 = 24 s.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>operating-systems</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0001-fifo-et-sjf.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
