@@ -100,11 +100,14 @@
     const bar = subjectPage.querySelector('.next-up')
     if (next) bar.append(el('p', {}, el('b', {}, next.title), ` · ${next.chapter.name}. ${next.pitch}`), el('a', { class: 'button', href: next.href }, finished ? 'Continuer' : 'Commencer'))
     else bar.remove()
+    // planned: lessons still to write, a title or [title, where to read it meanwhile]
     subjectPage.querySelector('.chapters').append(...hereSubject.chapters.map((chapter) => el('section', { class: chapter.lessons.length ? '' : 'empty' },
       el('h2', {}, chapter.name),
-      chapter.lessons.length
-        ? el('ul', {}, ...mine.filter((lesson) => lesson.chapter === chapter).map((lesson) => el('li', {}, el('a', { href: lesson.href }, el('b', {}, lesson.title), el('span', {}, lesson.pitch), el('i', {}, status(lesson))))))
-        : el('p', {}, 'Pas encore de leçon.'))))
+      el('div', {},
+        chapter.lessons.length ? el('ul', {}, ...mine.filter((lesson) => lesson.chapter === chapter).map((lesson) => el('li', {}, el('a', { href: lesson.href }, el('b', {}, lesson.title), el('span', {}, lesson.pitch), el('i', {}, status(lesson)))))) : '',
+        (chapter.planned || []).length ? el('details', chapter.planned.length > 12 ? { class: 'planned' } : { class: 'planned', open: '' }, el('summary', {}, `${chapter.planned.length} à venir`),
+          el('ul', {}, ...chapter.planned.map((item) => el('li', {}, Array.isArray(item) ? el('a', { href: (hereSubject.plannedBase || '') + item[1] }, item[0]) : item)))) : '',
+        chapter.lessons.length || (chapter.planned || []).length ? '' : el('p', {}, 'Pas encore de leçon.')))))
     subjectPage.querySelector('.sources').append('Sources : ', ...hereSubject.sources.flatMap(([name, url], n) => [n ? ', ' : '', el('a', { href: url }, name)]))
   }
 

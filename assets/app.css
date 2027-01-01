@@ -90,6 +90,11 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
 .chapters li span, .chapters li i, .chapters .empty p, .chapters .empty h2 { color: var(--muted); font-style: normal; }
 .chapters .empty p { margin: 6px 0 0; }
 .chapters .empty h2 { font-weight: 400; }
+.planned { margin: 6px 0; color: var(--muted); }
+.planned summary { cursor: pointer; width: fit-content; }
+.planned ul { margin-top: 6px; columns: 2; column-gap: 24px; }
+.planned li { padding: 3px 0; break-inside: avoid; }
+.planned a { color: inherit; }
 
 /* Lesson: the scene across the canvas, then what to keep (7 of 12) beside the questions (5 of 12). */
 .after { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--gap); align-items: start; }
@@ -135,6 +140,7 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
   .subjects { grid-template-columns: minmax(0, 1fr); }
   .chapters section, .chapters li a { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .chapters li a { padding: 8px; }
+  .planned ul { columns: 1; }
   .scene .tile { padding: 10px 12px; }
   .scene .tile b { font-size: 18px; line-height: 26px; }
   .scene-stage { padding: 4px 8px 12px; }
