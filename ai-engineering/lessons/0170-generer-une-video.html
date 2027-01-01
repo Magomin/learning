@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Générer une vidéo · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Generative AI</p>
+<h1>Générer une vidéo</h1>
+<p class="lede">Ce que tu gagnes : compter ce que pèse un clip, mesurer le scintillement d'une vidéo générée frame par frame, et montrer par le calcul pourquoi on débruite toutes les frames ensemble. Tu sais déjà <a href="0081-modeles-de-diffusion.html">générer une image en débruitant</a> et <a href="0099-world-models-et-video-diffusion.html">compter les tokens d'une vidéo et ce que coûte son attention</a> ; ici, ce qui fait qu'une suite d'images devient un clip qui se tient.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Taille brute d'un clip : <b>secondes × frames par seconde × hauteur × largeur × 3</b>. 10 s en 1080p à 24 fps : 1,5 milliard de nombres. On diffuse donc dans un latent, compressé par un VAE 3D qui réduit aussi le nombre de frames.</li>
+<li>Générer chaque frame à part donne du <i>flicker</i> : chaque frame part de son propre bruit, rien ne les relie. On le mesure par l'écart moyen entre deux frames qui se suivent.</li>
+<li>Le remède : un seul réseau (un DiT) débruite toutes les frames ensemble. Chaque morceau porte sa position en temps, hauteur et largeur, et l'attention dans le temps fait regarder à chaque frame ses voisines.</li>
+<li><i>Image-to-video</i> : la première frame est donnée et gardée, les autres sont générées pour se raccorder à elle.</li>
+<li>Le reste de la leçon du dépôt en une ligne : l'attention est presque toujours coupée en une passe dans l'espace et une dans le temps, l'attention 3D complète coûtant 16 à 100 fois plus ; des légendes d'entraînement détaillées comptent plus que la taille des données ; au-delà de 10 s les incohérences s'accumulent (fenêtre glissante, frames clés) ; entraîner coûte 10 à 100 fois plus que pour l'image ; Sora, Veo, Kling et Runway sont fermés, CogVideoX, HunyuanVideo, Mochi-1 et WAN 2.2 ont des poids ouverts.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/08-generative-ai/10-video-generation">AI Engineering from Scratch, « Video Generation »</a> (phase 08, leçon 10). La taille du clip de 10 s (recalculée ici), le VAE 3D, le DiT et ses positions, le flicker et sa mesure par l'écart entre frames, l'image-to-video en viennent. Le clip de 4 frames, les valeurs générées frame par frame, la compression de l'exemple (÷ 8, ÷ 8, ÷ 4, 16 canaux), la passe jouet à poids égaux et tous les chiffres des quiz sont des exemples inventés ici.</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="https://arxiv.org/abs/2204.03458">Ho, Salimans, Gritsenko et al., 2022, <i>Video Diffusion Models</i></a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Flicker : on mesure l'écart moyen entre deux frames qui se suivent, sans le signe. Un pixel vaut 0,4 ; 1,0 ; 0,1 ; 1,3 sur quatre frames. Combien vaut cet écart moyen ?</p>
+<button type="button">0,3</button>
+<button type="button">2,7</button>
+<button type="button" data-right>0,9</button>
+<p class="why">Les écarts : 0,6, puis 0,9, puis 1,2. Moyenne : (0,6 + 0,9 + 1,2) / 3 = 0,9. 2,7 est la somme, pas la moyenne ; 0,3 compare seulement la première et la dernière frame (1,3 − 0,4, divisé par 3) et ne voit pas le va-et-vient.</p>
+</div>
+<div class="quiz">
+<p>Un clip de 5 secondes à 24 frames par seconde, en 100 × 100 pixels à 3 couleurs. Combien de nombres avant toute compression ?</p>
+<button type="button" data-right>3,6 millions</button>
+<button type="button">1,2 million</button>
+<button type="button">0,15 million</button>
+<p class="why">5 × 24 = 120 frames, chacune de 100 × 100 × 3 = 30 000 nombres : 120 × 30 000 = 3 600 000. 1,2 million oublie les 3 couleurs ; 0,15 million oublie les 24 frames par seconde.</p>
+</div>
+<div class="quiz">
+<p>Un modèle d'images génère 48 frames une par une, avec le même prompt et un bruit de départ différent pour chacune. Chaque frame est belle. Que voit-on en les enchaînant ?</p>
+<button type="button">Un mouvement bien fluide</button>
+<button type="button" data-right>Un clip qui scintille</button>
+<button type="button">Une seule image figée</button>
+<p class="why">Un diffusion model rend une image différente pour chaque bruit de départ : rien ne relie une frame à la suivante. Les détails sautent d'une frame à l'autre, c'est le flicker. Pour une image figée, il faudrait le même bruit partout.</p>
+</div>
+<div class="quiz">
+<p>Un VAE vidéo divise la hauteur par 8, la largeur par 8 et le nombre de frames par 4. On lui donne un clip de 16 frames de 64 × 64 pixels. Quelle grille a le latent (frames × hauteur × largeur) ?</p>
+<button type="button">16 × 8 × 8</button>
+<button type="button" data-right>4 × 8 × 8</button>
+<button type="button">2 × 8 × 8</button>
+<p class="why">16 / 4 = 4 en temps, 64 / 8 = 8 en hauteur et en largeur. 16 × 8 × 8 serait un VAE d'images appliqué frame par frame, qui ne compresse pas le temps.</p>
+</div>
+<div class="quiz">
+<p>Passe jouet : la valeur de chaque frame devient la moyenne d'elle-même et de ses deux voisines. Un pixel vaut 0,3 ; 1,5 ; 0,6 sur trois frames de suite. Que vaut la frame du milieu après la passe ?</p>
+<button type="button">1,5</button>
+<button type="button">0,45</button>
+<button type="button" data-right>0,8</button>
+<p class="why">(0,3 + 1,5 + 0,6) / 3 = 2,4 / 3 = 0,8. 0,45 est la moyenne des deux voisines seules ; 1,5 est la valeur de départ. Le pic est raboté parce que la frame a regardé ses voisines.</p>
+</div>
+<div class="quiz">
+<p>Image-to-video sur un clip de 16 frames : la première est la photo fournie. Dans le masque posé sur le temps (1 = frame à générer, 0 = frame gardée), combien de 1 ?</p>
+<button type="button" data-right>15</button>
+<button type="button">16</button>
+<button type="button">1</button>
+<p class="why">Une frame donnée, donc un seul 0 ; les 16 − 1 = 15 autres frames sont à générer et portent un 1.</p>
+</div>
+<div class="quiz">
+<p>Dans un modèle vidéo, chaque morceau du clip porte sa position en hauteur et en largeur, plus une position en temps. Pourquoi celle en temps ?</p>
+<button type="button" data-right>Sinon l'ordre des frames disparaît</button>
+<button type="button">Sinon le prompt est ignoré</button>
+<button type="button">Sinon le latent grossit trop</button>
+<p class="why">Un transformer reçoit ses morceaux en vrac : sans position en temps, il ne saurait pas quelle frame vient avant l'autre, donc pas dans quel sens va un mouvement. Le prompt et la taille du latent n'en dépendent pas.</p>
+</div>
+<div class="quiz">
+<p>Un clip de 40 secondes généré d'un bloc : le début est bon, mais vers la fin le personnage n'a plus la même veste. Quel remède pour ces clips longs ?</p>
+<button type="button">Générer chaque frame à part</button>
+<button type="button" data-right>Fenêtre glissante, frames clés ancrées</button>
+<button type="button">Monter la résolution du clip</button>
+<p class="why">Au-delà d'une dizaine de secondes, de petites incohérences s'accumulent. Le dépôt cite la génération par fenêtre glissante avec des frames clés fixées. Générer chaque frame à part donnerait du flicker ; la résolution n'y change rien.</p>
+</div>
+<div class="quiz">
+<p>Deux équipes entraînent le même modèle vidéo sur les mêmes clips. La première garde les légendes courtes d'origine, la seconde fait réécrire chaque légende en détail par un LLM. Laquelle obtient le modèle qui suit le mieux un prompt ?</p>
+<button type="button">Celle aux légendes courtes</button>
+<button type="button">Aucune différence entre elles</button>
+<button type="button" data-right>Celle aux légendes détaillées</button>
+<p class="why">Le modèle apprend le lien entre texte et vidéo à partir des légendes : ce qu'elles ne disent pas, il ne peut pas le relier à un mot. Le dépôt rapporte que le gain principal de Sora vient de légendes réécrites, bien plus détaillées.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0170-generer-une-video.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

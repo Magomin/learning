@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Programmation dynamique : policy iteration et value iteration · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Reinforcement Learning</p>
+<h1>Programmation dynamique : policy iteration et value iteration</h1>
+<p class="lede">Ce que tu gagnes : quand les règles du jeu sont connues, calculer à la main la valeur de chaque case et la meilleure politique, par les deux méthodes qui servent de référence à tout le reinforcement learning.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <b>balayage</b> applique l'équation de Bellman à chaque case : V(case) ← reward + γ × V(arrivée). On balaie jusqu'à ce que le plus grand changement passe sous un seuil.</li>
+<li><i>Policy iteration</i> : <b>évaluer</b> la politique (balayer jusqu'au bout), l'<b>améliorer</b> (dans chaque case, l'action qui donne le plus grand reward + γ × V(arrivée)), recommencer. Arrêt quand aucune flèche ne change.</li>
+<li><i>Value iteration</i> : un seul type de balayage, avec le <b>max sur les actions</b> dedans. La politique se lit à la fin.</li>
+<li>Ça converge parce que γ &lt; 1 : l'erreur est multipliée par γ, au pire, à chaque balayage. Avec γ = 1 et une politique qui tourne en rond, les valeurs descendent sans fin.</li>
+<li>Le dépôt ajoute : un hasard dans les déplacements (on glisse de côté 1 fois sur 10, et le balayage fait alors la moyenne des arrivées possibles), la mise à jour sur place, plus rapide, et la limite de taille, autour de 10 millions d'états. Ces valeurs exactes servent ensuite à vérifier les méthodes qui apprennent en jouant.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/09-reinforcement-learning/02-dynamic-programming">AI Engineering from Scratch, « Dynamic Programming »</a> (phase 09, leçon 02). Les deux algorithmes, les règles d'arrêt et le seuil 0,000001 en viennent ; la grille 3 × 3 sans hasard, γ = 0,9, la politique de départ et tous les chiffres sont un exemple inventé et calculé ici (le dépôt travaille sur une grille 4 × 4 avec γ = 0,99).</p>
+<p class="cite">Source à lire, citée par le dépôt : <a href="http://incompleteideas.net/book/RLbook2020.pdf">Sutton &amp; Barto (2018), chapitre 4, « Dynamic Programming »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Chaque déplacement coûte −1 et γ = 0,9. La politique envoie une case vers une voisine dont la valeur actuelle est −2. Que donne le balayage pour cette case ?</p>
+<button type="button">−3</button>
+<button type="button" data-right>−2,8</button>
+<button type="button">−1,8</button>
+<p class="why">V(case) ← −1 + 0,9 × (−2) = −2,8. −3 oublie le discount ; −1,8 oublie la reward du déplacement.</p>
+</div>
+<div class="quiz">
+<p>Chaque déplacement coûte −1 et γ = 0,9. Depuis une case, aller à droite mène à une voisine de valeur −4, descendre à une voisine de valeur −2, monter à une voisine de valeur −7. Que choisit l'amélioration, et combien vaut ce choix ?</p>
+<button type="button" data-right>Descendre : −2,8</button>
+<button type="button">Descendre : −2</button>
+<button type="button">Droite : −4,6</button>
+<p class="why">On compare −1 + 0,9 × V(arrivée) : droite −4,6, descendre −2,8, monter −7,3. Le plus grand est −2,8. La valeur de la voisine (−2) n'est pas celle de l'action : il faut encore payer le déplacement.</p>
+</div>
+<div class="quiz">
+<p>Une politique fait tourner l'agent en rond : il paie −1 à chaque pas et n'arrive jamais. Avec γ = 0,5, vers quelle valeur l'évaluation fait-elle tendre ces cases ?</p>
+<button type="button">−1</button>
+<button type="button">−10</button>
+<button type="button" data-right>−2</button>
+<p class="why">−1 − 0,5 − 0,25 − … = −1 / (1 − 0,5) = −2. On le vérifie : −1 + 0,5 × (−2) = −2, la valeur ne bouge plus. −10 est le résultat pour γ = 0,9.</p>
+</div>
+<div class="quiz">
+<p>Value iteration : chaque déplacement coûte −2, γ = 0,5, le but vaut 0 et on part de V = 0 partout. Après deux balayages, que vaut une case située à deux pas du but ?</p>
+<button type="button" data-right>−3</button>
+<button type="button">−4</button>
+<button type="button">−2</button>
+<p class="why">Balayage 1 : −2 partout. Balayage 2 : ses voisines valent −2, donc −2 + 0,5 × (−2) = −3. −4 oublie le discount ; −2 est la valeur après un seul balayage.</p>
+</div>
+<div class="quiz">
+<p>Pendant l'évaluation d'une politique avec γ = 0,8, une case est à 5 de sa valeur finale, et cet écart est multiplié par γ à chaque balayage. Que vaut-il deux balayages plus tard ?</p>
+<button type="button">4</button>
+<button type="button">3,4</button>
+<button type="button" data-right>3,2</button>
+<p class="why">5 × 0,8 × 0,8 = 3,2. 4 est l'écart après un seul balayage ; 3,4 retire 0,8 deux fois au lieu de multiplier.</p>
+</div>
+<div class="quiz">
+<p>En policy iteration, quel signe dit que la politique est la meilleure possible et qu'on peut s'arrêter ?</p>
+<button type="button">Le premier balayage est terminé</button>
+<button type="button" data-right>L'amélioration ne change aucune flèche</button>
+<button type="button">Toutes les valeurs deviennent positives</button>
+<p class="why">Si, avec ses propres valeurs, aucune case ne trouve une action meilleure que la sienne, la politique est optimale. Les valeurs, elles, peuvent rester négatives : ici chaque pas coûte.</p>
+</div>
+<div class="quiz">
+<p>Tu veux appliquer la dynamic programming à un robot, mais tu ignores où chaque action le mène : tu ne peux que l'essayer. Que devient le balayage V(case) ← reward + γ × V(arrivée) ?</p>
+<button type="button" data-right>Impossible : l'arrivée est inconnue</button>
+<button type="button">Identique : l'arrivée importe peu</button>
+<button type="button">Possible : γ les remplace</button>
+<p class="why">Le balayage lit dans les règles la case d'arrivée et la reward de chaque action. Sans ces règles (le « modèle »), il faut apprendre en jouant.</p>
+</div>
+<div class="quiz">
+<p>Ton évaluation ne s'arrête jamais : les valeurs d'une case descendent de 1 à chaque balayage, −1, −2, −3, −4… sans ralentir. Chaque pas coûte −1. Quelle cause ?</p>
+<button type="button">Seuil d'arrêt beaucoup trop grand</button>
+<button type="button" data-right>Discount γ égal à 1</button>
+<button type="button">Grille avec trop de cases</button>
+<p class="why">Avec γ = 1 et une politique qui n'atteint jamais le but, chaque balayage ajoute −1 entier : rien ne fond. Avec γ &lt; 1 l'écart serait multiplié par γ et les pas rétréciraient. Un seuil trop grand arrêterait trop tôt, pas jamais.</p>
+</div>
+<div class="quiz">
+<p>Qu'est-ce qu'un balayage de value iteration fait, que le balayage d'évaluation d'une politique ne fait pas ?</p>
+<button type="button">Jouer un épisode jusqu'au bout</button>
+<button type="button">Remettre les valeurs à zéro</button>
+<button type="button" data-right>Prendre la meilleure des actions</button>
+<p class="why">L'évaluation suit la flèche de la politique ; la value iteration calcule −1 + γ × V(arrivée) pour chaque action et garde le plus grand. Aucune des deux ne joue : elles calculent à partir des règles.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0177-programmation-dynamique-policy-et-value-iteration.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
