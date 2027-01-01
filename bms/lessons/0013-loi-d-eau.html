@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loi d'eau : la consigne de départ suit la température extérieure · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Control Loops</p>
+<h1>Loi d'eau : la consigne de départ suit la température extérieure</h1>
+<p class="lede">Ce que tu gagnes : lire une loi d'eau sur un régulateur ou un écran de GTB, dire quelle température d'eau elle demande pour un temps donné, et savoir lequel de ses deux réglages retoucher selon la plainte.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une <b>loi d'eau</b> (<i>courbe de chauffe</i>, <i>heating curve</i>) fait correspondre à chaque température extérieure une température d'eau de départ : plus il fait froid dehors, plus l'eau part chaude.</li>
+<li>Elle se pose sur deux points : le jour le plus froid prévu, et le point de <b>non-chauffage</b> où l'on arrête.</li>
+<li>Deux réglages. La <b>pente</b> : combien de degrés d'eau par degré dehors ; on la retouche quand la plainte vient en plein hiver. Le <b>déplacement parallèle</b> : toute la droite monte ou descend ; on le retouche quand la plainte vient en mi-saison.</li>
+<li>La loi d'eau ne commande rien : elle <b>calcule une consigne</b>. Une boucle de régulation, avec sa sonde de départ et sa vanne, tient cette consigne.</li>
+<li>Un régulateur peut aussi borner la consigne (limite basse, limite haute) et la corriger un peu d'après une sonde d'ambiance dans une pièce témoin.</li>
+</ul>
+<p class="cite">Source à lire : Énergie+ (Architecture et Climat, UCLouvain), <a href="https://energieplus-lesite.be/techniques/chauffage10/chauffage-a-eau-chaude/regulateurs-climatiques-et-reglage-des-courbes-de-chauffe/">Régulateurs climatiques et réglage des courbes de chauffe</a> (pourquoi une installation est trop puissante presque toute la saison, la pente, le point pivot, le déplacement parallèle, les limites, quel réglage pour quelle plainte) et son <a href="https://energieplus-lesite.be/ameliorer/chauffage12/chauffage-central-a-eau-chaude/exemple-de-reglage-d-une-courbe-de-chauffe/">exemple chiffré</a>.</p>
+<p class="cite">Les chiffres de la scène viennent de cet exemple : 80 °C d'eau à −9 °C dehors, 35 °C à 15 °C, des pentes de 1,9 puis 1,4. Les valeurs entre les deux points sont calculées ici à partir d'eux. Deux simplifications : le décalage de 5 °C est inventé, et la droite tourne ici autour du point de non-chauffage, alors qu'un vrai régulateur tourne autour d'un point pivot fixé par son constructeur.</p>
+<p class="cite">Que la consigne calculée soit tenue par une boucle PI est un savoir général du métier ; la source dit seulement qu'un régulateur reçoit la sonde extérieure et la sonde de départ et commande la vanne.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Il fait plus froid dehors qu'hier. Que fait la consigne de départ ?</p>
+<button type="button">Elle baisse elle aussi</button>
+<button type="button" data-right>Elle monte toute seule</button>
+<button type="button">Elle ne bouge pas</button>
+<p class="why">C'est toute la loi d'eau : moins de degrés dehors, plus de degrés dans l'eau, sans que personne touche à rien.</p>
+</div>
+<div class="quiz">
+<p>Trop chaud par grand froid, mais tout va bien en mi-saison. Quel réglage retoucher ?</p>
+<button type="button">Le décalage, monté</button>
+<button type="button">La limite basse</button>
+<button type="button" data-right>La pente, baissée</button>
+<p class="why">La pente change surtout le bout froid de la droite. Le décalage déplacerait aussi la mi-saison, qui ne pose pas de problème.</p>
+</div>
+<div class="quiz">
+<p>La loi d'eau demande 58 °C. Qu'est-ce qui fait partir l'eau à 58 °C ?</p>
+<button type="button" data-right>Une boucle sur la vanne</button>
+<button type="button">La sonde extérieure toute seule</button>
+<button type="button">Le radiateur de chaque pièce</button>
+<p class="why">La loi d'eau donne la consigne. Une boucle mesure la température de départ et règle la vanne trois voies jusqu'à l'atteindre.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0013-loi-d-eau.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

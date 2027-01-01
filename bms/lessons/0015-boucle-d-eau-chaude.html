@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La boucle d'eau chaude : chaudière, pompe, vanne trois voies, émetteurs · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · HVAC Basics</p>
+<h1>La boucle d'eau chaude : chaudière, pompe, vanne trois voies, émetteurs</h1>
+<p class="lede">Ce que tu gagnes : suivre l'eau de la chaudière aux émetteurs et retour, dire ce que fait chaque organe, et expliquer comment une vanne trois voies fabrique de l'eau tiède avec de l'eau très chaude.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une boucle d'eau chaude est un circuit fermé : un <b>départ</b> qui porte la chaleur aux émetteurs, un <b>retour</b> qui ramène l'eau refroidie.</li>
+<li>La <b>pompe</b> (<i>circulateur</i>) fait tourner l'eau. Les <b>émetteurs</b> (radiateurs, planchers chauffants, batteries chaudes) donnent la chaleur aux pièces ou à l'air.</li>
+<li>La <b>vanne trois voies</b> mélangeuse dose l'eau de chaudière et l'eau de retour : elle règle la <b>température</b> de départ, la pompe gardant le débit dans les émetteurs.</li>
+<li>Une <b>sonde de départ</b> après le mélange ferme la boucle de régulation. Sa consigne vient de la loi d'eau.</li>
+<li>Pour la GTB : la vanne est une sortie analogique, la sonde une entrée analogique, la marche de la pompe une sortie tout ou rien et son défaut une entrée tout ou rien.</li>
+<li>Dans un grand bâtiment, une boucle <b>primaire</b> part de la chaufferie et nourrit plusieurs circuits <b>secondaires</b>, chacun avec sa vanne, sa pompe et sa sonde.</li>
+</ul>
+<p class="cite">Sources à lire : Énergie+ (Architecture et Climat, UCLouvain), <a href="https://energieplus-lesite.be/techniques/chauffage10/chauffage-a-eau-chaude/regulation-du-chauffage-a-eau-chaude/">Régulation du chauffage à eau chaude</a> (le mélange de l'eau de chaudière à 90 °C et de l'eau de retour à 50 °C pour obtenir 70 °C, la boucle primaire et les circuits secondaires, les points AI, AO, DI, DO d'une chaufferie), <a href="https://energieplus-lesite.be/theories/chauffage11/hydraulique/">Hydraulique</a> (ce que fait un circulateur) et <a href="https://energieplus-lesite.be/techniques/chauffage10/chauffage-a-eau-chaude/circuits-hydrauliques-primaires/">Circuits hydrauliques primaires</a> (le débit qui varie dans la chaudière quand les vannes mélangeuses se ferment, et les chaudières qui demandent un débit minimal).</p>
+<p class="cite">Les 90, 70 et 50 °C viennent de la première page (et du régime 90/70 cité par Énergie+). La dernière étape (30 et 28 °C) est un exemple inventé. La scène montre un seul circuit branché directement sur la chaudière : c'est une simplification.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>La vanne trois voies mélange l'eau de la chaudière avec quelle autre eau ?</p>
+<button type="button">Celle du réseau de ville</button>
+<button type="button" data-right>Celle qui revient des émetteurs</button>
+<button type="button">Celle du ballon d'eau sanitaire</button>
+<p class="why">Sa deuxième entrée est branchée sur le retour : elle réutilise l'eau qui vient de laisser sa chaleur dans les pièces.</p>
+</div>
+<div class="quiz">
+<p>Chaudière à 90 °C, retour à 50 °C, moitié-moitié dans la vanne. Quelle température de départ ?</p>
+<button type="button" data-right>70 °C</button>
+<button type="button">80 °C</button>
+<button type="button">60 °C</button>
+<p class="why">Autant de l'une que de l'autre : on tombe au milieu, (90 + 50) / 2 = 70 °C.</p>
+</div>
+<div class="quiz">
+<p>La vanne est fermée côté chaudière et la pompe tourne. Que fait l'eau des émetteurs ?</p>
+<button type="button">Elle s'arrête de circuler</button>
+<button type="button">Elle traverse la chaudière</button>
+<button type="button" data-right>Elle tourne en rond</button>
+<p class="why">La pompe la pousse toujours, mais elle repasse par le retour et la vanne sans voir la chaudière : elle tiédit peu à peu.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0015-boucle-d-eau-chaude.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

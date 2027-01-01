@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zone neutre et séquence chaud/froid · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Control Loops</p>
+<h1>Zone neutre et séquence chaud/froid</h1>
+<p class="lede">Ce que tu gagnes : dire, pour une température de pièce et deux consignes données, laquelle des deux vannes travaille, et expliquer pourquoi on laisse un écart entre le chaud et le froid.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Avec une seule consigne pour le chaud et le froid, les deux vannes se relaient sans fin : on chauffe ce qu'on vient de refroidir.</li>
+<li>On donne donc <b>deux consignes</b>, une de chauffage et une de refroidissement. Entre les deux, la <b>zone neutre</b> (<i>deadband</i>) : aucune vanne ne s'ouvre, la température flotte.</li>
+<li>Lu du froid vers le chaud, cela fait une <b>séquence</b> : la vanne chaude se ferme, puis rien, puis la vanne froide s'ouvre. Jamais les deux ensemble.</li>
+<li>Plus la zone neutre est large, moins on consomme, et plus la température bouge. En inoccupation on l'élargit beaucoup.</li>
+<li>Sur une centrale d'air, d'autres organes prennent place dans la séquence : le registre d'air neuf s'ouvre en grand avant que la vanne d'eau glacée ne commence.</li>
+</ul>
+<p class="cite">Sources à lire : Énergie+ (Architecture et Climat, UCLouvain), <a href="https://energieplus-lesite.be/techniques/climatisation8/principes-de-regulation55/regulation-du-ventilo-convecteur-quatre-tubes/schema-1-d2/">Régulation du ventilo-convecteur quatre tubes</a> (une zone neutre d'au moins 2 degrés qui évite le pompage entre chaud et froid, et qui économise de l'énergie quand on l'agrandit) et <a href="https://energieplus-lesite.be/ameliorer/climatisation/limiter-les-besoins/adapter-la-consigne-de-temperature-de-l-air-ambiant/">Adapter la consigne de température de l'air ambiant</a> (une consigne flottante entre 21 et 24 ou 25 °C) ; les <a href="https://facilities.duke.edu/sites/default/files/23%2009%2093%20Sequences%20of%20Operations%20HVAC.pdf">séquences de fonctionnement CVC de Duke University</a> (consignes d'inoccupation de 65 °F en chauffage et 80 °F en refroidissement, soit environ 18 et 27 °C ; registre d'air neuf ouvert en grand avant la vanne d'eau glacée ; deux boîtes d'une même pièce qu'on lie pour que l'une ne chauffe pas pendant que l'autre refroidit).</p>
+<p class="cite">Les consignes de 21 et 24 °C de la scène sont dans la plage que donne Énergie+ ; la règle des vannes (50 % par degré d'écart) et les températures de la pièce sont un exemple inventé. Une vraie boucle PI finirait par ouvrir davantage si l'écart durait : la scène ne montre que la part proportionnelle.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Consigne de chauffage 21 °C, de refroidissement 24 °C. La pièce est à 22,5 °C. Que font les vannes ?</p>
+<button type="button">La chaude s'ouvre un peu</button>
+<button type="button">La froide s'ouvre un peu</button>
+<button type="button" data-right>Les deux restent bien fermées</button>
+<p class="why">22,5 °C est entre les deux consignes, dans la zone neutre : ni chaud ni froid.</p>
+</div>
+<div class="quiz">
+<p>On élargit la zone neutre de 21–24 °C à 20–26 °C. Qu'est-ce qui change ?</p>
+<button type="button" data-right>Moins d'énergie, température plus libre</button>
+<button type="button">Plus d'énergie, température plus stable</button>
+<button type="button">Rien, seules les alarmes changent</button>
+<p class="why">Les vannes restent fermées sur une plage plus large : on dépense moins, et la pièce peut dériver de 20 à 26 °C sans réaction.</p>
+</div>
+<div class="quiz">
+<p>Une CTA doit refroidir et l'air du dehors est frais. Qu'est-ce qui s'ouvre en premier ?</p>
+<button type="button">La vanne d'eau chaude</button>
+<button type="button" data-right>Le registre d'air neuf</button>
+<button type="button">La vanne d'eau glacée</button>
+<p class="why">L'air frais du dehors est gratuit. La vanne d'eau glacée ne commence que si le registre ouvert en grand ne suffit pas.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0014-zone-neutre-chaud-froid.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

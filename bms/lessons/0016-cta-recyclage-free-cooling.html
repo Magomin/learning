@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CTA : recyclage, free cooling et récupération de chaleur · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · HVAC Basics</p>
+<h1>CTA : recyclage, free cooling et récupération de chaleur</h1>
+<p class="lede">Ce que tu gagnes : dire, pour un temps donné dehors, comment la GTB place les trois registres d'une CTA, et distinguer trois façons de ne pas payer deux fois : recycler, rafraîchir avec l'air du dehors, récupérer la chaleur de l'air rejeté.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une CTA à <b>recyclage</b> a trois registres : air neuf, recyclage, rejet. Le recyclage bouge à l'inverse de l'air neuf, le rejet suit l'air neuf.</li>
+<li>L'<b>air mélangé</b> a une température entre celle du dehors et celle de la reprise, selon les parts de chacun. En hiver, recycler évite de réchauffer de l'air glacé.</li>
+<li>Il reste toujours un <b>minimum d'air neuf</b> quand le bâtiment est occupé. Une sonde de CO2 peut le faire monter quand la salle se remplit.</li>
+<li><b>Free cooling</b> (<i>economizer</i>) : quand il faut refroidir et que l'air du dehors convient, on ouvre l'air neuf en grand avant d'ouvrir la vanne d'eau glacée. Quand le dehors devient trop chaud, retour au minimum.</li>
+<li>Un <b>récupérateur</b> (à plaques, à roue) passe la chaleur de l'air rejeté à l'air neuf. Un <b>by-pass</b> le contourne quand on veut du frais, ou quand il givre.</li>
+<li>Une limite basse sur l'air mélangé passe avant tout le reste : trop froid, l'air neuf se referme.</li>
+</ul>
+<p class="cite">Sources à lire : les <a href="https://facilities.duke.edu/sites/default/files/23%2009%2093%20Sequences%20of%20Operations%20HVAC.pdf">séquences de fonctionnement CVC de Duke University</a> (les registres d'air neuf et de reprise modulés en sens inverse, le rejet qui suit l'air neuf, la vanne d'eau glacée qui n'agit que registre d'air neuf ouvert en grand, le minimum d'air neuf, le mode CO2 au-dessus de 1100 ppm, la limite basse d'air mélangé à 45 °F, le registre d'air neuf fermé pendant la remise en température) ; Énergie+ (Architecture et Climat, UCLouvain), <a href="https://energieplus-lesite.be/ameliorer/ventilation11/organiser-le-recyclage-de-l-air-d1/">Organiser le recyclage de l'air</a> (le coût du tout air neuf, l'air neuf augmenté en mi-saison pour rafraîchir, pourquoi on exclut le recyclage à l'hôpital), <a href="https://energieplus-lesite.be/concevoir/ventilation/choisir-les-composants/choisir-un-recuperateur-de-chaleur-d1/">Choisir un récupérateur de chaleur</a> (efficacité de 50 à 85 % pour des plaques, le by-pass en mi-saison et contre le givre) et <a href="https://energieplus-lesite.be/theories/ventilation10/rendement-d-un-recuperateur-de-chaleur/">Rendement d'un récupérateur de chaleur</a> (l'efficacité comme rapport de températures).</p>
+<p class="cite">Toutes les températures et les ouvertures de la scène sont un exemple inventé ; les températures d'air mélangé et de sortie du récupérateur en sont calculées. Deux simplifications : Duke décide du free cooling sur l'enthalpie de l'air extérieur (chaleur et humidité ensemble), pas sur sa seule température ; et une CTA peut avoir à la fois un recyclage et un récupérateur. Que refroidir de l'air à 19 °C coûte moins que refroidir de l'air à 24 °C ne vaut qu'à humidité comparable : c'est un raisonnement général, pas une phrase des sources.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Hiver, la CTA prend 30 % d'air neuf. À combien est ouvert le registre de recyclage ?</p>
+<button type="button">30 %</button>
+<button type="button" data-right>70 %</button>
+<button type="button">100 %</button>
+<p class="why">Le recyclage bouge à l'inverse de l'air neuf : ce que l'un ne donne pas, l'autre le donne.</p>
+</div>
+<div class="quiz">
+<p>Mi-saison, 13 °C dehors, la salle a trop chaud. Que fait d'abord la GTB ?</p>
+<button type="button" data-right>Elle ouvre l'air neuf</button>
+<button type="button">Elle ferme l'air neuf</button>
+<button type="button">Elle arrête le ventilateur</button>
+<p class="why">L'air du dehors est plus frais que la salle : c'est du froid gratuit. L'eau glacée ne vient qu'après.</p>
+</div>
+<div class="quiz">
+<p>Un récupérateur à plaques, comparé au recyclage : quelle est la différence ?</p>
+<button type="button">Il récupère aussi l'humidité</button>
+<button type="button">Il supprime le ventilateur</button>
+<button type="button" data-right>Les airs restent séparés</button>
+<p class="why">La chaleur traverse les plaques, pas l'air : l'air neuf ne reçoit pas l'air des autres pièces.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0016-cta-recyclage-free-cooling.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
