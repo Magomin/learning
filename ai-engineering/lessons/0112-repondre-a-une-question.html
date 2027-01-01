@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Répondre à une question · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Répondre à une question</h1>
+<p class="lede">Ce que tu gagnes : suivre une question de bout en bout dans un système de question-réponse, du passage retrouvé au span choisi, et noter la réponse à la main avec EM et F1.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Trois façons de répondre : <b>extractive</b> (trouver la réponse dans un passage donné), <b>open-domain</b> (chercher d'abord le passage dans un corpus, puis répondre : la base du RAG), <b>closed-book</b> (un LLM seul, de mémoire : le plus rapide, le moins fiable sur les faits rares ou récents).</li>
+<li>Le <i>retriever</i> note les passages et garde les k meilleurs. Aucun lecteur ne rattrape un passage absent : on mesure d'abord si le bon passage est dans les k (<i>retrieval recall</i>), avant de juger le lecteur.</li>
+<li>Le <i>reader</i> extractif donne à chaque mot une note de début et une note de fin, puis rend le span dont la somme est la plus haute, fin après début. Entraîné sur SQuAD 2.0, il note aussi « pas de réponse ».</li>
+<li><i>Exact Match</i> : 1 ou 0. F1 = 2 × P × R / (P + R), sur les mots communs. Les deux punissent une reformulation juste : en production on ajoute un jugement humain ou par LLM, la vérification de la citation, et la capacité à dire « je ne sais pas ».</li>
+<li>Le dépôt cite aussi RAGAS, qui note un RAG sans réponse de référence sur quatre points : la réponse vient-elle du contexte, répond-elle à la question, les passages trouvés sont-ils utiles, contiennent-ils tout ce qu'il faut.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/13-question-answering">AI Engineering from Scratch, « Question Answering Systems »</a> (phase 05, leçon 13). La question, les quatre passages, la note du retriever, k = 2, EM, F1 et leurs cinq réponses viennent de son code ; les chiffres sont recalculés ici à partir de ces formules. Les notes de début et de fin du lecteur sont inventées pour l'exemple.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1606.05250">Rajpurkar et al. (2016), « SQuAD: 100,000+ Questions for Machine Comprehension of Text »</a>, l'article du jeu de questions que cite la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un retriever note un passage : mots de la question présents dans le passage / (1 + longueur du passage / 10). Passage A : 3 mots présents, 20 mots de long. Passage B : 2 mots présents, 5 mots de long. Lequel passe devant ?</p>
+<button type="button">A, avec 1,00</button>
+<button type="button" data-right>B, avec 1,33</button>
+<button type="button">A, avec 3,00</button>
+<p class="why">A : 3 / (1 + 2) = 1,00. B : 2 / (1 + 0,5) = 1,33. Le passage court passe devant avec moins de mots communs : la note divise par la longueur.</p>
+</div>
+<div class="quiz">
+<p>Un lecteur extractif note 4 mots. Notes de début : [0,5 ; 3,0 ; 1,0 ; 0,2]. Notes de fin : [2,5 ; 0,4 ; 1,5 ; 2,0]. Le span gagnant a la plus haute somme début + fin, la fin ne pouvant pas précéder le début. De quel mot à quel mot va-t-il ?</p>
+<button type="button">De 2 à 1</button>
+<button type="button">De 1 à 1</button>
+<button type="button" data-right>De 2 à 4</button>
+<p class="why">Début au mot 2 (3,0), fin au mot 4 (2,0) : 5,0. La somme 3,0 + 2,5 = 5,5 est plus haute mais interdite : la fin (mot 1) viendrait avant le début (mot 2). Le mot 1 seul ne fait que 3,0.</p>
+</div>
+<div class="quiz">
+<p>Un retriever ne garde qu'un passage, et ce n'est pas celui qui contient la date demandée. Le lecteur extractif, lui, est excellent. Que rend le système ?</p>
+<button type="button" data-right>Une réponse fausse ou vide</button>
+<button type="button">La bonne date, de mémoire</button>
+<button type="button">La bonne date, par déduction</button>
+<p class="why">Un lecteur extractif ne peut que recopier un morceau du passage reçu, ou ne rien rendre. Si le bon passage n'arrive pas jusqu'à lui, rien ne le rattrape.</p>
+</div>
+<div class="quiz">
+<p>F1 = 2 × P × R / (P + R), avec P = mots communs / mots de la réponse et R = mots communs / mots attendus. Attendu : « Paris ». Réponse : « in Paris France ». F1 ?</p>
+<button type="button">0,33</button>
+<button type="button" data-right>0,50</button>
+<button type="button">1,00</button>
+<p class="why">Un mot commun. P = 1/3, R = 1/1. F1 = 2 × 0,333 × 1 / 1,333 = 0,50. 0,33 est P seul ; 1,00 est R seul.</p>
+</div>
+<div class="quiz">
+<p>Exact Match met tout en minuscules, retire la ponctuation et les articles a, an, the, puis compare les deux textes. Attendu : « Eiffel Tower ». Réponse : « The Eiffel Tower! ». EM ?</p>
+<button type="button" data-right>1</button>
+<button type="button">0</button>
+<button type="button">0,67</button>
+<p class="why">Après nettoyage, les deux deviennent « eiffel tower » : EM = 1. EM ne vaut jamais que 0 ou 1 ; 0,67 serait une note partielle, ce que donne F1.</p>
+</div>
+<div class="quiz">
+<p>Un lecteur entraîné sur SQuAD 2.0 note « pas de réponse » 2,0 + 2,5, et son meilleur span 3,1 + 1,9. On lui permet de rendre une réponse vide quand elle gagne. Que rend-il ?</p>
+<button type="button">Le vide, avec 4,5</button>
+<button type="button">Le vide, avec 5,0</button>
+<button type="button" data-right>Le span, avec 5,0</button>
+<p class="why">Pas de réponse : 4,5. Span : 5,0. Le span gagne de peu, il est rendu. Le vide n'est rendu que si sa note dépasse celle de tous les spans.</p>
+</div>
+<div class="quiz">
+<p>Attendu : « Steve Jobs ». Réponse : « Steve Jobs and Apple ». Avec P = mots communs / mots de la réponse, R = mots communs / mots attendus et F1 = 2 × P × R / (P + R), combien vaut F1 ?</p>
+<button type="button">0,50</button>
+<button type="button" data-right>0,67</button>
+<button type="button">0,75</button>
+<p class="why">2 mots communs. P = 2/4 = 0,5, R = 2/2 = 1. F1 = 2 × 0,5 × 1 / 1,5 = 0,67. 0,50 est P seul ; 0,75 est la moyenne simple de P et R.</p>
+</div>
+<div class="quiz">
+<p>Un RAG répond avec assurance à des questions dont la réponse n'est dans aucun des passages qu'il a trouvés. Que lui manque-t-il d'abord ?</p>
+<button type="button">Un modèle aux poids récents</button>
+<button type="button">Un corpus bien plus petit</button>
+<button type="button" data-right>Une consigne pour savoir refuser</button>
+<p class="why">Sans consigne « réponds seulement avec le contexte, sinon dis que tu ne sais pas », le modèle comble le vide avec sa mémoire. On mesure ensuite combien de fois il refuse à bon escient.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi un lecteur extractif ne peut-il pas inventer une date absente du passage qu'on lui donne ?</p>
+<button type="button" data-right>Il recopie un span du passage</button>
+<button type="button">Il vérifie chaque date sur Internet</button>
+<button type="button">Il connaît toutes les dates apprises</button>
+<p class="why">Sa sortie est un début et une fin dans le passage : il ne produit aucun mot nouveau. Le revers : si le passage ne contient pas la réponse, il ne peut pas la donner.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0112-repondre-a-une-question.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

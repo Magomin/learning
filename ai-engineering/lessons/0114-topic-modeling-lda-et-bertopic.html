@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic modeling : LDA et BERTopic · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Topic modeling : LDA et BERTopic</h1>
+<p class="lede">Ce que tu gagnes : dire ce qu'est un « topic » pour LDA et pour BERTopic, refaire à la main le calcul qui attribue un mot à un topic, et choisir l'outil selon tes textes.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le <i>topic modeling</i> trouve les thèmes d'un corpus sans étiquette. <b>LDA</b> : un topic est une distribution sur les mots, un document un mélange de topics ; chaque ligne fait 1.</li>
+<li>Le pas de base de LDA (<i>Gibbs sampling</i>) : retirer le topic d'un mot, calculer pour chaque topic (mots du document dans ce topic + 0,1) × (fois où ce mot y est + 0,01) / (taille du topic + vocabulaire × 0,01), tirer au sort, passer au mot suivant, des centaines de tours.</li>
+<li><b>BERTopic</b> : <i>embedding</i> de chaque document, réduction (UMAP), groupes denses (HDBSCAN), mots de tête par c-TF-IDF. Un seul topic par document, et −1 pour ceux qui restent hors de tout groupe.</li>
+<li>Textes courts (tweets, avis, titres) : BERTopic. Longs documents qui mêlent des thèmes, peu de puissance de calcul : LDA, sur des comptes bruts et sans les mots vides.</li>
+<li>Pour juger le résultat, selon le dépôt : la cohérence (<i>c_v</i> : les mots de tête d'un topic vont-ils ensemble ?), la diversité (les topics ne se répètent-ils pas ?), et surtout relire les mots de tête toi-même. Il cite aussi NMF, Top2Vec, FASTopic, et un LLM pour nommer les groupes.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/15-topic-modeling">AI Engineering from Scratch, « Topic Modeling — LDA and BERTopic »</a> (phase 05, leçon 15). La règle de tirage, ses réglages (0,1 ; 0,01 ; 300 tours), la formule du mélange, la chaîne de BERTopic et ses chiffres (384, environ 5, −1) en viennent. Les trois textes, tous les comptes, les points et les comptes de la dernière étape sont un exemple inventé, calculé ici avec ces règles.</p>
+<p class="cite">Source à lire : <a href="https://maartengr.github.io/BERTopic/">la documentation de BERTopic</a>, que la leçon du dépôt donne comme référence pratique.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>LDA réattribue un mot à un topic avec une chance proportionnelle à (mots du document dans ce topic + 0,1) × (fois où ce mot est dans ce topic + 0,01), les deux topics ayant la même taille. Les autres mots du document : 4 en A, 0 en B. Ailleurs, ce mot : 0 fois en A, 9 fois en B. Résultat ?</p>
+<button type="button">A, à 96 %</button>
+<button type="button" data-right>B, à 96 %</button>
+<button type="button">Égalité, à 50 %</button>
+<p class="why">A : 4,1 × 0,01 = 0,041. B : 0,1 × 9,01 = 0,901. B pèse 0,901 / 0,942 = 96 %. Le document penche vers A, mais ce mot n'a jamais été vu en A : c'est le produit des deux qui décide, pas le document seul.</p>
+</div>
+<div class="quiz">
+<p>Sur un article qui parle de finance et de tech, LDA rend le mélange [0,60 ; 0,40] sur deux topics. Que rend BERTopic pour ce même article ?</p>
+<button type="button">Le même mélange</button>
+<button type="button">Deux topics entiers</button>
+<button type="button" data-right>Un seul topic</button>
+<p class="why">BERTopic range chaque document dans un groupe de points, donc dans un seul topic (ou −1). C'est sa limite sur les longs textes qui mêlent plusieurs thèmes ; le mélange par document est le propre de LDA.</p>
+</div>
+<div class="quiz">
+<p>Tu lances BERTopic sur 5 000 avis clients : 1 900 reçoivent le topic −1. Que veut dire ce −1 ?</p>
+<button type="button" data-right>Hors de tout groupe</button>
+<button type="button">Un topic très négatif</button>
+<button type="button">Une erreur de lecture</button>
+<p class="why">HDBSCAN ne forme des groupes que dans les zones denses : un avis isolé, trop loin de tout groupe, reçoit −1. Ce n'est ni un sentiment ni une panne. Quand 38 % des avis y tombent, on abaisse la taille minimale d'un groupe (<code>min_topic_size</code>).</p>
+</div>
+<div class="quiz">
+<p>Dans LDA, la part d'un topic dans un document vaut (mots du document dans ce topic + 0,1) / (mots du document + nombre de topics × 0,1). Un document de 8 mots, 3 topics, 6 mots dans le topic A. Part de A ?</p>
+<button type="button">0,75</button>
+<button type="button">0,76</button>
+<button type="button" data-right>0,73</button>
+<p class="why">(6 + 0,1) / (8 + 3 × 0,1) = 6,1 / 8,3 = 0,73. 0,75 est 6 / 8, sans les ajouts ; 0,76 ajoute 0,1 en haut et oublie le 0,3 du bas, si bien que les trois parts dépasseraient 1 au total.</p>
+</div>
+<div class="quiz">
+<p>Diversité des topics : la part de mots différents parmi les mots de tête de tous les topics. Tu as 4 topics, 5 mots de tête chacun. « price » figure dans 3 topics, « new » dans 2, tous les autres mots dans un seul. Diversité ?</p>
+<button type="button" data-right>0,85</button>
+<button type="button">0,75</button>
+<button type="button">0,90</button>
+<p class="why">20 places en tout. « price » en occupe 3 pour 1 mot (2 de perdues), « new » 2 pour 1 mot (1 de perdue) : 17 mots différents, 17 / 20 = 0,85. 0,75 retire les 5 places au lieu des 3 doublons ; 0,90 compte un doublon par mot répété.</p>
+</div>
+<div class="quiz">
+<p>Tu lances LDA sur des tweets de 8 mots et les topics sortent incohérents. Cause la plus probable ?</p>
+<button type="button">Trop de textes pour ses comptes</button>
+<button type="button" data-right>Trop peu de mots par texte</button>
+<button type="button">Trop de sens pour ses vecteurs</button>
+<p class="why">LDA devine les topics à partir des mots qui reviennent ensemble dans un même document : avec 8 mots, il n'a presque rien à compter. LDA n'utilise pas de vecteurs de sens ; pour des textes courts, c'est justement BERTopic qu'on prend.</p>
+</div>
+<div class="quiz">
+<p>Règle de LDA pour un mot : chance ∝ (n_doc + 0,1) × (n_mot + 0,01) / (taille du topic + 0,06). Topic A : n_doc = 2, n_mot = 3, taille 30. Topic B : n_doc = 2, n_mot = 3, taille 10. Chance que le mot aille en B ?</p>
+<button type="button" data-right>75 %</button>
+<button type="button">50 %</button>
+<button type="button">25 %</button>
+<p class="why">A : 2,1 × 3,01 / 30,06 = 0,210. B : 2,1 × 3,01 / 10,06 = 0,628. B : 0,628 / 0,838 = 75 %. Mêmes comptes, mais 3 mots sur 10 pèsent plus que 3 sur 30 : le mot est une plus grande part du petit topic.</p>
+</div>
+<div class="quiz">
+<p>BERTopic nomme un groupe par c-TF-IDF : un mot compte s'il est fréquent dans ce groupe et rare dans les autres. Dans un groupe d'avis, les mots les plus fréquents sont « the », « delivery », « late » ; « the » est aussi fréquent dans tous les autres groupes. Mots de tête du groupe ?</p>
+<button type="button">the, delivery</button>
+<button type="button" data-right>delivery, late</button>
+<button type="button">the, late</button>
+<p class="why">« the » est partout : il ne distingue aucun groupe et son poids tombe. Restent les mots propres à ce groupe, « delivery » et « late », où on lit « retards de livraison ».</p>
+</div>
+<div class="quiz">
+<p>Exemple inventé : 300 rapports de 20 pages, chacun mêlant budget, sécurité et planning ; ton modèle d'embedding coupe tout texte après 256 tokens. Quel outil prendre d'abord, et pourquoi ?</p>
+<button type="button">BERTopic : mélanges et longs textes</button>
+<button type="button">LDA : il comprend les synonymes</button>
+<button type="button" data-right>LDA : mélanges et longs textes</button>
+<p class="why">LDA compte les mots quelle que soit la longueur et rend un mélange de topics par document. BERTopic ne lirait que le début de chaque rapport et lui donnerait un seul topic. LDA, lui, ne sait rien des synonymes : ce sont deux mots sans rapport.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0114-topic-modeling-lda-et-bertopic.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NLP multilingue · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>NLP multilingue</h1>
+<p class="lede">Ce que tu gagnes : expliquer pourquoi un modèle entraîné sur des avis anglais sait classer une phrase hindi, choisir la langue source en comptant les traits communs, et chiffrer ce qu'un mauvais découpage coûte à une langue peu présente.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>Un modèle, beaucoup de langues</b> : un seul vocabulaire de morceaux et un seul espace de vecteurs, où deux traductions tombent presque au même endroit. C'est ce qui permet le transfert d'une langue à l'autre.</li>
+<li><b>Zero-shot</b> : fine-tuning sur la langue source, usage sur la cible sans exemple étiqueté. Bon entre langues proches, plus faible entre langues éloignées. <b>Few-shot</b> : 100 à 500 exemples de la cible, et on atteint 95 à 98 % du score anglais. Le dépôt conseille 5 passes sur les exemples et un learning rate (la taille du pas d'apprentissage) très petit, 0,00002 : plus grand, l'alignement entre langues s'effondre.</li>
+<li><b>Langue source</b> : la ressemblance avec la cible compte plus que la taille du corpus. Essaie la grande langue la plus proche (hindi pour le marathi), puis compare avec l'anglais.</li>
+<li><b>L'impôt du tokenizer</b> : une langue peu présente dans le vocabulaire coûte 3 à 5 fois plus de tokens par phrase. Mesure les tokens par mot avant d'entraîner ; remèdes : un vocabulaire plus grand (XLM-V, 1 million de morceaux au lieu de 250 000) ou un repli sur les octets.</li>
+<li>Les modèles nommés par le dépôt : mBERT (104 langues, 2018), XLM-R (100 langues, le choix par défaut pour classer), mT5 pour générer, NLLB-200 pour traduire 200 langues. Et toujours une mesure <b>langue par langue</b>, jamais la seule moyenne.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/18-multilingual-nlp">AI Engineering from Scratch, « Multilingual NLP »</a> (phase 05, leçon 18). En viennent : les ordres de grandeur des exemples par langue, le morceau « anti », les trois phrases du chat et du chien, les fourchettes du few-shot et de l'impôt du tokenizer, et le jouet des trois traits par langue avec sa formule d'exactitude simulée, recalculé ici. Sont inventés pour l'exemple : les mots antivirus et antigelo et leurs numéros, les vecteurs et les cosinus, les points et les frontières du classifieur, la phrase de 4 mots et ses tokens, les quatre exactitudes et leur moyenne, ainsi que tous les chiffres des quiz.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/1911.02116">Conneau et al. (2019), « Unsupervised Cross-lingual Representation Learning at Scale »</a>, l'article de XLM-R.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un score de ressemblance compte combien de traits sur trois (ordre des mots, écriture, famille) deux langues ont en commun, divisé par 3. Cible, le bengali : SOV, écriture bengali, famille indienne. Hindi : SOV, devanagari, indienne. Japonais : SOV, kanji, japonique. Quelle source ce score met-il en tête ?</p>
+<button type="button" data-right>Hindi, score 0,67</button>
+<button type="button">Hindi, score 1</button>
+<button type="button">Japonais, score 0,67</button>
+<p class="why">Le hindi partage l'ordre et la famille, pas l'écriture : 2 ÷ 3 = 0,67. Le japonais ne partage que l'ordre : 1 ÷ 3 = 0,33. Un score de 1 demanderait aussi la même écriture.</p>
+</div>
+<div class="quiz">
+<p>Ton modèle multilingue, fine-tuné sur des avis anglais, affiche 88 % d'exactitude en moyenne sur quatre langues. Des clients qui écrivent en amharique se plaignent de réponses absurdes. Que regardes-tu d'abord ?</p>
+<button type="button">La moyenne sur plus d'exemples</button>
+<button type="button">Le learning rate de l'anglais</button>
+<button type="button" data-right>L'exactitude de chaque langue séparément</button>
+<p class="why">Une moyenne de 88 % peut cacher trois langues vers 95 % et une vers 65 %. Seule la mesure de chaque langue à part montre où le modèle échoue ; refaire la moyenne sur plus d'exemples donnerait le même chiffre rassurant.</p>
+</div>
+<div class="quiz">
+<p>Trois phrases ont des vecteurs de longueur 1, donc leur cosinus se calcule en multipliant case par case puis en additionnant. « Good morning » : (0,6 ; 0,8). « Bonjour » : (0,28 ; 0,96). Quel est le cosinus entre les deux ?</p>
+<button type="button">0,168</button>
+<button type="button" data-right>0,936</button>
+<button type="button">1,24</button>
+<p class="why">0,6 × 0,28 + 0,8 × 0,96 = 0,168 + 0,768 = 0,936 : deux traductions, presque au même endroit. 0,168 oublie le second produit ; 1,24 additionne les cases de « Bonjour » au lieu de multiplier.</p>
+</div>
+<div class="quiz">
+<p>Une phrase de 6 mots donne 9 tokens en anglais et 24 tokens en hindi avec le même tokenizer. Ton modèle lit au plus 1800 tokens. Combien de mots hindi tiennent dans cette fenêtre ?</p>
+<button type="button">1200 mots</button>
+<button type="button">1800 mots</button>
+<button type="button" data-right>450 mots</button>
+<p class="why">En hindi : 24 ÷ 6 = 4 tokens par mot, donc 1800 ÷ 4 = 450 mots. 1200, c'est le compte de l'anglais (1,5 token par mot). 1800 suppose un token par mot, ce qui n'arrive dans aucune des deux langues.</p>
+</div>
+<div class="quiz">
+<p>Un classifieur fine-tuné sur l'anglais répond « positif » si x + y &gt; 1, où (x ; y) est le vecteur de la phrase. Un avis hindi positif a le vecteur (0,35 ; 0,5). Après un few-shot sur 300 avis hindi, la règle devient x + y &gt; 0,8. Comment cet avis est-il classé, avant puis après ?</p>
+<button type="button" data-right>Raté avant, réussi après</button>
+<button type="button">Réussi avant, raté après</button>
+<button type="button">Réussi avant, réussi après</button>
+<p class="why">0,35 + 0,5 = 0,85. Avant : 0,85 n'atteint pas 1, l'avis est classé négatif, à tort. Après : 0,85 dépasse 0,8, il est classé positif. Quelques exemples de la cible ont déplacé la frontière juste assez.</p>
+</div>
+<div class="quiz">
+<p>Un rapport donne l'exactitude d'un modèle multilingue : anglais 96 %, espagnol 94 %, hindi 90 %, tigrigna 40 %. Il n'affiche que la moyenne. Quel chiffre affiche-t-il, et que cache ce chiffre ?</p>
+<button type="button">90 %, le tigrigna à 40 %</button>
+<button type="button" data-right>80 %, le tigrigna à 40 %</button>
+<button type="button">80 %, le hindi à 90 %</button>
+<p class="why">(96 + 94 + 90 + 40) ÷ 4 = 320 ÷ 4 = 80 %. Ce qui disparaît dans la moyenne, c'est la langue où le modèle se trompe six fois sur dix, pas une langue où il réussit. 90 % serait la valeur du milieu, pas la moyenne.</p>
+</div>
+<div class="quiz">
+<p>Pour ton few-shot sur 300 phrases hindi, tu multiplies le learning rate (la taille du pas d'apprentissage) par cent pour finir plus vite. Quel est le risque propre à un modèle multilingue ?</p>
+<button type="button" data-right>L'alignement entre les langues s'effondre</button>
+<button type="button">Le vocabulaire partagé se vide</button>
+<button type="button">Les 300 phrases sont ignorées</button>
+<p class="why">De grands pas bousculent les poids qui plaçaient les traductions au même endroit : le modèle perd ce qui permettait le transfert. Le vocabulaire, lui, est fixé avant l'entraînement et ne change pas ; et les phrases sont bien lues, trop fort.</p>
+</div>
+<div class="quiz">
+<p>Ton modèle s'entraîne sur le hindi sans alerte : la loss (la mesure de l'erreur) descend bien. En production, les fins de mots sortent fausses, et tu mesures 4 tokens par mot en hindi contre 1,3 en anglais. Quel remède vise la cause ?</p>
+<button type="button">Ajouter dix fois plus d'exemples</button>
+<button type="button" data-right>Prendre un tokenizer mieux couvrant</button>
+<button type="button">Baisser encore le learning rate</button>
+<p class="why">4 tokens par mot : le vocabulaire hache le hindi en miettes, et le modèle doit recoller chaque mot avant de raisonner. Plus de données passent par le même découpage. Il faut un vocabulaire qui couvre la langue, ou un repli sur les octets.</p>
+</div>
+<div class="quiz">
+<p>Un modèle multilingue a été fine-tuné uniquement sur des avis anglais étiquetés. Il classe pourtant correctement beaucoup d'avis hindi qu'il n'a jamais vus étiquetés. Pourquoi ?</p>
+<button type="button">Le modèle traduit d'abord en anglais</button>
+<button type="button">Le hindi partage l'alphabet de l'anglais</button>
+<button type="button" data-right>Les traductions ont des vecteurs proches</button>
+<p class="why">Le modèle a été préentraîné sur toutes les langues à la fois : une phrase hindi et sa traduction anglaise reçoivent des vecteurs voisins, donc tombent du même côté de la frontière apprise. Rien n'est traduit, et les deux écritures n'ont aucune lettre commune.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0117-nlp-multilingue.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
