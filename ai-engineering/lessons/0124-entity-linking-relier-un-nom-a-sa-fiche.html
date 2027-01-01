@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Entity linking : relier un nom à sa fiche · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Entity linking : relier un nom à sa fiche</h1>
+<p class="lede">Ce que tu gagnes : savoir décider à la main de quel « Jordan » parle une phrase, avec la liste des candidats, un score de contexte et un prior, et savoir mesurer une telle chaîne.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>L'<i>entity linking</i> rattache une mention (« Jordan ») à une seule fiche d'une base de connaissances. Deux étapes : trouver les candidats dans un <i>alias index</i>, puis choisir le bon d'après le contexte (<i>disambiguation</i>).</li>
+<li>La version à la main : score = Jaccard + 0,1 × prior. Le Jaccard est le nombre de mots communs à la phrase et à la description de la fiche, divisé par le nombre de mots différents des deux. Le prior dit quelle fiche ce nom désigne le plus souvent.</li>
+<li>Le prior sauve les phrases sans indice et trompe sur les homonymes rares (<i>popularity bias</i>). Un nom absent de la base doit recevoir NIL, pas la fiche la moins mauvaise.</li>
+<li>Deux mesures : le rappel des candidats, et la justesse du choix quand le bon candidat est là. Le résultat de bout en bout est leur produit. Une erreur de bord de la NER (« Bank » au lieu de « Bank of America ») fait chuter le rappel.</li>
+<li>En vrai, le Jaccard est remplacé par des <i>embeddings</i> (un vecteur pour la mention dans sa phrase, un par fiche, on garde le plus proche : BLINK), ou par un modèle qui écrit le titre de la fiche, forcé à rester dans la liste des titres valides (GENRE, LLM). Chaîne complète : NER, coréférence, puis une fiche par cluster.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/25-entity-linking">AI Engineering from Scratch, « Entity Linking &amp; Disambiguation »</a> (phase 5, leçon 25). Les deux phrases sur « Jordan », ses quatre candidats, leurs descriptions, leurs priors et la formule score = Jaccard + 0,1 × prior sont ceux de son code ; les Jaccard et les scores sont recalculés ici. « 99 % sur 80 % de rappel » est son exemple : le produit exact est 79 %, le dépôt l'arrondit à 80 %. « Novalis » est un nom inventé.</p>
+<p class="cite">Source à lire : <a href="https://researchcommons.waikato.ac.nz/entities/publication/b9a0b520-abc5-47c5-a86a-da6c579893ab">Milne et Witten (2008), « Learning to Link with Wikipedia »</a>, l'approche prior + contexte que cite le dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Jaccard = mots communs / mots différents des deux textes réunis. Une phrase a 6 mots différents, la description d'une fiche en a 8, et 2 mots sont communs aux deux. Que vaut le Jaccard ?</p>
+<button type="button" data-right>0,17</button>
+<button type="button">0,14</button>
+<button type="button">0,33</button>
+<p class="why">Les deux textes réunis comptent 6 + 8 − 2 = 12 mots différents (les 2 communs ne se comptent qu'une fois). 2 / 12 = 0,17. 0,14 divise par 14 ; 0,33 divise par les seuls mots de la phrase.</p>
+</div>
+<div class="quiz">
+<p>Score = Jaccard + 0,1 × prior. Fiche A : Jaccard 0,05, prior 0,90. Fiche B : Jaccard 0,20, prior 0,05. Laquelle gagne ?</p>
+<button type="button">A, avec 0,95</button>
+<button type="button">A, avec 0,14</button>
+<button type="button" data-right>B, avec 0,205</button>
+<p class="why">A : 0,05 + 0,09 = 0,14. B : 0,20 + 0,005 = 0,205. Le prior ne compte que pour un dixième : un contexte net bat une fiche très courante. 0,95 oublie le facteur 0,1.</p>
+</div>
+<div class="quiz">
+<p>Dans un article de recherche, « Jordan » est relié au basketteur (prior 0,50) alors qu'il s'agit d'un chercheur (prior 0,10). La phrase n'a aucun mot commun avec les descriptions, à part le nom. Quelle cause ?</p>
+<button type="button">Le contexte pèse trop</button>
+<button type="button" data-right>Le prior décide seul</button>
+<button type="button">L'index n'a rien rendu</button>
+<p class="why">Sans mot commun, les scores de contexte sont presque égaux : c'est le prior qui départage, et il va à la fiche la plus courante. C'est le <i>popularity bias</i>.</p>
+</div>
+<div class="quiz">
+<p>Pour 90 % des mentions, la bonne fiche est dans la liste des candidats. Quand elle y est, le système la choisit 80 % du temps. Quelle part des mentions est bien reliée au total ?</p>
+<button type="button">80 %</button>
+<button type="button" data-right>72 %</button>
+<button type="button">85 %</button>
+<p class="why">Les deux étapes s'enchaînent : 0,90 × 0,80 = 0,72. 85 % est leur moyenne, qui n'a pas de sens ici : une fiche absente des candidats ne peut jamais être choisie.</p>
+</div>
+<div class="quiz">
+<p>200 mentions à relier. Pour 170, la bonne fiche est parmi les candidats ; le système choisit la bonne pour 153 de celles-là. Quelle est la justesse de bout en bout ?</p>
+<button type="button">90 %</button>
+<button type="button">85 %</button>
+<button type="button" data-right>76,5 %</button>
+<p class="why">153 bonnes sur 200 mentions = 76,5 %. 85 % (170 / 200) est le rappel des candidats, 90 % (153 / 170) la justesse du choix seule.</p>
+</div>
+<div class="quiz">
+<p>Un texte cite une entreprise créée le mois dernier, absente de la base. L'index rend quand même deux homonymes, avec des scores très bas. Que doit faire un bon système ?</p>
+<button type="button" data-right>Répondre NIL, hors base</button>
+<button type="button">Prendre le meilleur score</button>
+<button type="button">Prendre le plus courant</button>
+<p class="why">Aucune fiche ne convient : la bonne réponse est NIL. Prendre le meilleur des mauvais candidats colle une fausse fiche à chaque nom nouveau. Un seuil sur le meilleur score sert à cela.</p>
+</div>
+<div class="quiz">
+<p>Score = Jaccard + 0,1 × prior. La phrase ne partage que le nom avec les descriptions. Fiche A : Jaccard 0,059, prior 0,50. Fiche B : Jaccard 0,063, prior 0,20. Laquelle gagne ?</p>
+<button type="button">B, avec 0,063</button>
+<button type="button" data-right>A, avec 0,109</button>
+<button type="button">B, avec 0,083</button>
+<p class="why">A : 0,059 + 0,050 = 0,109. B : 0,063 + 0,020 = 0,083. Sans le prior, B passerait devant pour un écart de 0,004 qui ne veut rien dire ; le prior tranche.</p>
+</div>
+<div class="quiz">
+<p>La NER, en amont, rend « Bank » au lieu de « Bank of America ». On cherche donc « bank » dans l'index d'alias. Que devient le lien ?</p>
+<button type="button" data-right>Le bon candidat n'est pas proposé</button>
+<button type="button">Le prior de la fiche baisse</button>
+<button type="button">Le Jaccard compte moins de mots</button>
+<p class="why">L'index est interrogé avec le mauvais nom : la fiche de la banque a peu de chances d'être dans la liste. Le rappel des candidats chute, et rien en aval ne peut le rattraper.</p>
+</div>
+<div class="quiz">
+<p>On demande à un LLM d'écrire le titre de la fiche qui correspond à une mention. Pourquoi le forcer à choisir dans la liste des titres de la base ?</p>
+<button type="button">Il lit trop de contexte</button>
+<button type="button">Il ignore toujours le prior</button>
+<button type="button" data-right>Il peut inventer une fiche</button>
+<p class="why">Libre, un modèle peut écrire un titre plausible qui n'existe pas dans la base : le lien ne mène nulle part. Contraint à la liste, sa réponse est toujours une fiche valide.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0124-entity-linking-relier-un-nom-a-sa-fiche.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

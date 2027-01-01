@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Évaluer un LLM avec un LLM juge · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Évaluer un LLM avec un LLM juge</h1>
+<p class="lede">Ce que tu gagnes : savoir calculer à la main la faithfulness d'une réponse, vérifier qu'un LLM juge note comme un humain, et ne plus te laisser rassurer par une moyenne.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>Exact match</i> et F1 comparent des mots, pas le sens. <i>LLM-as-judge</i> : un second LLM note la réponse de 0 à 1 d'après une consigne écrite, la <i>rubric</i>.</li>
+<li><i>Faithfulness</i> = affirmations de la réponse appuyées par le contexte / toutes ses affirmations. Avec <i>answer relevance</i>, <i>context precision</i> et <i>context recall</i>, ce sont les quatre notes de RAGAS : deux pour la réponse, deux pour la recherche.</li>
+<li>G-Eval : un critère à toi, plus les étapes que le juge suit une à une. DeepEval : ces notes écrites comme des tests, lancés à chaque modification, avec un seuil par cas.</li>
+<li>Un juge se vérifie : un lot noté à la main, puis le <i>rho</i> de Spearman entre ses notes et les tiennes. Sous 0,7, on réécrit la rubric.</li>
+<li>Les pièges : un modèle qui se note lui-même (notes gonflées de 10 à 20 % d'après le dépôt), un juge qu'on change en cours de route, des notes illisibles écartées sans bruit, et la moyenne qui cache les pires cas.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/27-llm-evaluation-frameworks">AI Engineering from Scratch, « LLM Evaluation: RAGAS, DeepEval, G-Eval »</a> (phase 5, leçon 27). La réponse « June 29th, 2007 » et sa référence, la question sur l'iPhone et ses passages de contexte, les quatre notes, les étapes de G-Eval, le prix par cas, le seuil rho 0,7 et le barrage à 0,85 en viennent. Le F1 de 67 %, la faithfulness de 0,75 et les notes de contexte sont calculés ici ; la réponse en trois phrases, les cinq réponses A à E et les dix notes de la dernière étape sont un exemple inventé.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2309.15217">Es et al. (2023), « RAGAS: Automated Evaluation of Retrieval Augmented Generation »</a>, l'article de RAGAS que cite le dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une réponse est découpée en 5 affirmations. Le contexte retrouvé en appuie 3. Une 4e est vraie mais absente du contexte, la 5e est fausse. Que vaut la <i>faithfulness</i>, part des affirmations appuyées par le contexte ?</p>
+<button type="button" data-right>0,6</button>
+<button type="button">0,8</button>
+<button type="button">0,4</button>
+<p class="why">3 affirmations appuyées sur 5 : 0,6. L'affirmation vraie mais absente du contexte ne compte pas : la faithfulness mesure l'appui sur le contexte, pas la vérité.</p>
+</div>
+<div class="quiz">
+<p>Un LLM juge donne 0,9 de moyenne à ton système. Avant de te fier à ce chiffre, que dois-tu vérifier d'abord ?</p>
+<button type="button">Le prix de chaque cas noté</button>
+<button type="button" data-right>Son accord avec des notes humaines</button>
+<button type="button">Sa vitesse sur dix mille cas</button>
+<p class="why">Un juge a ses travers (réponses longues, modèles de sa famille). Tant qu'on n'a pas comparé ses notes à celles d'un humain sur un lot, on ne sait pas ce que vaut son 0,9.</p>
+</div>
+<div class="quiz">
+<p>Le retriever rend 4 passages, dont 1 seul sert à répondre. La réponse ne dit rien d'autre que ce passage. <i>Context precision</i> (part des passages utiles) et <i>faithfulness</i> (part des affirmations appuyées par le contexte) ?</p>
+<button type="button">1 et 0,25</button>
+<button type="button">0,25 et 0,25</button>
+<button type="button" data-right>0,25 et 1</button>
+<p class="why">1 passage utile sur 4 : context precision 0,25. Tout ce que dit la réponse est dans le contexte : faithfulness 1. La panne est dans la recherche, pas dans la rédaction.</p>
+</div>
+<div class="quiz">
+<p>4 réponses. Rangs donnés par l'humain : 1, 2, 3, 4. Rangs donnés par le juge aux mêmes réponses : 2, 1, 4, 3. Avec rho = 1 − 6 × (somme des d²) / (n × (n² − 1)), d étant l'écart de rang, et un seuil de 0,7 : que vaut rho ?</p>
+<button type="button" data-right>0,6, à revoir</button>
+<button type="button">0,93, juge fiable</button>
+<button type="button">0,2, à revoir</button>
+<p class="why">Chaque écart vaut 1, donc la somme des d² vaut 4. n × (n² − 1) = 4 × 15 = 60. rho = 1 − 24 / 60 = 0,6, sous le seuil. 0,93 vient de l'oubli du facteur 6.</p>
+</div>
+<div class="quiz">
+<p>10 cas : neuf notés 0,95 et un noté 0,05. Le barrage du test exige 0,85 pour chaque cas. Que valent la moyenne et le verdict ?</p>
+<button type="button">0,95, test vert</button>
+<button type="button" data-right>0,86, test rouge</button>
+<button type="button">0,86, test vert</button>
+<p class="why">(9 × 0,95 + 0,05) / 10 = 0,86 : la moyenne passe le seuil. Mais le barrage lit chaque cas, et 0,05 est sous 0,85 : rouge. La moyenne seule aurait caché ce cas.</p>
+</div>
+<div class="quiz">
+<p>Le même modèle écrit les réponses et les note. Ses notes dépassent de 15 % celles d'un panel humain. Quelle cause est la plus probable ?</p>
+<button type="button">Le contexte est trop court</button>
+<button type="button">Les références sont mal écrites</button>
+<button type="button" data-right>Le modèle se juge lui-même</button>
+<p class="why">Un modèle qui note ses propres réponses se surnote : le dépôt parle de 10 à 20 %. Le juge doit venir d'une autre famille de modèles.</p>
+</div>
+<div class="quiz">
+<p>Réponse du système : « Paris France ». Référence : « Paris ». Précision = mots communs / mots de la réponse, rappel = mots communs / mots de la référence, F1 = 2 × précision × rappel / (précision + rappel). Que valent exact match et F1 ?</p>
+<button type="button" data-right>0 et 67 %</button>
+<button type="button">0 et 50 %</button>
+<button type="button">0 et 75 %</button>
+<p class="why">Les textes diffèrent : exact match 0. Un mot commun : précision 1/2, rappel 1/1. F1 = 2 × 0,5 × 1 / 1,5 = 0,67. 50 % est la précision seule, 75 % la simple moyenne des deux.</p>
+</div>
+<div class="quiz">
+<p>Tu remplaces le juge par une version plus récente du même modèle, sans toucher au système noté. La faithfulness moyenne passe de 0,80 à 0,88. Que conclure ?</p>
+<button type="button">Le système hallucine moins qu'avant désormais</button>
+<button type="button" data-right>Le juge a changé, rien d'autre</button>
+<button type="button">Le retriever trouve de meilleurs passages</button>
+<p class="why">Le système est le même : seule la règle a bougé. Changer de juge déplace toutes les notes ; on fige donc son modèle et sa version, ou on renote l'ancien système avec le nouveau juge avant de comparer.</p>
+</div>
+<div class="quiz">
+<p>Sur 100 cas, 8 réponses du juge sont illisibles par le programme et écartées sans bruit. La moyenne des 92 autres est 0,90. Si ces 8 cas comptaient pour 0, que vaudrait la moyenne sur 100 ?</p>
+<button type="button">0,90</button>
+<button type="button">0,72</button>
+<button type="button" data-right>0,83</button>
+<p class="why">0,90 × 92 = 82,8 points, divisés par 100 cas : 0,83. Un cas que le juge n'a pas su noter doit être compté et signalé, pas retiré en silence : sinon la moyenne ment.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0126-evaluer-un-llm-avec-un-llm-juge.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

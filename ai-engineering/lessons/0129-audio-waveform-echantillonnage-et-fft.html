@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio : waveform, échantillonnage, FFT · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Speech &amp; Audio</p>
+<h1>Audio : waveform, échantillonnage, FFT</h1>
+<p class="lede">Ce que tu gagnes : passer d'un numéro de mesure à un instant et d'une case de FFT à une fréquence en hertz, et prédire où atterrit un son trop aigu pour la cadence de mesure.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un son numérique (<i>waveform</i>) est un tableau de nombres entre −1 et 1, mesurés <b>sr</b> fois par seconde (<i>sample rate</i>). La mesure n° n date de <b>t = n / sr</b> ; la case k d'une FFT de N mesures vaut <b>k × sr / N</b> hertz, et chaque case couvre <b>sr / N</b> hertz.</li>
+<li>On ne lit rien au-dessus de <b>sr / 2</b> (<i>Nyquist</i>). Un son plus aigu ne disparaît pas : il se replie et apparaît à sr − sa fréquence (<i>aliasing</i>). On filtre donc (passe-bas) avant de mesurer ou de réduire la cadence ; les bibliothèques de rééchantillonnage le font, garder une mesure sur trois ne le fait pas.</li>
+<li>Première vérification de tout pipeline audio : la cadence du fichier est-elle celle que le modèle attend ? Whisper attend du 16 000 Hz, mono. Cadences courantes selon le dépôt : 8 kHz téléphone, 16 kHz reconnaissance de la parole, 24 kHz synthèse vocale récente, 44,1 kHz CD, 48 kHz cinéma.</li>
+<li>Chaque mesure est stockée sur 16 bits dans un fichier WAV : un entier entre −32 768 et 32 767 (<i>bit depth</i>). Le code du dépôt multiplie par 32 767 et garde la partie entière : une hauteur de 0,5 devient 16 383. Les bibliothèques te rendent des nombres entre −1 et 1.</li>
+<li>La suite : on ne transforme jamais un clip entier d'un coup. On le découpe en tranches courtes qui se chevauchent et on fait une FFT par tranche : c'est le spectrogramme, la leçon suivante.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/06-speech-and-audio/01-audio-fundamentals">AI Engineering from Scratch, « Audio Fundamentals: Waveforms, Sampling, Fourier Transform »</a> (phase 06, leçon 01). Les règles t = n / sr, k × sr / N et sr / 2, les 160 000 mesures, les 15,6 Hz par case, l'essai 7000 Hz mesuré à 10 000 Hz et la liste des cadences en viennent. La note de 1000 Hz mesurée à 8000 Hz, ses 8 mesures, la note de 7000 Hz et celle de 1500 Hz sont des exemples inventés ici, recalculés par programme.</p>
+<p class="cite">Source à lire : <a href="https://www.dspguide.com/ch8.htm">Steven W. Smith, <i>The Scientist and Engineer's Guide to Digital Signal Processing</i></a>, le manuel gratuit que le dépôt recommande.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un clip est enregistré à sr = 16 000 mesures par seconde. La mesure numéro n a été prise à t = n / sr. À quel instant a été prise la mesure numéro 4000 ?</p>
+<button type="button" data-right>0,25 s</button>
+<button type="button">4 s</button>
+<button type="button">0,4 s</button>
+<p class="why">4000 / 16 000 = 0,25 s. Le numéro d'une mesure ne dit rien tant qu'on ne le divise pas par la cadence : la même mesure n° 4000 tomberait à 0,5 s dans un fichier à 8000 Hz.</p>
+</div>
+<div class="quiz">
+<p>Tu fais une FFT sur N = 512 mesures d'un son enregistré à sr = 16 000 Hz. La case k correspond à k × sr / N hertz. Le pic est dans la case 32. Quelle fréquence a ce son ?</p>
+<button type="button">32 Hz</button>
+<button type="button">500 Hz</button>
+<button type="button" data-right>1000 Hz</button>
+<p class="why">32 × 16 000 / 512 = 32 × 31,25 = 1000 Hz. 32 est le numéro de la case, pas une fréquence ; 500 Hz vient de l'erreur de prendre sr / 2 à la place de sr.</p>
+</div>
+<div class="quiz">
+<p>Un micro mesure 12 000 fois par seconde, sans filtre devant. Un sifflement de 9000 Hz arrive dessus. À quelle fréquence apparaît-il dans le spectre ?</p>
+<button type="button">9000 Hz</button>
+<button type="button" data-right>3000 Hz</button>
+<button type="button">6000 Hz</button>
+<p class="why">La limite de Nyquist est 12 000 / 2 = 6000 Hz. 9000 Hz est au-dessus : il se replie à 12 000 − 9000 = 3000 Hz, et rien dans les mesures ne permet de le distinguer d'un vrai son de 3000 Hz.</p>
+</div>
+<div class="quiz">
+<p>Une note de 3000 Hz est enregistrée à 48 000 mesures par seconde. Tu donnes le fichier tel quel à un modèle qui croit recevoir du 16 000 Hz. Quelle note le modèle reçoit-il ?</p>
+<button type="button" data-right>1000 Hz</button>
+<button type="button">3000 Hz</button>
+<button type="button">9000 Hz</button>
+<p class="why">À 48 000 Hz, un aller-retour de la note prend 48 000 / 3000 = 16 mesures. Lues à 16 000 mesures par seconde, 16 mesures par aller-retour font 16 000 / 16 = 1000 Hz : tout le son est trois fois plus grave et trois fois plus lent. D'où la règle : convertir la cadence avant tout le reste.</p>
+</div>
+<div class="quiz">
+<p>Un son enregistré à sr = 48 000 Hz, une FFT de N = 1024 mesures. Chaque case couvre sr / N hertz. Quelle est la largeur d'une case ?</p>
+<button type="button">23,4 Hz</button>
+<button type="button" data-right>46,9 Hz</button>
+<button type="button">21,3 Hz</button>
+<p class="why">48 000 / 1024 = 46,9 Hz. 23,4 vient de diviser sr / 2 par N ; 21,3 est N / sr en millisecondes, la durée de la tranche écoutée, pas une fréquence.</p>
+</div>
+<div class="quiz">
+<p>Deux notes, 1000 Hz et 1200 Hz, enregistrées à sr = 8000 Hz. Une FFT sur N = 8 mesures montre une seule bosse étalée : chaque case couvre sr / N = 1000 Hz. Que changer pour voir deux pics ?</p>
+<button type="button">Doubler le sample rate</button>
+<button type="button">Ajouter un filtre passe-bas</button>
+<button type="button" data-right>Prendre plus de mesures</button>
+<p class="why">La largeur d'une case est sr / N : pour séparer deux notes distantes de 200 Hz il faut des cases d'au plus 200 Hz, donc N = 40 mesures ou plus. Doubler sr avec N = 8 donne des cases de 2000 Hz, deux fois pires ; un filtre passe-bas protège de l'aliasing, il n'affine rien.</p>
+</div>
+<div class="quiz">
+<p>Un enregistrement à 24 000 Hz contient un sifflement de 7000 Hz. Pour passer à 8000 Hz tu gardes une mesure sur trois, sans filtrer avant. Où se retrouve le sifflement ?</p>
+<button type="button">7000 Hz</button>
+<button type="button" data-right>1000 Hz</button>
+<button type="button">2333 Hz</button>
+<p class="why">La nouvelle limite est 8000 / 2 = 4000 Hz ; 7000 Hz la dépasse et se replie à 8000 − 7000 = 1000 Hz. C'est l'essai du dépôt. Diviser la fréquence par trois (2333 Hz) n'a pas de sens : jeter des mesures ne ralentit pas le son. Il fallait un filtre passe-bas à 4000 Hz avant de jeter.</p>
+</div>
+<div class="quiz">
+<p>Une vieille ligne téléphonique enregistre à 8000 Hz. Les « s » et les « f », dont l'énergie est surtout au-dessus de 4000 Hz, y sont confondus. Quelle est la cause ?</p>
+<button type="button" data-right>La limite de Nyquist</button>
+<button type="button">Le nombre de bits</button>
+<button type="button">La durée du clip</button>
+<p class="why">À 8000 Hz on ne lit rien au-dessus de 8000 / 2 = 4000 Hz : ce qui distingue ces consonnes est coupé. Le nombre de bits règle la finesse de chaque mesure, pas les fréquences visibles. C'est pourquoi la reconnaissance de la parole travaille à 16 000 Hz.</p>
+</div>
+<div class="quiz">
+<p>Un CD audio stocke 44 100 mesures par seconde. Quelle est la fréquence la plus haute qu'il peut restituer sans la confondre avec une autre ?</p>
+<button type="button">44 100 Hz</button>
+<button type="button">88 200 Hz</button>
+<button type="button" data-right>22 050 Hz</button>
+<p class="why">Il faut au moins deux mesures par aller-retour : 44 100 / 2 = 22 050 Hz. 44 100 Hz serait une seule mesure par aller-retour : toutes tomberaient au même endroit de l'onde.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0129-audio-waveform-echantillonnage-et-fft.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

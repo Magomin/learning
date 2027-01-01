@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suivre l'état d'un dialogue · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · NLP: Foundations to Advanced</p>
+<h1>Suivre l'état d'un dialogue</h1>
+<p class="lede">Ce que tu gagnes : tenir à la main, tour après tour, la fiche qu'un bot de réservation remplit en écoutant l'utilisateur, et noter un tracker avec la JGA.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un bot qui exécute une tâche tient une fiche, le <i>state</i> : un <i>slot</i> (une case nommée) par valeur que le programme derrière attend. Le <i>dialogue state tracking</i> (DST) la met à jour à chaque tour.</li>
+<li>Trois règles de mise à jour : ne jamais toucher un slot dont le tour ne parle pas ; une correction (« actually… ») écrase la valeur, elle ne s'ajoute pas ; un abandon explicite (« never mind the price ») vide le slot.</li>
+<li>La note est la <i>Joint Goal Accuracy</i> (JGA) : la part des tours où toute la fiche est juste. Une erreur gardée dans la fiche fait tomber tous les tours suivants. D'après le dépôt, les meilleurs systèmes tournent autour de 80 à 83 % sur MultiWOZ 2.4, le jeu de dialogues de référence.</li>
+<li>Des règles (listes de mots, expressions régulières) suffisent sur un domaine étroit et se déboguent ligne à ligne, mais cassent dès que l'utilisateur sort du vocabulaire prévu.</li>
+<li>La voie actuelle : un LLM relit tout l'historique et rend la fiche entière dans un schéma imposé (les sorties structurées d'une leçon précédente). Le coût grandit avec la longueur du dialogue : on coupe ou on résume les vieux tours. Le dépôt nomme aussi TripPy et LDST, des modèles entraînés pour cette tâche.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/05-nlp-foundations-to-advanced/29-dialogue-state-tracking">AI Engineering from Scratch, « Dialogue State Tracking »</a> (phase 05, leçon 29). Les quatre slots, le dialogue en quatre tours, la règle de mise à jour, les extracteurs et la JGA viennent de son texte et de son code ; la fiche après chaque tour est recalculée ici en appliquant ces règles à la main. Le tracker qui rate la correction (JGA 50 %), la phrase « Not Italian, Chinese instead. » et les 10 tokens par tour sont inventés pour l'exemple.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/1810.00278">Budzianowski et al. (2018), « MultiWOZ — A Large-Scale Multi-Domain Wizard-of-Oz »</a>, l'article du jeu de dialogues de référence que cite la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un bot de réservation tient une fiche : {cuisine: thai, area: south, price: vide}. Règle : un slot n'est réécrit que si le tour en parle. L'utilisateur dit « Moderate price. » Que vaut la fiche (cuisine, area, price) ?</p>
+<button type="button" data-right>thai, south, moderate</button>
+<button type="button">vide, vide, moderate</button>
+<button type="button">thai, south, vide</button>
+<p class="why">Le tour ne parle que du prix : price devient moderate, cuisine et area gardent leur valeur. Repartir d'une fiche vide à chaque tour ferait perdre thai et south.</p>
+</div>
+<div class="quiz">
+<p>Dans la fiche d'un bot de réservation, price vaut cheap. L'utilisateur dit « Actually make it moderate. » Que doit contenir price ensuite ?</p>
+<button type="button">cheap, moderate</button>
+<button type="button" data-right>moderate seulement</button>
+<button type="button">cheap seulement</button>
+<p class="why">Une correction écrase : la nouvelle valeur remplace l'ancienne. Garder les deux, c'est chercher un restaurant à la fois bon marché et moyen ; garder cheap, c'est ignorer l'utilisateur.</p>
+</div>
+<div class="quiz">
+<p>La JGA est la part des tours où tous les slots de la fiche sont justes. Dialogue de 5 tours, 3 slots. Le tracker se trompe sur un slot au tour 2 et garde cette erreur jusqu'à la fin. Quelle JGA ?</p>
+<button type="button">80 %</button>
+<button type="button">73 %</button>
+<button type="button" data-right>20 %</button>
+<p class="why">L'erreur reste dans la fiche : les tours 2, 3, 4 et 5 sont faux. Seul le tour 1 est juste : 1 / 5 = 20 %. 73 % est la part des cases justes (11 sur 15), 80 % oublie que l'erreur se répète.</p>
+</div>
+<div class="quiz">
+<p>Un tracker est noté sur 10 tours, 4 slots par tour. Dans 3 tours, un seul slot est faux ; tout le reste est juste. Quelle JGA (part des tours entièrement justes), et quelle part des slots justes ?</p>
+<button type="button" data-right>70 % et 92,5 %</button>
+<button type="button">92,5 % et 70 %</button>
+<button type="button">70 % et 70 %</button>
+<p class="why">7 tours sur 10 sont entièrement justes : JGA = 70 %. Slots : 40 en tout, 3 faux, 37 / 40 = 92,5 %. La JGA est toujours la plus basse des deux : un slot faux suffit à perdre le tour.</p>
+</div>
+<div class="quiz">
+<p>Un extracteur de cuisine essaie sa liste dans l'ordre italian, chinese, indian, et rend le premier nom présent dans la phrase. L'utilisateur dit « Not Italian, Chinese instead. » Que rend-il ?</p>
+<button type="button">chinese</button>
+<button type="button" data-right>italian</button>
+<button type="button">rien</button>
+<p class="why">« italian » est dans la phrase et vient en premier dans la liste : l'extracteur le rend sans lire le « Not ». Chercher des mots ne suffit pas à comprendre une négation.</p>
+</div>
+<div class="quiz">
+<p>L'extracteur du slot people cherche un nombre suivi de « people » ou « guests ». Le slot est vide. L'utilisateur dit « A table for 4, please. » Que vaut people après ce tour ?</p>
+<button type="button">people = 4</button>
+<button type="button">people = 0</button>
+<button type="button" data-right>people = vide</button>
+<p class="why">Après le 4 vient une virgule, ni « people » ni « guests » : l'extracteur ne trouve rien et le slot reste vide. Les règles ne couvrent que les tournures prévues.</p>
+</div>
+<div class="quiz">
+<p>Un tracker remet le slot area à vide chaque fois que l'utilisateur change seulement le prix. Quelle règle viole-t-il ?</p>
+<button type="button" data-right>Ne jamais toucher un slot non mentionné</button>
+<button type="button">Une correction écrase toujours la valeur précédente</button>
+<button type="button">Un abandon explicite vide le slot concerné</button>
+<p class="why">Le tour ne parle pas d'area : sa valeur doit rester. C'est le défaut d'un tracker qui reconstruit la fiche à partir du dernier tour seul, sans l'historique.</p>
+</div>
+<div class="quiz">
+<p>Un LLM régénère toute la fiche à chaque tour en relisant tout l'historique. Chaque tour ajoute 20 tokens. Combien de tokens relus au total sur un dialogue de 5 tours ?</p>
+<button type="button">100</button>
+<button type="button" data-right>300</button>
+<button type="button">500</button>
+<p class="why">Tour 1 : 20, tour 2 : 40, puis 60, 80, 100. Total 300. 100 serait le coût si chaque tour n'était lu qu'une fois : relire tout fait grandir la facture bien plus vite que le dialogue.</p>
+</div>
+<div class="quiz">
+<p>Règle d'un tracker : « never mind » suivi du nom d'un slot vide ce slot. Fiche : {cuisine: chinese, area: center, price: expensive}. L'utilisateur dit « Never mind the price. » Combien de slots restent remplis ?</p>
+<button type="button">3</button>
+<button type="button">0</button>
+<button type="button" data-right>2</button>
+<p class="why">Seul price est nommé : il est vidé. Cuisine et area ne sont pas touchés : 2 slots remplis. Vider toute la fiche ferait reposer à l'utilisateur des questions déjà réglées.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0128-suivre-l-etat-d-un-dialogue.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
