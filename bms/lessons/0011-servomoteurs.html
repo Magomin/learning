@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Servomoteurs : 0-10 V, 3 points, tout ou rien, retour de position · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Field Level: Sensors &amp; Actuators</p>
+<h1>Servomoteurs : 0-10 V, 3 points, tout ou rien, retour de position</h1>
+<p class="lede">Ce que tu gagnes : reconnaître sur un schéma ou une liste de points comment un servomoteur est commandé, dire combien de points il occupe sur l'automate, et savoir si la GTB connaît sa position ou la suppose.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>Tout ou rien</b> : une sortie DO, deux positions (ouvert, fermé). Des contacts de fin de course peuvent les confirmer sur des DI.</li>
+<li><b>3 points</b> : deux sorties DO. Y1 sous tension, la tige avance ; Y2, elle recule ; aucune, elle reste. L'automate déduit la position du temps d'alimentation et du temps de course (120 s dans l'exemple).</li>
+<li><b>Modulant 0-10 V</b> : une sortie AO. La tension est la position voulue, en proportion de la course ; le servomoteur se place seul.</li>
+<li><b>Retour de position</b> (borne U) : une tension 0-10 V proportionnelle à la course réelle, lue sur une AI. C'est la seule des quatre informations qui soit une mesure.</li>
+<li>À la mise en service, un servomoteur modulant se <b>calibre</b> : il va chercher les deux butées de la vanne et mémorise la course exacte.</li>
+</ul>
+<p class="cite">Sources à lire : <a href="https://sid.siemens.com/api/khub/documents/f2BFeXk1IUBOqPpbLH1QJw/content">Siemens, Actuators SAX.., SAL.. for valves, Basic Documentation (CE1P4040en)</a> (chapitre 4.1 : la commande 3 points par Y1 et Y2, la position tenue sans tension, le temps de course de 120 s et l'exemple 75 % = 90 s, les écarts qui apparaissent après plusieurs ordres ; 4.2 : le signal modulant proportionnel à la course ; 4.6 : le retour de position U ; 4.7 : la calibration) ; <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (chapitre 27.6.4 : le moteur et son réducteur, les actionneurs électriques en tout ou rien, les contacts de fin de course et le capteur de position).</p>
+<p class="cite">Les 6 V, 60 %, 2 V et 20 % sont un exemple inventé. Qu'un servomoteur tout ou rien se commande par une seule sortie DO relève du savoir général du métier, pas des deux sources lues ; que l'automate compare l'ordre et le retour pour lever une alarme est une déduction de notre part. Le ressort de rappel, qui ramène la vanne en position de sécurité quand le courant manque, a sa propre leçon.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un servomoteur 3 points ne reçoit de tension ni sur Y1 ni sur Y2. Que fait-il ?</p>
+<button type="button" data-right>Il garde sa position</button>
+<button type="button">Il revient en fermeture</button>
+<button type="button">Il part en ouverture</button>
+<p class="why">C'est le troisième « point » : sans tension, il ne bouge pas. C'est ce qui lui permet de tenir une ouverture intermédiaire.</p>
+</div>
+<div class="quiz">
+<p>La course complète dure 120 s. Combien de temps alimenter Y1 pour passer de 0 à 25 % ?</p>
+<button type="button">120 secondes</button>
+<button type="button" data-right>30 secondes</button>
+<button type="button">25 secondes</button>
+<p class="why">Le moteur avance à vitesse constante : un quart de la course prend un quart du temps, 25 % × 120 s.</p>
+</div>
+<div class="quiz">
+<p>L'automate envoie 8 V à un servomoteur modulant. Le retour de position reste à 3 V. Que sait-il ?</p>
+<button type="button">La vanne est grande ouverte</button>
+<button type="button">La sonde est en panne</button>
+<button type="button" data-right>La vanne n'a pas suivi</button>
+<p class="why">L'ordre dit 80 %, la mesure dit 30 % : la tige est bloquée ou le servomoteur en défaut.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0011-servomoteurs.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

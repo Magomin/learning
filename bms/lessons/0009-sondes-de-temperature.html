@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sondes de température : NTC, PT100, PT1000, et où les poser · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Field Level: Sensors &amp; Actuators</p>
+<h1>Sondes de température : NTC, PT100, PT1000, et où les poser</h1>
+<p class="lede">Ce que tu gagnes : lire « PT1000 » ou « NTC » sur une liste de points et savoir ce que l'automate mesure vraiment, pourquoi la longueur du câble fausse une PT100, et repérer une sonde mal placée.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une sonde passive est une résistance. Le nom dit le métal et la résistance à 0 °C : <b>PT100</b>, platine, 100 Ω ; <b>PT1000</b>, platine, 1000 Ω ; Ni1000, nickel, 1000 Ω.</li>
+<li>Le platine monte presque en ligne droite, mais peu : environ 0,385 Ω par degré pour une PT100. La résistance du câble s'ajoute à la mesure et pèse dix fois moins sur une PT1000.</li>
+<li>Une <b>NTC</b> baisse quand la température monte. Sa grande résistance rend le câble négligeable, mais sa courbe n'est pas droite : l'automate doit être réglé sur le bon type de sonde.</li>
+<li>Dans l'eau : longueur active immergée, face au courant, 10 à 15 diamètres après un mélange. Dans l'air : une sonde moyenne là où l'air est en couches.</li>
+<li>En ambiance : 1,5 m du sol, mur intérieur, loin du soleil, des radiateurs, des rideaux et des portes.</li>
+</ul>
+<p class="cite">Sources à lire : <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (chapitre 21.3 : thermistances et RTD, le coefficient 0,00385 du platine, les résistances de référence de 100 et 1000 Ω, l'effet de 2 Ω de fil sur une RTD de 100 Ω et sur une thermistance de 50 kΩ, l'usage des thermistances en HVAC) ; <a href="https://sid.siemens.com/api/khub/documents/oj_R1bsR2zyr9cmuLERhsA/content">Siemens, Sensor Installation Handbook</a> (pages « Temperature » : sondes plongeuses, sondes de gaine, sondes moyennes, sondes d'ambiance et extérieures ; la désignation Pt 100 et Ni 1000 ; la courbe non linéaire des NTC).</p>
+<p class="cite">Les valeurs 107,7 Ω, 1077 Ω, 25,2 °C et 20,5 °C sont calculées par nous avec la formule linéaire de Kuphaldt, qui est une approximation : une table de PT100 donne des valeurs très proches, pas identiques. Que l'automate doive être réglé sur la courbe de la NTC posée est une déduction de notre part. Brancher une PT100 en 3 ou 4 fils pour annuler l'effet du câble fera l'objet d'une autre leçon.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Même câble, même longueur. Quelle sonde est la plus faussée par la résistance du fil ?</p>
+<button type="button">La sonde PT1000</button>
+<button type="button" data-right>La sonde PT100</button>
+<button type="button">La sonde NTC</button>
+<p class="why">C'est elle qui change le moins par degré (0,385 Ω) : chaque ohm de fil y vaut plus de deux degrés.</p>
+</div>
+<div class="quiz">
+<p>Une sonde plongeuse est posée juste après le point où deux eaux se mélangent. Que lit-elle ?</p>
+<button type="button">La moyenne des deux eaux</button>
+<button type="button">Toujours l'eau la plus chaude</button>
+<button type="button" data-right>Une veine d'eau mal mélangée</button>
+<p class="why">Le mélange n'est pas encore fait : l'eau coule en couches. Il faut 10 à 15 diamètres de tuyau avant la sonde.</p>
+</div>
+<div class="quiz">
+<p>On remplace une NTC par une NTC d'un autre modèle, sans rien changer dans l'automate. Que risque-t-on ?</p>
+<button type="button" data-right>Une température fausse partout</button>
+<button type="button">Une entrée analogique grillée</button>
+<button type="button">Aucun effet sur l'affichage</button>
+<p class="why">Chaque NTC a sa courbe. L'automate convertit toujours les ohms avec l'ancienne : les degrés affichés ne correspondent plus.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0009-sondes-de-temperature.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

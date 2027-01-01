@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vannes 2 voies et 3 voies : mélange, répartition, Kvs · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Field Level: Sensors &amp; Actuators</p>
+<h1>Vannes 2 voies et 3 voies : mélange, répartition, Kvs</h1>
+<p class="lede">Ce que tu gagnes : suivre l'eau dans une vanne 3 voies d'après ses trois lettres, dire ce qu'une vanne 2 voies fait de différent, et lire un Kvs sur une fiche technique.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une vanne 3 voies a trois orifices : <b>A</b> et <b>B</b>, que la tige ouvre l'un contre l'autre, et <b>AB</b>, la voie commune.</li>
+<li><b>Mélange</b> : deux entrées (A et B), une sortie (AB). <b>Répartition</b> : une entrée (AB), deux sorties (A et B).</li>
+<li>En mélange, la vanne règle une <b>température</b> à débit constant côté AB. Une vanne <b>2 voies</b> n'a qu'un passage et règle un <b>débit</b>.</li>
+<li><b>Kvs</b> : le débit d'eau, en m³/h, qui traverse la vanne grande ouverte sous 1 bar de différence de pression. Partiellement ouverte, son Kv est plus petit.</li>
+<li>Pour une autre pression : débit = Kv × √Δp, avec Δp en bar, pour de l'eau.</li>
+</ul>
+<p class="cite">Sources à lire : <a href="https://sid.siemens.com/api/khub/documents/r48145jEegOn8yzMsUy0Ow/content">Siemens, fiche technique des vannes VVF42 et VXF42 (A6V10794157)</a> (les voies A, B et AB ; mélange de A et B vers AB, répartition de AB vers A et B, le mélange comme usage préféré ; quand la tige ferme la voie directe, elle ouvre le bipasse ; la définition du kvs ; la vanne DN 25 de kvs 10) ; <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (chapitre 27.12 : une vanne qui étrangle dissipe de l'énergie, la formule du débit selon la racine de la différence de pression, le Kv en m³/h sous 1 bar, un coefficient qui n'est pas un débit maximal et qui baisse quand la vanne se referme).</p>
+<p class="cite">Les températures (70, 40 et 55 °C) et le partage moitié-moitié à mi-course sont un exemple inventé : une vraie vanne ne partage pas forcément en ligne droite. Les 5 m³/h sont notre calcul avec la formule de Kuphaldt. Que le débit reste constant côté AB en mélange, et que le choix entre 2 et 3 voies se fasse sur « débit ou température », relève du savoir général du métier, pas des deux sources lues.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Sur une vanne 3 voies montée en mélange, par où sort l'eau ?</p>
+<button type="button">Par la voie A</button>
+<button type="button">Par la voie B</button>
+<button type="button" data-right>Par la voie AB</button>
+<p class="why">En mélange, A et B sont les deux entrées. AB est la voie commune : c'est là que le mélange ressort.</p>
+</div>
+<div class="quiz">
+<p>Une vanne de Kvs 10 est grande ouverte, avec 0,25 bar entre son entrée et sa sortie. Quel débit d'eau ?</p>
+<button type="button" data-right>5 m³/h</button>
+<button type="button">10 m³/h</button>
+<button type="button">2,5 m³/h</button>
+<p class="why">Le débit suit la racine de la pression : 10 × √0,25 = 10 × 0,5. Les 10 m³/h ne valent que sous 1 bar.</p>
+</div>
+<div class="quiz">
+<p>La voie A d'une vanne de mélange se ferme peu à peu. Que fait la voie B ?</p>
+<button type="button">Elle se ferme aussi</button>
+<button type="button" data-right>Elle s'ouvre en échange</button>
+<button type="button">Elle ne bouge pas</button>
+<p class="why">Une seule tige commande les deux : ce qu'elle retire à A, elle le donne à B.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0010-vannes-2-et-3-voies.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

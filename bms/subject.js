@@ -17,16 +17,16 @@ COURSE.push({
     ] },
     { name: "Field Level: Sensors & Actuators", lessons: [
       { file: "0002-chaine-de-regulation", title: "La chaîne de régulation", pitch: "Suivre une mesure de la sonde à la vanne, et voir la boucle se corriger toute seule.", preview: 6 },
+      { file: "0009-sondes-de-temperature", title: "Sondes de température : NTC, PT100, PT1000, et où les poser", pitch: "Lire « PT1000 » ou « NTC » sur une liste de points, dire pourquoi le câble fausse une PT100, et repérer une sonde mal placée.", preview: 2 },
+      { file: "0010-vannes-2-et-3-voies", title: "Vannes 2 voies et 3 voies : mélange, répartition, Kvs", pitch: "Suivre l'eau dans une vanne 3 voies d'après ses lettres A, B et AB, et lire un Kvs sur une fiche technique.", preview: 2 },
+      { file: "0011-servomoteurs", title: "Servomoteurs : 0-10 V, 3 points, tout ou rien, retour de position", pitch: "Dire comment un servomoteur est commandé, combien de points il occupe, et si la GTB connaît sa position ou la suppose.", preview: 7 },
+      { file: "0012-variateur-de-frequence", title: "Variateur de fréquence : piloter un ventilateur ou une pompe", pitch: "Relier l'ordre 0-10 V de l'automate à la vitesse d'un ventilateur, en suivant le courant à travers les trois étages du variateur.", preview: 5 },
     ], planned: [
-      "Sondes de température : NTC, PT100, PT1000, et où les poser",
       "Humidité, CO2 et qualité d'air",
       "Pression et pression différentielle : filtres, gaines, réseaux d'eau",
       "Débit et comptage : eau, air, énergie",
       "Détecteurs tout ou rien : thermostat, pressostat, contact, présence",
-      "Vannes 2 voies et 3 voies : mélange, répartition, Kvs",
-      "Servomoteurs : 0-10 V, 3 points, tout ou rien, retour de position",
       "Registres d'air, leurs moteurs et le ressort de rappel",
-      "Variateur de fréquence : piloter un ventilateur ou une pompe",
     ] },
     { name: "Signals & I/O", lessons: [
       { file: "0003-ai-ao-di-do", title: "AI, AO, DI, DO : les quatre sortes de points", pitch: "Classer chaque fil d'un automate en entrée ou sortie, analogique ou tout ou rien, et lire du 0-10 V et du 4-20 mA.", preview: 7 },
