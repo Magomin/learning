@@ -36,7 +36,7 @@ window.SCENE = {
     { name: 'SGD : 0,1 par pas', text: 'w = 0 − 1 × (−0,1) = <b>0,1</b>. Au pas suivant la pente est la même, donc le pas aussi : 0,2, puis 0,3. Il faudra dix pas pour traverser, et SGD ne retient rien d\'un pas à l\'autre.',
       show: ['land'], chart: { land: [at(0, 'grey'), at(0.2, 'grey'), at(0.3, 'grey'), { dot: [0.1, L(0.1)], color: 'blue' }, say(0.02, 1.16, 'SGD : w = 0,1, puis 0,2, puis 0,3', 'blue')] },
       metrics: { SGD: 'w = 0,1' } },
-    { name: 'Momentum : une vitesse m', text: 'Le <i>momentum</i> garde une vitesse : m ← β × m + gradient, puis w ← w − lr × m, avec β = 0,9. Premier pas : m = 0,9 × 0 + (−0,1) = <b>−0,1</b>, donc w = <b>0,1</b>. Pour l\'instant, rien de mieux que SGD.',
+    { name: 'Momentum : une vitesse m', text: 'Le <i>momentum</i> garde une vitesse : m ← β × m + gradient, puis w ← w − lr × m (lr : le learning rate), avec β = 0,9. Premier pas : m = 0,9 × 0 + (−0,1) = <b>−0,1</b>, donc w = <b>0,1</b>. Pour l\'instant, rien de mieux que SGD.',
       show: ['race'], chart: { race: [...track(SGD, 1, 'blue', 'SGD : w = 0,1'), ...track(MOM, 1, 'yellow', 'momentum : m = −0,1, w = 0,1', 0.1)] },
       metrics: { Momentum: 'w = 0,1' } },
     { name: 'Deuxième pas : la vitesse s\'ajoute', text: 'm = 0,9 × (−0,1) + (−0,1) = <b>−0,19</b> : il reste 90 % de l\'ancienne vitesse, plus le nouveau gradient. w = 0,1 + 0,19 = <b>0,29</b>, quand SGD n\'est qu\'à 0,2.',

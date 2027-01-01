@@ -163,6 +163,15 @@
   // the answers change place at each visit, so a review is not passed by remembering where the right one was
   quizzes.forEach((quiz) => [...quiz.querySelectorAll('button')].sort(() => Math.random() - 0.5).forEach((button) => quiz.querySelector('.why').before(button)))
   let slipped = false, verdict = ''
+  // A review starts from memory: the scene and « À retenir » are put away, he writes what he recalls, answers,
+  // and they come back beside his own words once the three answers are in.
+  const reviewing = here && due(here) && document.querySelector('.after .keep')
+  if (reviewing) {
+    document.body.classList.add('reviewing')
+    document.querySelector('.after').prepend(el('section', { class: 'panel recall' }, el('h2', {}, 'Révision : de mémoire d\'abord'),
+      el('p', {}, 'Écris en quelques lignes ce que tu retiens de cette leçon, puis réponds aux questions. La scène et « À retenir » reviennent ensuite, pour comparer.'),
+      el('textarea', { rows: '7', 'aria-label': 'Ce que tu retiens de cette leçon' })))
+  }
   if (here && new URLSearchParams(location.search).has('revue')) addEventListener('load', () => quizzes[0]?.scrollIntoView())
   const onward = document.querySelector('.onward')
   const drawOnward = () => {
@@ -186,6 +195,7 @@
     if (here && due(here) && quizzes.every((each) => each.classList.contains('done'))) {
       const n = slipped ? 0 : passed(here) + 1
       plan(here, n)
+      document.body.classList.remove('reviewing')
       verdict = slipped ? 'Une erreur : la leçon revient demain.' : n >= GAPS.length ? 'Leçon maîtrisée : trois révisions sans erreur.' : `Révision réussie : la prochaine dans ${GAPS[n]} jours.`
     }
     if (here && !done.has(here.id) && quizzes.every((each) => each.classList.contains('done'))) {
