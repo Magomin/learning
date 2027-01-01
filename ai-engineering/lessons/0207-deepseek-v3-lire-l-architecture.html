@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepSeek-V3 : lire l'architecture · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>DeepSeek-V3 : lire l'architecture</h1>
+<p class="lede">Ce que tu gagnes : calculer le KV cache d'un modèle qui compresse ses keys et ses values (MLA), compter dans un bloc à experts les poids rangés et ceux qui travaillent, et dire à quel endroit du modèle agit chacune des quatre nouveautés de DeepSeek-V3.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><b>MLA</b> : le cache ne garde qu'un latent par token et par couche (512 nombres, la ligne <code>kv_lora_rank</code>) ; K et V sont regonflés à chaque lecture. Cache : couches × rang × tokens × octets par nombre, sans le « 2 × » de K et V.</li>
+<li>Un bloc MoE de DeepSeek-V3 range 257 experts de 44,0 millions de poids et en fait travailler 9 par token : 11,32 milliards rangés, 396 millions au travail.</li>
+<li>671 milliards de poids en mémoire, 37 au travail par token : 5,5 %. La mémoire se paie sur tout le stock, le calcul sur ce qui travaille.</li>
+<li>Quatre ajouts, quatre endroits : MLA (attention), biais du routeur (experts), MTP (entraînement, puis brouillon à l'inférence), DualPipe (planning des GPU).</li>
+<li>Le reste de la leçon du dépôt, en une ligne : DeepSeek-R1 reprend cette architecture et ne change que l'entraînement qui suit ; Mixtral fait travailler 28 % de ses poids, DeepSeek-V3 parie sur beaucoup d'experts dont peu servent à la fois.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/20-deepseek-v3-walkthrough">AI Engineering from Scratch, « DeepSeek-V3 Architecture Walkthrough »</a> (phase 10, leçon 20). En viennent : le config simplifié, les formules de compte, les deux formules de cache, la référence GQA à 8 têtes de 128, les totaux publiés 671 et 37 milliards et les 14 milliards du module MTP. Les comptes sont refaits ici avec ces formules. Le dépôt écrit 7,6 et 30,5 pour les deux caches : il divise par 1 024³ ; en milliards d'octets, c'est 8,2 et 32,7 Go. Le petit exemple x = (2, 1, 0, 3), son latent (2, 4), K et V sont inventés ici. Cette leçon s'appuie sur <a href="0201-modeles-ouverts-lire-un-config-json.html">« Modèles ouverts : lire un config.json »</a> pour GQA et la formule du cache, et sur <a href="0155-mixture-of-experts.html">« Mixture of Experts (MoE) »</a>, où le routeur et son biais sont calculés à la main.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2412.19437">DeepSeek-AI, « DeepSeek-V3 Technical Report » (arXiv:2412.19437)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une attention MLA compresse le vecteur d'un token x = (1, 5, 2, 2) en un latent c = (x1 + x3, x2 + x4), puis regonfle K et V depuis c. Que range le cache pour ce token ?</p>
+<button type="button">(6, 4)</button>
+<button type="button" data-right>(3, 7)</button>
+<button type="button">(7, 3)</button>
+<p class="why">c = (1 + 2, 5 + 2) = (3, 7). Le cache garde le latent, pas K ni V : ils seront recalculés depuis c à chaque lecture.</p>
+</div>
+<div class="quiz">
+<p>Un modèle à attention MLA : 50 couches, un latent de 400 nombres par token et par couche, 2 octets par nombre. Combien pèse le KV cache d'une conversation de 50 000 tokens ?</p>
+<button type="button" data-right>2 Go</button>
+<button type="button">4 Go</button>
+<button type="button">1 Go</button>
+<p class="why">50 × 400 × 2 = 40 000 octets par token, × 50 000 tokens = 2 milliards d'octets. Pas de « 2 × » pour K et V : un seul latent sert aux deux. 1 Go oublie les 2 octets par nombre.</p>
+</div>
+<div class="quiz">
+<p>Un bloc MoE inventé : 64 experts de 10 millions de poids, le routeur en choisit 4 par token, et 1 expert partagé sert tous les tokens. Combien de poids d'experts travaillent pour un token ?</p>
+<button type="button">40 millions</button>
+<button type="button">650 millions</button>
+<button type="button" data-right>50 millions</button>
+<p class="why">4 choisis + 1 partagé = 5 experts, 5 × 10 = 50 millions. 40 oublie le partagé ; 650 est ce que le bloc range en mémoire (65 experts).</p>
+</div>
+<div class="quiz">
+<p>Un modèle MoE annonce 400 milliards de poids, dont 20 au travail pour un token. Quelle part de ses poids travaille ?</p>
+<button type="button" data-right>5 %</button>
+<button type="button">20 %</button>
+<button type="button">0,05 %</button>
+<p class="why">20 ÷ 400 = 0,05, soit 5 %. DeepSeek-V3 est au même niveau : 37 ÷ 671 = 5,5 %.</p>
+</div>
+<div class="quiz">
+<p>Par token et par couche, un modèle GQA garde K et V pour 4 têtes de 64 nombres. Un modèle MLA garde un latent de 128 nombres. Le cache MLA est combien de fois plus petit ?</p>
+<button type="button">2 fois</button>
+<button type="button" data-right>4 fois</button>
+<button type="button">8 fois</button>
+<p class="why">GQA : 2 × 4 × 64 = 512 nombres (K et V). MLA : 128. 512 ÷ 128 = 4. Trouver 2, c'est avoir oublié que GQA range K et aussi V.</p>
+</div>
+<div class="quiz">
+<p>Dans un modèle MoE, tu passes de 256 à 512 experts par bloc, sans toucher au nombre d'experts choisis par token (8). Que deviennent la mémoire des experts et le calcul par token ?</p>
+<button type="button">Mémoire et calcul doublés</button>
+<button type="button">Mémoire inchangée, calcul doublé</button>
+<button type="button" data-right>Mémoire doublée, calcul inchangé</button>
+<p class="why">Tous les experts sont rangés en mémoire, donc deux fois plus de poids à loger. Mais chaque token n'en traverse toujours que 8 : le calcul par token ne bouge pas.</p>
+</div>
+<div class="quiz">
+<p>DeepSeek-V3 a 128 têtes d'attention et pourtant un KV cache quatre fois plus petit qu'un modèle à 8 têtes de K et V. Qu'est-ce qui l'explique ?</p>
+<button type="button">Ses têtes sont bien plus petites</button>
+<button type="button">Le cache oublie les vieux tokens</button>
+<button type="button" data-right>Le cache garde un latent commun</button>
+<p class="why">MLA range un seul latent de 512 nombres par token et par couche ; les K et V des 128 têtes en sont regonflés à la lecture. Rien n'est oublié : chaque token lu reste dans le cache.</p>
+</div>
+<div class="quiz">
+<p>Tu comptes les poids « au travail pour un token » d'un modèle MoE de 671 milliards de poids et tu trouves 664 milliards, alors que le chiffre publié est 37. Quelle erreur as-tu faite ?</p>
+<button type="button">Table comptée deux fois</button>
+<button type="button" data-right>Tous les experts comptés</button>
+<button type="button">Cache KV ajouté dedans</button>
+<p class="why">664 est le stock en mémoire : tu as compté les 257 experts de chaque bloc au lieu des 9 qui servent un token. La table pèse moins d'un milliard, et le cache n'est pas fait de poids.</p>
+</div>
+<div class="quiz">
+<p>Avec un latent de 512 nombres, le KV cache MLA d'un modèle pèse 8,2 Go à 131 072 tokens. Tu passes le latent à 256 nombres. Que pèse le cache ?</p>
+<button type="button" data-right>4,1 Go</button>
+<button type="button">2,0 Go</button>
+<button type="button">16,4 Go</button>
+<p class="why">Le cache est proportionnel à la taille du latent : moitié moins de nombres, 8,2 ÷ 2 = 4,1 Go. En échange, K et V sont regonflés depuis deux fois moins de nombres.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0207-deepseek-v3-lire-l-architecture.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

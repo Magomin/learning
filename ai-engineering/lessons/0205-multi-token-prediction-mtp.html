@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multi-token prediction (MTP) · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Multi-token prediction (MTP)</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main la loss d'un entraînement qui demande plusieurs tokens par position, refaire ce qu'un module MTP fait de ses deux vecteurs, et dire pourquoi ce même module sert ensuite de brouillon à l'inférence.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>MTP ajoute des cibles à chaque position : le modèle vise le token suivant, le module k vise celui qui est k crans plus loin. D modules font D + 1 cibles.</li>
+<li>Un module reçoit la sortie du cran d'avant et l'embedding du <b>vrai</b> token qui précède sa cible : RMSNorm sur chacun, bout à bout, projection M, un bloc transformer, puis la tête de sortie du modèle. Embeddings et tête sont partagés, pas recopiés.</li>
+<li><b>Loss totale = loss du modèle + λ ÷ D × somme des loss des modules.</b> DeepSeek-V3 : λ = 0,3 pendant 10 % de l'entraînement, puis 0,1.</li>
+<li>Le prix : environ 14h² poids par module sur le papier, 14 milliards annoncés sur 671 pour DeepSeek-V3 (2,1 %), et un entraînement environ 10 % plus lent.</li>
+<li>Le gain est double : un signal plus dense à l'entraînement, et un brouillon tout prêt pour le <i>speculative decoding</i> (plus de 80 % d'acceptés, débit × 1,8). Le dépôt ajoute : à réserver à un pre-training qu'on mène soi-même, avec un vecteur caché d'au moins 4096 ; sur un modèle existant, un brouillon séparé (EAGLE).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/18-multi-token-prediction">AI Engineering from Scratch, « Multi-Token Prediction (MTP) »</a> (phase 10, leçon 18). Le module, la chaîne contre les têtes parallèles, la loss jointe, les deux valeurs de λ, le compte en 14h², les 14 milliards sur 671, les 10 % de ralentissement, les 80 % d'acceptés et le × 1,8 en viennent ; la phrase « le chat dort sur le tapis », ses probabilités 0,5, 0,25 et 0,1, D = 2, les vecteurs [3, 4] et [1, −1], la matrice M₁ et le calcul 1 + 0,8 = 1,8 sont un exemple inventé et calculé ici. Elle s'appuie sur <a href="0151-gpt-masque-causal-et-token-suivant.html">« GPT : ne regarder que le passé »</a>, où la loss du token suivant est calculée, et sur <a href="0155-mixture-of-experts.html">« Mixture of Experts (MoE) »</a>.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2412.19437">DeepSeek-AI, « DeepSeek-V3 Technical Report »</a> (arXiv:2412.19437), section 2.2.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un module MTP reçoit le vecteur h = [1, 7]. RMSNorm divise un vecteur par la racine de la moyenne de ses carrés. Que vaut h après RMSNorm ?</p>
+<button type="button">[0,14 ; 0,99]</button>
+<button type="button" data-right>[0,2 ; 1,4]</button>
+<button type="button">[0,04 ; 0,28]</button>
+<p class="why">Carrés : 1 et 49, moyenne 25, racine 5. [1 ÷ 5 ; 7 ÷ 5] = [0,2 ; 1,4]. 0,14 et 0,99 divisent par la racine de la somme (7,07) ; 0,04 et 0,28 oublient la racine.</p>
+</div>
+<div class="quiz">
+<p>Entraînement avec MTP : D = 2 modules, λ = 0,3. Loss du modèle principal : 1,0. Loss des deux modules : 1,0 et 3,0. La loss MTP vaut λ ÷ D × la somme des loss des modules, et s'ajoute à celle du modèle. Loss totale ?</p>
+<button type="button">2,2</button>
+<button type="button">0,6</button>
+<button type="button" data-right>1,6</button>
+<p class="why">L_MTP = 0,3 ÷ 2 × (1,0 + 3,0) = 0,6. Total : 1,0 + 0,6 = 1,6. 2,2 oublie de diviser par D ; 0,6 oublie la loss du modèle principal.</p>
+</div>
+<div class="quiz">
+<p>À l'entraînement, le module MTP qui vise le token t+2 reçoit la sortie du modèle à la position lue. Quel second vecteur reçoit-il ?</p>
+<button type="button" data-right>L'embedding du vrai token t+1</button>
+<button type="button">L'embedding du vrai token t+2</button>
+<button type="button">La sortie du module suivant</button>
+<p class="why">Il voit le token qui précède sa cible, comme un GPT relit ce qui vient d'être écrit. Lui donner t+2 serait lui donner la réponse ; et la chaîne va vers l'avant, un module ne lit pas le suivant.</p>
+</div>
+<div class="quiz">
+<p>Un module MTP ajoute environ 14 × h² poids (h : taille du vecteur caché), parce qu'il réutilise la table d'embeddings et la tête de sortie du modèle. Pour h = 1000, combien de poids en plus ?</p>
+<button type="button" data-right>14 millions</button>
+<button type="button">14 milliards</button>
+<button type="button">14 mille</button>
+<p class="why">14 × 1000² = 14 × 1 000 000 = 14 millions. 14 mille multiplie par h au lieu de h² ; 14 milliards par h³.</p>
+</div>
+<div class="quiz">
+<p>MTP avec D = 3 modules et λ = 0,3. Les loss des modules valent 2,0, 3,0 et 4,0. L_MTP = λ ÷ D × leur somme. Combien vaut L_MTP ?</p>
+<button type="button">2,7</button>
+<button type="button" data-right>0,9</button>
+<button type="button">3,0</button>
+<p class="why">0,3 ÷ 3 × (2 + 3 + 4) = 0,1 × 9 = 0,9. 2,7 oublie de diviser par D ; 3,0 est la moyenne sans λ.</p>
+</div>
+<div class="quiz">
+<p>Entraînement avec MTP, λ réglé comme DeepSeek-V3 : 0,3 pendant les premiers 10 %, puis 0,1. À 10 % la loss totale affichée chute d'un coup, alors que la loss du modèle principal, tracée à part, ne bouge pas. Cause ?</p>
+<button type="button">Le modèle a soudain progressé</button>
+<button type="button">Les modules ont été retirés</button>
+<button type="button" data-right>λ est passé à 0,1</button>
+<p class="why">La loss totale est celle du modèle plus λ ÷ D × celles des modules. Diviser λ par trois fait tomber ce second terme sans qu'aucune prédiction change. Un vrai progrès se verrait aussi sur la loss du modèle principal.</p>
+</div>
+<div class="quiz">
+<p>Speculative decoding avec un module MTP : à chaque passage le gros modèle donne 1 token sûr, et le module en propose 1 de plus, accepté 6 fois sur 10. Combien de tokens par passage, en moyenne ?</p>
+<button type="button" data-right>1,6</button>
+<button type="button">2</button>
+<button type="button">0,6</button>
+<p class="why">1 + 0,6 = 1,6. Le token du modèle est toujours là ; celui du module ne compte que les 6 fois sur 10 où il est accepté.</p>
+</div>
+<div class="quiz">
+<p>Dans le MTP parallèle (Gloeckle et al.), D têtes lisent toutes la même sortie h⁰ du modèle. Pourquoi ne peuvent-elles pas servir de brouillon qui enchaîne plusieurs tokens ?</p>
+<button type="button">Leurs loss ne peuvent pas être additionnées</button>
+<button type="button" data-right>Aucune tête ne voit le token précédent</button>
+<button type="button">Les têtes coûtent trop cher en poids</button>
+<p class="why">Un brouillon écrit un token, puis le suivant en sachant lequel il vient d'écrire. Les têtes parallèles devinent chacune leur cible depuis h⁰ seul. Le module séquentiel reçoit l'embedding du token d'avant : il s'enchaîne.</p>
+</div>
+<div class="quiz">
+<p>Tu as un modèle déjà pré-entraîné, sans MTP, et tu veux un brouillon pour le servir plus vite. Que faire ?</p>
+<button type="button">Brancher un module MTP sans l'entraîner</button>
+<button type="button">Monter λ à 1 à l'inférence</button>
+<button type="button" data-right>Entraîner un brouillon séparé, après coup</button>
+<p class="why">Le module MTP s'entraîne pendant le pre-training, avec le modèle : sur un modèle existant il n'a jamais appris. On entraîne alors un petit modèle brouillon à part, après coup (la voie d'EAGLE). λ ne sert qu'à l'entraînement.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0205-multi-token-prediction-mtp.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
