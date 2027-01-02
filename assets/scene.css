@@ -103,5 +103,30 @@
 .scene-steps .done button { background: #eeeeee; color: var(--s-ink); }
 .scene-steps .here button { background: #141414; border-color: #141414; color: #fff; }
 
+/* In volume (3d/scene3d.js): the canvas under the SVG, which keeps only its words. */
+.scene-stage { position: relative; }
+.scene.is-3d .scene-stage { background: #f5f5f6; } /* white things need something to stand against */
+.scene-3d { position: absolute; display: none; pointer-events: none; }
+.scene.is-3d .scene-3d { display: block; }
+.scene.is-3d svg { position: relative; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.scene.is-3d .held svg { cursor: grabbing; }
+.scene.is-3d svg g { transition: opacity .3s; }
+.scene.is-3d .node:not(.flat) > :not(.face), .scene.is-3d .node .lifted, .scene.is-3d .node .c-back, .scene.is-3d .node .c-bracket, .scene.is-3d .node.flat > .top, .scene.is-3d .link, .scene.is-3d .dot { display: none; }
+.scene.on-machine svg > g { visibility: hidden; }
+.scene-tags { position: absolute; pointer-events: none; display: none; }
+.scene.on-machine .scene-tags { display: block; }
+.scene-tags span { position: absolute; left: 0; top: 0; padding: 2px 9px; border-radius: 12px; background: var(--s-surface); border: 1px solid var(--s-line); font-size: 13px; line-height: 18px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.scene-tags span[hidden] { display: none; }
+.scene-view { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 4px; font-size: 12px; color: var(--s-muted); }
+.scene-view button { height: 32px; padding: 0 12px; border: 1px solid var(--s-line); border-radius: 6px; background: var(--s-surface); color: var(--s-ink); font: inherit; cursor: pointer; }
+.scene-play { display: grid; gap: 4px 16px; margin-top: 8px; }
+.scene-play.idle { visibility: hidden; }
+.scene-play label { display: grid; grid-template-columns: 8.5em minmax(0, 1fr) 4em; align-items: center; gap: 12px; min-height: 36px; }
+.scene-play input { width: 100%; margin: 0; accent-color: #141414; }
+.scene-play output { text-align: right; font-variant-numeric: tabular-nums; }
+.scene-play label[hidden], .scene-goal:empty { display: none; }
+.scene-goal { min-height: 20px; margin: 0; font-weight: 500; }
+.scene-goal.met { color: var(--s-good); }
+
 @media (prefers-reduced-motion: reduce) { .scene * { transition: none !important; } }
-@media print { .scene-nav, .scene-steps { display: none; } }
+@media print { .scene-play, .scene-view, .scene-nav, .scene-steps { display: none; } }

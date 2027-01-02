@@ -1,7 +1,9 @@
 // A stepped isometric scene: scene(target, { nodes, links, metrics, legend, steps }).
 // Flat kinds (chart, matrix, token) face the reader: a plot, numbers between brackets, a word. turn: true shows a model a quarter turn round. A node's kind is a plain solid (box, cell, cylinder, slab, crowd) or a model of the thing itself (server, valve, pump…): tools/models.html shows them all.
+// On a lesson page (a target given by its name) the same scene is drawn in volume by 3d/scene3d.js, when the browser can; this drawing stays under its words and is what remains without it.
 // demo.html is the worked example; DIAGRAMS.md (teach skill) says when a lesson uses one.
 (() => {
+  const HERE = document.currentScript.src
   const C = Math.cos(Math.PI / 6), S = 0.5, U = 44
   const iso = (x, y, z = 0) => [(x - y) * C * U, (x + y) * S * U - z * U]
   const NS = 'http://www.w3.org/2000/svg'
@@ -138,8 +140,8 @@
     },
     fan: (p) => {
       p.box([0, 0, 0], 0.5, 1.3, 1.3); p.disc([0.25, 0, 0.65], 'x', 0.52, 'top lite')
-      for (let i = 0; i < 6; i++) p.line([[0.25, 0, 0.65], [0.25, 0.48 * Math.cos(i * Math.PI / 3), 0.65 + 0.48 * Math.sin(i * Math.PI / 3)]])
-      p.disc([0.25, 0, 0.65], 'x', 0.12, 'top dark')
+      for (let i = 0; i < 6; i++) p.line([[0.28, 0, 0.65], [0.28, 0.48 * Math.cos(i * Math.PI / 3), 0.65 + 0.48 * Math.sin(i * Math.PI / 3)]])
+      p.disc([0.28, 0, 0.65], 'x', 0.12, 'top dark')
     },
     sensor: (p) => { p.rod([0, 0, 0], 'z', 0.55, 0.05, 'metal'); p.box([0, 0, 0.55], 0.5, 0.5, 0.4); p.disc([0, 0.25, 0.75], 'y', 0.06, 'top dark') },
     boiler: (p) => {
@@ -430,6 +432,27 @@
     })
 
     let current = 0
+    let solid = null, tried = {}
+    // A machine's sliders work on its figures with or without the 3D: read(params) gives the metrics and the words on the model.
+    const play = cfg.machine?.controls && html('div', 'scene-play', stage), sliders = {}
+    if (play) for (const c of cfg.machine.controls) {
+      const row = html('label', '', play), name = html('span', '', row, c.label), input = html('input', '', row), value = html('output', '', row)
+      Object.assign(input, { type: 'range', min: c.min, max: c.max, step: c.step || 1 })
+      input.addEventListener('input', () => { tried[c.id] = Number(input.value); tell(cfg.steps[current]); solid?.set(tried) })
+      sliders[c.id] = { row, input, value, unit: c.unit }
+    }
+    const goal = play && html('p', 'scene-goal', play)
+    const tell = (step) => {
+      const { metrics = {}, tags } = cfg.machine.read(tried)
+      for (const id in sliders) { sliders[id].input.value = tried[id]; sliders[id].value.textContent = `${tried[id]} ${sliders[id].unit || ''}` }
+      for (const name in metrics) if (tiles[name]) tiles[name].textContent = metrics[name]
+      if (tags) step.machine.tags = { ...step.machine.tags, ...tags }
+      // one slider while he reads, all of them when he is asked to find something
+      Object.values(sliders).forEach(({ row }, n) => { row.hidden = n > 0 && !step.machine.goal })
+      const aim = step.machine.goal, met = aim?.test(tried)
+      goal.textContent = aim ? (met ? `✓ ${aim.done}` : aim.text) : ''
+      goal.classList.toggle('met', Boolean(met))
+    }
     const go = (n) => {
       current = Math.max(0, Math.min(cfg.steps.length - 1, n))
       const step = cfg.steps[current], shown = new Set(step.show || ids)
@@ -440,7 +463,7 @@
 
       ids.forEach((id) => {
         const state = step.state?.[id], [x, y] = iso(...place(id, step))
-        nodeEl[id].setAttribute('class', `node${shown.has(id) ? '' : ' gone'}${state ? ` is-${state}` : ''}`)
+        nodeEl[id].setAttribute('class', `node${FLAT[kind(id)] ? ' flat' : ''}${shown.has(id) ? '' : ' gone'}${state ? ` is-${state}` : ''}`)
         nodeEl[id].style.transform = labelEl[id].style.transform = `translate(${x}px,${y}px)`
         labelEl[id].setAttribute('class', `tags${shown.has(id) ? '' : ' gone'}`)
         setPill(labelEl[id].firstChild, labelEl[id].dataset.label, k)
@@ -495,6 +518,11 @@
       back.disabled = current === 0
       next.disabled = current === cfg.steps.length - 1
       next.textContent = next.disabled ? step.name : `${cfg.steps[current + 1].name} →`
+      if (play) {
+        play.classList.toggle('idle', !step.machine)
+        if (step.machine) { tried = { ...cfg.machine.start, ...step.machine.set }; tell(step) }
+      }
+      solid?.go(step)
       root.dispatchEvent(new CustomEvent('scene:step', { detail: { step: current, last: next.disabled } }))
     }
     // Frame the picture on what the current step shows, for a small still of the scene.
@@ -516,6 +544,26 @@
     document.fonts?.ready.then(settle)
     let wide = 0
     new ResizeObserver(() => { const w = picture.getBoundingClientRect().width; if (Math.abs(w - wide) > 1) { wide = w; settle() } }).observe(picture)
+    if (typeof target === 'string') volume()
     return { go, fit }
+
+    async function volume() {
+      try {
+        if (!document.createElement('canvas').getContext('webgl2')) return
+        const [{ start }, own] = await Promise.all([import(new URL('3d/scene3d.js', HERE)), cfg.machine && import(new URL(cfg.machine.file, location))])
+        const bar3d = html('div', 'scene-view', stage), hint = html('span', '', bar3d, 'Glisse pour tourner'), flip = html('button', '', bar3d)
+        const made = start({ root, stage, picture, cfg, ids, kind, size, place, centre, nodeEl, labelEl, links, legend, flows, flat: FLAT, models: MODELS, colors: COLORS, height: HEIGHT, machine: own, failed: () => show(false) })
+        const show = (on) => {
+          solid = on ? made : null
+          root.classList.toggle('is-3d', on); if (!on) root.classList.remove('on-machine')
+          flip.textContent = on ? 'À plat' : 'En 3D'; hint.hidden = !on
+          go(current)
+        }
+        flip.addEventListener('click', () => { const on = !solid; try { localStorage.setItem('learning:3d', on ? 'on' : 'off') } catch {} show(on) })
+        let kept; try { kept = localStorage.getItem('learning:3d') } catch {}
+        root.view3d = made
+        show(kept !== 'off')
+      } catch (error) { root.classList.remove('is-3d', 'on-machine'); solid = null; console.error(error) } // the flat drawing is still there
+    }
   }
 })()
