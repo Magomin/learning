@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCP : un seul protocole pour les outils · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>MCP : un seul protocole pour les outils</h1>
+<p class="lede">Ce que tu gagnes : suivre à la main les trois requêtes qui relient une application à un serveur MCP (découvrir, lister, appeler), lire chaque message, et dire ce que le protocole ne fait pas à ta place.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>MCP</i> est une seule façon de parler entre une application à base de LLM (le <i>host</i>, qui porte un <i>client</i> par serveur) et un <i>serveur</i> qui publie des <i>tools</i>, des <i>resources</i> et des <i>prompts</i>. Avec N applications et M services, on écrit N + M morceaux de code au lieu de N × M.</li>
+<li>Un message est du <i>JSON-RPC</i> : une requête a un <b>id</b>, une <b>method</b> et des <b>params</b> ; la réponse reprend le même id, avec un <b>result</b> ou une <b>error</b>. Le chemin habituel : <code>server/discover</code>, <code>tools/list</code>, <code>tools/call</code>.</li>
+<li>La version 2026-07-28 est <b>sans état</b> : chaque requête porte dans <code>_meta</code> la version du protocole et ce que sait faire le client. Pas de session. <code>_meta</code> absent ou mal formé : erreur −32602. Version bien écrite mais non gérée : erreur −32022, avec la liste des versions gérées. S'il faut une suite entre deux appels, le serveur rend un identifiant (un <code>draftId</code>) que le client repasse comme un argument ordinaire.</li>
+<li>MCP porte la demande, rien de plus. C'est le modèle qui choisit l'outil (il écrit un <i>tool call</i>, comme dans <a href="0008-boucle-agent.html">La boucle d'un agent</a>), le host qui demande ton accord pour un outil marqué <code>destructiveHint</code>, et le serveur qui vérifie les droits à chaque requête. Ce qu'un outil renvoie reste une donnée non fiable.</li>
+<li>Le dépôt décrit aussi le transport (stdio en local, un POST HTTP par message à distance, avec des en-têtes qui répètent la version et la méthode), la réponse <code>input_required</code> quand le serveur a besoin d'une précision, et le repli vers les anciens serveurs à <code>initialize</code>.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/14-model-context-protocol">AI Engineering from Scratch, « Model Context Protocol (MCP) »</a> (phase 11, leçon 14). Les pièces, les trois primitives, les messages, <code>_meta</code>, les codes d'erreur, le serveur de démonstration (add, delete_user, config://app, code_review) et l'appel add(40, 2) en viennent. Les trois applications et les trois services de la première grille, leurs comptes, l'id 4 et le user_id 7 sont un exemple inventé.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://modelcontextprotocol.io/specification/2026-07-28/changelog">MCP 2026-07-28 key changes</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un host a déjà envoyé server/discover (id 1) puis tools/list (id 2) à un serveur MCP 2026-07-28, qui est sans état. Il envoie maintenant tools/call. Que doit porter ce troisième message, en plus du nom de l'outil et de ses arguments ?</p>
+<button type="button">Rien, le serveur se souvient</button>
+<button type="button">Le numéro de sa session</button>
+<button type="button" data-right>Encore la version dans _meta</button>
+<p class="why">Sans état veut dire que le serveur ne garde rien du discover : chaque requête redit dans <code>_meta</code> la version du protocole et ce que sait faire le client. Il n'existe plus de session au niveau du protocole.</p>
+</div>
+<div class="quiz">
+<p>Un modèle veut additionner 40 et 2 avec l'outil add d'un serveur MCP. Qui envoie la requête tools/call au serveur ?</p>
+<button type="button" data-right>Le client MCP du host</button>
+<button type="button">Le modèle, de lui-même directement</button>
+<button type="button">L'utilisateur, depuis son propre clavier</button>
+<p class="why">Le modèle n'écrit que la demande (« appelle add avec 40 et 2 »). C'est le client MCP, dans le host, qui en fait une requête JSON-RPC et l'envoie au serveur, puis rend le résultat au modèle.</p>
+</div>
+<div class="quiz">
+<p>Règle de MCP 2026-07-28 : <code>_meta</code> absent ou mal formé donne l'erreur −32602 ; une version bien écrite mais non gérée donne −32022. Un serveur ne gère que « 2026-07-28 ». Requête A : aucun <code>_meta</code>. Requête B : <code>_meta</code> avec la version « 2024-11-05 ». Quels codes pour A puis B ?</p>
+<button type="button">−32022 puis −32602</button>
+<button type="button" data-right>−32602 puis −32022</button>
+<button type="button">−32602 puis −32602</button>
+<p class="why">A n'a pas le champ obligatoire : la requête est mal formée, −32602. B est bien formée, mais sa version n'est pas gérée : −32022, et le serveur joint la liste des versions qu'il gère pour que le client en choisisse une.</p>
+</div>
+<div class="quiz">
+<p>5 applications à base de LLM doivent chacune utiliser 8 services. Combien de morceaux de code à écrire sans protocole commun (un adaptateur par paire), puis avec MCP (un client par application, un serveur par service) ?</p>
+<button type="button">13 puis 40</button>
+<button type="button">40 puis 40</button>
+<button type="button" data-right>40 puis 13</button>
+<p class="why">Sans protocole : 5 × 8 = 40 adaptateurs. Avec MCP : 5 clients + 8 serveurs = 13. Et un service de plus coûte 1 serveur au lieu de 5 adaptateurs.</p>
+</div>
+<div class="quiz">
+<p>Un serveur MCP répond à tools/list avec <code>ttlMs : 30000</code> : le client peut garder la liste 30 000 millisecondes. Le host a besoin de la liste à 10 h 00 min 00 s, à 10 h 00 min 20 s et à 10 h 00 min 45 s. Combien de tools/list envoie-t-il ?</p>
+<button type="button" data-right>2</button>
+<button type="button">3</button>
+<button type="button">1</button>
+<p class="why">30 000 ms = 30 s. La liste demandée à 0 s vaut jusqu'à 30 s : à 20 s le client la réutilise, à 45 s elle est périmée et il la redemande. 2 requêtes.</p>
+</div>
+<div class="quiz">
+<p>Un client MCP numérote ses requêtes 1, 2, 3, 4 dans l'ordre d'envoi. Il envoie server/discover, puis tools/list, puis deux tools/call. Une réponse arrive avec <code>id : 3</code>. À quelle requête répond-elle ?</p>
+<button type="button">Le seul tools/list</button>
+<button type="button" data-right>Le premier tools/call</button>
+<button type="button">Le second tools/call</button>
+<p class="why">discover a l'id 1, tools/list l'id 2, le premier tools/call l'id 3, le second l'id 4. Une réponse reprend l'id de sa requête : c'est le seul lien entre les deux.</p>
+</div>
+<div class="quiz">
+<p>Un serveur MCP sans session offre deux outils : create, qui ouvre un brouillon, et update, qui le modifie. Comment update retrouve-t-il le bon brouillon ?</p>
+<button type="button">La connexion TCP restée ouverte</button>
+<button type="button" data-right>Un draftId passé en argument</button>
+<button type="button">Le clientInfo garde le brouillon</button>
+<p class="why">create rend un identifiant fabriqué par le serveur, et le client le repasse à update comme un argument ordinaire. L'état appartient à l'application, pas au protocole : rien n'est caché derrière une connexion.</p>
+</div>
+<div class="quiz">
+<p>Dans la liste d'un serveur MCP, l'outil delete_user porte <code>destructiveHint : true</code>. Le modèle demande de l'appeler pour l'utilisateur 12. Que fait un host bien écrit ?</p>
+<button type="button">Il envoie l'appel sans attendre</button>
+<button type="button">Il retire l'outil pour toujours</button>
+<button type="button" data-right>Il demande l'accord de l'utilisateur</button>
+<p class="why">Le protocole signale qu'un outil modifie ou détruit, mais n'empêche rien. C'est le host qui doit s'arrêter et demander l'accord avant d'envoyer la requête.</p>
+</div>
+<div class="quiz">
+<p>MCP fixe la forme des messages entre un host et un serveur. Qu'est-ce qu'il ne décide pas ?</p>
+<button type="button" data-right>Quel outil le modèle choisit</button>
+<button type="button">La forme de chaque requête</button>
+<button type="button">Les codes d'erreur de version</button>
+<p class="why">Le protocole standardise la communication : l'enveloppe, les méthodes, les erreurs. Choisir l'outil reste au modèle, approuver reste au host, et rien dans MCP ne rend sûr un contenu renvoyé par un outil.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0225-mcp-un-seul-protocole-pour-les-outils.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
