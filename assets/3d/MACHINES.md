@@ -1,6 +1,6 @@
 # A lesson's own machine
 
-Every lesson turns in 3D by itself (`scene3d.js`). A machine goes further: the thing the lesson explains, modelled for that lesson, seen from inside, moving as it really moves, with a slider that changes it. The bar is `bms/lessons/0010-vannes-2-et-3-voies.js` and its `.3d.js`: read both whole, and `scene3d.js`, before starting.
+Every lesson turns in 3D by itself (`scene3d.js`). A machine goes further: the thing the lesson explains, modelled for that lesson, seen from inside, moving as it really moves, with a slider that changes it. The bar is `bms/lessons/0010-vannes-2-et-3-voies.js` and its `.3d.js`: read both whole, and `scene3d.js`, before starting. Then look at how `0011-servomoteurs` (gears, a gap shown in red between what is believed and what is) and `0012-variateur-de-frequence` (signals as ribbons beside the object) went further.
 
 ## What makes it good
 
@@ -19,6 +19,12 @@ Every lesson turns in 3D by itself (`scene3d.js`). A machine goes further: the t
 - The existing texts, figures and quizzes stay, unless the machine shows one is wrong: then say so in the report. A new step goes after the one that teaches what it asks; `preview` in `subject.js` counts from 0 and must still point at the same step (report the new number, do not edit `subject.js`).
 - `scene3d.js`, `scene.js`, `scene.css` and every file outside your lesson are not yours: a need there goes in the report.
 - French in the lesson (Spanish in BMS, see `bms/NOTES.md`), the words of the lesson. Public knowledge only: no client, no private note.
+
+## Order of work
+
+Research is short: two or three sources. Build the whole object roughly, take pictures at once, and look; then refine. An agent that leaves the looking for the end runs out of room before it. Read pictures in small sheets, never the same file twice. Keep `.context/NNNN/NOTES.md` up to date (done, decided, left to do), so that another agent can take over.
+
+Seen in the first machines, to avoid: a part cut by the frame on a zoomed step; a tag over the thing it names; something still moving when the text says it is stopped; bare copper taken for the commanded orange; a metric with a `tone` on a machine step, which stays green when the slider makes it false; a tag for something not there yet (give it an empty text).
 
 ## Check
 
