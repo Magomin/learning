@@ -20,7 +20,7 @@ COURSE.push({
       { file: "0002-chaine-de-regulation", title: "La cadena de control", pitch: "Seguir una medida desde la sonda hasta la válvula y ver cómo el lazo se corrige solo.", preview: 6 },
       { file: "0009-sondes-de-temperature", title: "Sondas de temperatura: NTC, PT100, PT1000, y dónde colocarlas", pitch: "Leer «PT1000» o «NTC» en una lista de puntos, decir por qué el cable falsea una PT100 y detectar una sonda mal colocada.", preview: 2 },
       { file: "0010-vannes-2-et-3-voies", title: "Válvulas de 2 y 3 vías: mezcla, reparto, Kvs", pitch: "Seguir el agua en una válvula de 3 vías por sus letras A, B y AB, y leer un Kvs en una ficha técnica.", preview: 2 },
-      { file: "0011-servomoteurs", title: "Actuadores: 0-10 V, 3 puntos, todo o nada, señal de posición", pitch: "Decir cómo se manda un actuador, cuántos puntos ocupa y si el BMS conoce su posición o la supone.", preview: 7 },
+      { file: "0011-servomoteurs", title: "Actuadores: 0-10 V, 3 puntos, todo o nada, señal de posición", pitch: "Decir cómo se manda un actuador, cuántos puntos ocupa y si el BMS conoce su posición o la supone.", preview: 8 },
       { file: "0012-variateur-de-frequence", title: "Variador de frecuencia: controlar un ventilador o una bomba", pitch: "Relacionar la orden 0-10 V del controlador con la velocidad de un ventilador, siguiendo la corriente por las tres etapas del variador.", preview: 5 },
     ], planned: [
       "Humedad, CO2 y calidad del aire",

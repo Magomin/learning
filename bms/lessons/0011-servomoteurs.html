@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Servomoteurs : 0-10 V, 3 points, tout ou rien, retour de position · Learning</title>
+<title>Actuadores: 0-10 V, 3 puntos, todo o nada, señal de posición · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -12,95 +12,95 @@
 <body>
 <main class="canvas">
 
-<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Field Level: Sensors &amp; Actuators</p>
-<h1>Servomoteurs : 0-10 V, 3 points, tout ou rien, retour de position</h1>
-<p class="lede">Ce que tu gagnes : reconnaître sur un schéma ou une liste de points comment un servomoteur est commandé, dire combien de points il occupe sur l'automate, et savoir si la GTB connaît sa position ou la suppose.</p>
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Campo: sensores y actuadores</p>
+<h1>Actuadores: 0-10 V, 3 puntos, todo o nada, señal de posición</h1>
+<p class="lede">Lo que ganas: reconocer en un esquema o en una lista de puntos cómo se manda un actuador, decir cuántos puntos ocupa en el controlador y saber si el BMS conoce su posición o la supone.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li><b>Tout ou rien</b> : une sortie DO, deux positions (ouvert, fermé). Des contacts de fin de course peuvent les confirmer sur des DI.</li>
-<li><b>3 points</b> : deux sorties DO. Y1 sous tension, la tige avance ; Y2, elle recule ; aucune, elle reste. L'automate déduit la position du temps d'alimentation et du temps de course (120 s dans l'exemple).</li>
-<li><b>Modulant 0-10 V</b> : une sortie AO. La tension est la position voulue, en proportion de la course ; le servomoteur se place seul.</li>
-<li><b>Retour de position</b> (borne U) : une tension 0-10 V proportionnelle à la course réelle, lue sur une AI. C'est la seule des quatre informations qui soit une mesure.</li>
-<li>À la mise en service, un servomoteur modulant se <b>calibre</b> : il va chercher les deux butées de la vanne et mémorise la course exacte.</li>
+<li><b>Todo o nada</b>: una salida DO, dos posiciones (abierta, cerrada). Unos finales de carrera pueden confirmarlas en entradas DI.</li>
+<li><b>3 puntos</b>: dos salidas DO. Con tensión en Y1, el vástago avanza; en Y2, retrocede; en ninguna, se queda donde está. El controlador deduce la posición del tiempo de alimentación y del tiempo de carrera (120 s en el ejemplo).</li>
+<li><b>Modulante 0-10 V</b>: una salida AO. La tensión es la posición deseada, en proporción a la carrera; el actuador se coloca solo.</li>
+<li><b>Señal de posición</b> (borna U): una tensión 0-10 V proporcional a la carrera real, leída en una AI. De las cuatro informaciones, es la única que es una medida.</li>
+<li>En la puesta en marcha, un actuador modulante se <b>calibra</b>: busca los dos topes de la válvula y memoriza la carrera exacta.</li>
 </ul>
-<p class="cite">Sources à lire : <a href="https://sid.siemens.com/api/khub/documents/f2BFeXk1IUBOqPpbLH1QJw/content">Siemens, Actuators SAX.., SAL.. for valves, Basic Documentation (CE1P4040en)</a> (chapitre 4.1 : la commande 3 points par Y1 et Y2, la position tenue sans tension, le temps de course de 120 s et l'exemple 75 % = 90 s, les écarts qui apparaissent après plusieurs ordres ; 4.2 : le signal modulant proportionnel à la course ; 4.6 : le retour de position U ; 4.7 : la calibration) ; <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (chapitre 27.6.4 : le moteur et son réducteur, les actionneurs électriques en tout ou rien, les contacts de fin de course et le capteur de position).</p>
-<p class="cite">Les 6 V, 60 %, 2 V et 20 % sont un exemple inventé. Qu'un servomoteur tout ou rien se commande par une seule sortie DO relève du savoir général du métier, pas des deux sources lues ; que l'automate compare l'ordre et le retour pour lever une alarme est une déduction de notre part. Le ressort de rappel, qui ramène la vanne en position de sécurité quand le courant manque, a sa propre leçon.</p>
+<p class="cite">Fuentes para leer: <a href="https://sid.siemens.com/api/khub/documents/f2BFeXk1IUBOqPpbLH1QJw/content">Siemens, Actuators SAX.., SAL.. for valves, Basic Documentation (CE1P4040en)</a> (capítulo 4.1: el mando a 3 puntos por Y1 e Y2, la posición que se mantiene sin tensión, el tiempo de carrera de 120 s y el ejemplo 75 % = 90 s, las desviaciones que aparecen tras varias órdenes, los 50 ms de retraso en cada arranque; 4.2: la señal modulante proporcional a la carrera; 4.6: la señal de posición U; 4.7: la calibración; 4.12.1: el orden de las piezas y el vástago que baja para abrir); <a href="https://patents.google.com/patent/US4759386A/en">patente US 4 759 386</a> (el piñón que mueve la cremallera y el potenciómetro en el extremo del mismo eje); <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (capítulo 27.6.4: el motor y su reductor, los actuadores eléctricos todo o nada, los finales de carrera y el sensor de posición).</p>
+<p class="cite">Los 6 V, 60 %, 2 V y 20 % son un ejemplo inventado. Que un actuador todo o nada se mande con una sola salida DO es conocimiento general del oficio, no sale de las dos fuentes leídas; que el controlador compare la orden y la señal de posición para dar una alarma es una deducción nuestra. La máquina en 3D es un dibujo del principio: el actuador de Siemens mueve su vástago con un husillo, aquí una cremallera deja ver el giro; la reducción real es mucho mayor y la carrera dura 120 s, no 6. Las duraciones de las órdenes son un ejemplo inventado, y que la diferencia desaparezca en el tope es conocimiento general del oficio. El muelle de retorno, que lleva la válvula a su posición de seguridad cuando falta la corriente, tiene su propia lección.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>Un servomoteur 3 points ne reçoit de tension ni sur Y1 ni sur Y2. Que fait-il ?</p>
-<button type="button" data-right>Il garde sa position</button>
-<button type="button">Il revient en fermeture</button>
-<button type="button">Il part en ouverture</button>
-<p class="why">C'est le troisième « point » : sans tension, il ne bouge pas. C'est ce qui lui permet de tenir une ouverture intermédiaire.</p>
+<p>Un actuador de 3 puntos no recibe tensión ni en Y1 ni en Y2. ¿Qué hace?</p>
+<button type="button" data-right>Mantiene su posición</button>
+<button type="button">Vuelve a cerrar</button>
+<button type="button">Empieza a abrir</button>
+<p class="why">Es el tercer «punto»: sin tensión, no se mueve. Eso le permite mantener una apertura intermedia.</p>
 </div>
 <div class="quiz">
-<p>La course complète dure 120 s. Combien de temps alimenter Y1 pour passer de 0 à 25 % ?</p>
-<button type="button">120 secondes</button>
-<button type="button" data-right>30 secondes</button>
-<button type="button">25 secondes</button>
-<p class="why">Le moteur avance à vitesse constante : un quart de la course prend un quart du temps, 25 % × 120 s.</p>
+<p>La carrera completa dura 120 s. ¿Cuánto tiempo hay que alimentar Y1 para pasar de 0 a 25 %?</p>
+<button type="button">120 segundos</button>
+<button type="button" data-right>30 segundos</button>
+<button type="button">25 segundos</button>
+<p class="why">El motor avanza a velocidad constante: un cuarto de la carrera lleva un cuarto del tiempo, 25 % × 120 s.</p>
 </div>
 <div class="quiz">
-<p>L'automate envoie 8 V à un servomoteur modulant. Le retour de position reste à 3 V. Que sait-il ?</p>
-<button type="button">La vanne est grande ouverte</button>
-<button type="button">La sonde est en panne</button>
-<button type="button" data-right>La vanne n'a pas suivi</button>
-<p class="why">L'ordre dit 80 %, la mesure dit 30 % : la tige est bloquée ou le servomoteur en défaut.</p>
+<p>El controlador envía 8 V a un actuador modulante. La señal de posición se queda en 3 V. ¿Qué sabe?</p>
+<button type="button">La válvula está totalmente abierta</button>
+<button type="button">La sonda está hoy averiada</button>
+<button type="button" data-right>La válvula no ha respondido</button>
+<p class="why">La orden dice 80 %, la medida dice 30 %: el vástago está bloqueado o el actuador tiene un fallo.</p>
 </div>
 <div class="quiz">
-<p>Un servomoteur 3 points a une course complète de 150 s. Vanne fermée, l'automate alimente Y1 pendant 60 s. Où la croit-il ?</p>
-<button type="button">À 60 %</button>
-<button type="button">À 90 %</button>
-<button type="button" data-right>À 40 %</button>
-<p class="why">60 s sur 150 s, c'est 60 ÷ 150 = 40 % de la course. Les secondes ne sont pas des pour-cent.</p>
+<p>Un actuador de 3 puntos tiene una carrera completa de 150 s. Con la válvula cerrada, el controlador alimenta Y1 durante 60 s. ¿Dónde cree que está?</p>
+<button type="button">Al 60 %</button>
+<button type="button">Al 90 %</button>
+<button type="button" data-right>Al 40 %</button>
+<p class="why">60 s de 150 s son 60 ÷ 150 = 40 % de la carrera. Los segundos no son porcentajes.</p>
 </div>
 <div class="quiz">
-<p>L'automate veut une vanne modulante 0-10 V ouverte à 35 %. Quelle tension envoie-t-il ?</p>
+<p>El controlador quiere una válvula modulante 0-10 V abierta al 35 %. ¿Qué tensión envía?</p>
 <button type="button" data-right>3,5 V</button>
 <button type="button">6,5 V</button>
 <button type="button">0,35 V</button>
-<p class="why">La tension suit la course en ligne droite : 35 % de 10 V, soit 3,5 V.</p>
+<p class="why">La tensión sigue la carrera en línea recta: 35 % de 10 V, es decir, 3,5 V.</p>
 </div>
 <div class="quiz">
-<p>Course complète de 120 s. La vanne 3 points est à 75 % et l'automate alimente Y2 pendant 30 s. Où la croit-il ensuite ?</p>
-<button type="button">À 100 %</button>
-<button type="button" data-right>À 50 %</button>
-<button type="button">À 45 %</button>
-<p class="why">30 s sur 120 s font 25 % de course, et Y2 referme : 75 − 25 = 50 %.</p>
+<p>Carrera completa de 120 s. La válvula de 3 puntos está al 75 % y el controlador alimenta Y2 durante 30 s. ¿Dónde cree que está después?</p>
+<button type="button">Al 100 %</button>
+<button type="button" data-right>Al 50 %</button>
+<button type="button">Al 45 %</button>
+<p class="why">30 s de 120 s son un 25 % de la carrera, e Y2 cierra: 75 − 25 = 50 %.</p>
 </div>
 <div class="quiz">
-<p>Un servomoteur modulant avec retour de position : quels points occupe-t-il sur l'automate ?</p>
-<button type="button">Deux DO et une AI</button>
-<button type="button">Une AO et une DI</button>
-<button type="button" data-right>Une AO et une AI</button>
-<p class="why">L'ordre 0-10 V part d'une AO, et le retour U, une tension lui aussi, se lit sur une AI.</p>
+<p>Un actuador modulante con señal de posición: ¿qué puntos ocupa en el controlador?</p>
+<button type="button">Dos DO y una AI</button>
+<button type="button">Una AO y una DI</button>
+<button type="button" data-right>Una AO y una AI</button>
+<p class="why">La orden 0-10 V sale de una AO, y la señal U, que también es una tensión, se lee en una AI.</p>
 </div>
 <div class="quiz">
-<p>Après des centaines de petits mouvements, la position que l'automate donne pour une vanne 3 points est fausse. Pourquoi ?</p>
-<button type="button">Le temps de course a doublé</button>
-<button type="button" data-right>Les petits écarts se sont ajoutés</button>
-<button type="button">La tension 0-10 V a baissé</button>
-<p class="why">L'automate ne fait que compter le temps d'alimentation. Chaque mouvement ajoute un petit écart, et rien ne mesure la tige.</p>
+<p>Tras cientos de pequeños movimientos, la posición que da el controlador para una válvula de 3 puntos es falsa. ¿Por qué?</p>
+<button type="button">El tiempo de carrera se duplicó</button>
+<button type="button" data-right>Las pequeñas desviaciones se han sumado</button>
+<button type="button">La tensión 0-10 V ha bajado</button>
+<p class="why">El controlador solo cuenta el tiempo de alimentación. Cada movimiento añade una pequeña desviación, y nada mide el vástago.</p>
 </div>
 <div class="quiz">
-<p>Un servomoteur tout ou rien, sans contact de fin de course. La GTB affiche « ouvert ». D'où le tient-elle ?</p>
-<button type="button" data-right>De l'ordre qu'elle a donné</button>
-<button type="button">D'une mesure de la tige</button>
-<button type="button">Du temps de course écoulé</button>
-<p class="why">Sans fin de course ni retour, l'automate ne sait que ce qu'il a ordonné : la vanne peut être restée fermée.</p>
+<p>Un actuador todo o nada, sin final de carrera. El BMS muestra «abierta». ¿De dónde lo saca?</p>
+<button type="button" data-right>De la orden que dio</button>
+<button type="button">De una medida del vástago</button>
+<button type="button">Del tiempo de carrera transcurrido</button>
+<p class="why">Sin final de carrera ni señal de posición, el controlador solo sabe lo que ha ordenado: la válvula puede haberse quedado cerrada.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

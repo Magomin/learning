@@ -267,7 +267,7 @@ export const start = (ctx) => {
         el.hidden = !text; if (!text) return
         el.textContent = text
         const p = new THREE.Vector3(...(typeof at === 'function' ? at() : at)).project(eye), half = el.offsetWidth / 2 + 4
-        el.style.transform = `translate(${Math.max(half, Math.min(width - half, (p.x + 1) / 2 * width))}px,${(1 - p.y) / 2 * height}px) translate(-50%,-50%)`
+        el.style.transform = `translate(${Math.max(half, Math.min(width - half, (p.x + 1) / 2 * width))}px,${Math.max(14, Math.min(height - 14, (1 - p.y) / 2 * height))}px) translate(-50%,-50%)`
       })
       busy ||= !still
     } else {
