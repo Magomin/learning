@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DualPipe : la chaîne à deux sens · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>DualPipe : la chaîne à deux sens</h1>
+<p class="lede">Ce que tu gagnes : lire une grille d'ordonnancement GPU par GPU, compter le temps perdu d'une chaîne à un sens puis à deux sens, et dire comment DualPipe cache les échanges réseau dans le calcul, et ce que ça coûte.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La <i>bulle</i> est le temps où un GPU de la chaîne attend : qu'un micro-batch lui arrive, ou qu'un gradient remonte. Elle grandit avec la longueur de la chaîne.</li>
+<li><b>DualPipe</b> fait entrer les micro-batches par les deux bouts. Dans la grille simplifiée d'ici, le repos par GPU passe de 2 × (P − 1) créneaux à P − 2 : de 43 % à 20 % pour 4 GPU et 4 micro-batches.</li>
+<li>Le prix du « dual » : chaque GPU tient deux tranches, donc deux copies des poids. DualPipeV revient à une copie pour une bulle un peu plus grande.</li>
+<li>Dans un MoE réparti, un chunk est attention, envoi aux experts, MLP, retour. DualPipe apparie le forward d'un flux et le backward de l'autre pour que le GPU calcule pendant que le réseau porte.</li>
+<li>Le dépôt ajoute : les ordonnancements d'avant (GPipe, 1F1B, Zero Bubble, qui coupe le backward en deux pour boucher les trous) ; DualPipe se combine avec FSDP ; il ne vaut l'effort que pour un MoE sur plus d'un millier de GPU.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/19-dualpipe-parallelism">AI Engineering from Scratch, « DualPipe Parallelism »</a> (phase 10, leçon 19). Les deux entrées, les deux copies des poids, les quatre parts d'un chunk, l'heure de réseau pour une heure de calcul, DualPipeV et les chiffres de DeepSeek-V3 (2 048 GPU, 2,8 millions d'heures-GPU, 12 à 15 % de bulle, plus de 95 % d'utilisation) en viennent. Les deux grilles, leurs durées (14 et 10 créneaux), les règles 2 × (P − 1) et P − 2 et la frise du réseau sont un modèle simplifié, inventé et calculé ici : un chunk par créneau, forward et backward de même durée ; le vrai DualPipe superpose deux chunks dans une même fenêtre. Elle s'appuie sur <a href="0192-entrainement-distribue-fsdp-et-pipeline.html">« Entraînement distribué : data parallelism, FSDP, pipeline »</a>, où la chaîne de GPU et sa bulle sont posées, et sur <a href="0155-mixture-of-experts.html">« Mixture of Experts (MoE) »</a>.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2412.19437">DeepSeek-AI, « DeepSeek-V3 Technical Report »</a> (arXiv:2412.19437), section 3.3.2 et figure 5.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Chaîne de GPU à un sens, modèle simplifié : un chunk par GPU et par créneau, forward et backward de même durée. Avec P GPU et M micro-batches, tout dure 2M + 2 × (P − 1) créneaux, et chaque GPU en travaille 2M. Pour P = 3 et M = 6, quelle part du temps un GPU est-il au repos ?</p>
+<button type="button">33 %</button>
+<button type="button" data-right>25 %</button>
+<button type="button">14 %</button>
+<p class="why">Durée : 12 + 4 = 16 créneaux. Travail : 12. Repos : 4 sur 16 = 25 %. 33 % divise par le travail (4 ÷ 12) au lieu de la durée ; 14 % ne compte qu'une des deux attentes (2 ÷ 14).</p>
+</div>
+<div class="quiz">
+<p>Chaîne de GPU à deux sens (la moitié des micro-batches entre par chaque bout), modèle simplifié : tout dure 2M + P − 2 créneaux et chaque GPU en travaille 2M. Pour P = 6 GPU et M = 8 micro-batches, combien de créneaux chaque GPU passe-t-il au repos ?</p>
+<button type="button" data-right>4</button>
+<button type="button">10</button>
+<button type="button">20</button>
+<p class="why">Durée : 16 + 6 − 2 = 20 créneaux, travail 16, repos 4 (c'est P − 2). 10 est la bulle à un sens, 2 × (P − 1) ; 20 est la durée entière.</p>
+</div>
+<div class="quiz">
+<p>Dans DualPipe, des micro-batches entrent par les deux bouts de la chaîne de GPU. Qu'est-ce que cela oblige chaque GPU à tenir en mémoire ?</p>
+<button type="button">Le modèle tout entier</button>
+<button type="button">Une seule tranche, inchangée</button>
+<button type="button" data-right>Deux tranches du modèle</button>
+<p class="why">Le premier GPU est la première étape d'un flux et la dernière de l'autre : il lui faut les deux tranches. D'où deux copies des poids en tout, le « dual » du nom.</p>
+</div>
+<div class="quiz">
+<p>Un chunk demande 2 créneaux de calcul sur le GPU et 2 créneaux d'échanges réseau. Sans recouvrement, le GPU attend pendant les échanges. Avec recouvrement, il calcule un autre chunk pendant chaque échange. Combien de créneaux de GPU pour 6 chunks, sans puis avec ?</p>
+<button type="button">12 puis 6</button>
+<button type="button">24 puis 18</button>
+<button type="button" data-right>24 puis 12</button>
+<p class="why">Sans : 6 × (2 + 2) = 24. Avec : les échanges sont cachés dans le calcul des autres chunks, il reste 6 × 2 = 12. Le calcul lui-même ne rétrécit pas : 6 est impossible.</p>
+</div>
+<div class="quiz">
+<p>Un entraînement consomme 500 000 heures-GPU. Avec l'ancien ordonnancement, 10 % de ce temps est de la bulle ; avec le nouveau, 4 %. Combien d'heures-GPU le changement récupère-t-il ?</p>
+<button type="button" data-right>30 000 heures</button>
+<button type="button">50 000 heures</button>
+<button type="button">20 000 heures</button>
+<p class="why">(10 % − 4 %) × 500 000 = 6 % × 500 000 = 30 000. 50 000 est toute l'ancienne bulle, 20 000 ce qui reste perdu.</p>
+</div>
+<div class="quiz">
+<p>Chaîne de 8 GPU où tous les micro-batches entrent par le GPU 0. Le GPU 7, le dernier, ne fait rien pendant les 7 premiers créneaux. Pourquoi ?</p>
+<button type="button">Il attend un gradient du début</button>
+<button type="button" data-right>Aucun micro-batch ne lui est parvenu</button>
+<button type="button">Sa mémoire est déjà toute pleine</button>
+<p class="why">Le premier micro-batch met un créneau par GPU pour descendre : il arrive au GPU 7 au huitième créneau. Avec une seconde entrée au GPU 7, celui-ci travaillerait dès le premier.</p>
+</div>
+<div class="quiz">
+<p>DualPipe garde deux copies des poids par GPU. Tu passes à DualPipeV, son repli en V. Qu'est-ce qui change ?</p>
+<button type="button" data-right>Une copie, bulle un peu plus grande</button>
+<button type="button">Deux copies, plus aucune bulle du tout</button>
+<button type="button">Trois copies, bulle un peu plus petite</button>
+<p class="why">DualPipeV tient sur une seule copie des poids et accepte en échange une bulle un peu plus grande. C'est le choix quand la mémoire compte plus que les derniers créneaux perdus.</p>
+</div>
+<div class="quiz">
+<p>Chaîne de 4 GPU à deux sens, 10 micro-batches, modèle simplifié : tout dure 2M + P − 2 créneaux et chaque GPU en travaille 2M. Quelle part du temps un GPU est-il au repos ?</p>
+<button type="button">23 %</button>
+<button type="button">10 %</button>
+<button type="button" data-right>9 %</button>
+<p class="why">Durée : 20 + 4 − 2 = 22 créneaux, repos 2 : 2 ÷ 22 = 9 %. 10 % divise par le travail (2 ÷ 20) ; 23 % est la chaîne à un sens, 6 ÷ 26.</p>
+</div>
+<div class="quiz">
+<p>DualPipe double les copies des poids et cache dans le calcul les échanges réseau entre experts. Pour quel entraînement cet effort se justifie-t-il ?</p>
+<button type="button">Un petit modèle dense sur huit GPU</button>
+<button type="button" data-right>Un MoE sur des milliers de GPU</button>
+<button type="button">Un fine-tuning court sur un seul GPU</button>
+<p class="why">La bulle pèse lourd quand la chaîne est longue et la facture énorme, et les échanges entre experts n'existent que dans un MoE réparti. Sur peu de GPU ou un modèle dense, le gain ne paie pas la mise au point.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0206-dualpipe-la-chaine-a-deux-sens.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

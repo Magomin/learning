@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gradient checkpointing · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Gradient checkpointing : recalculer au lieu de garder</h1>
+<p class="lede">Ce que tu gagnes : compter la mémoire et le calcul d'un entraînement avec ou sans checkpoints, choisir la taille des segments, et dire pourquoi on ne recalcule souvent que l'attention.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le forward garde les activations de chaque couche pour le backward. <b>Gradient checkpointing</b> : ne garder que l'entrée de chaque segment, et refaire le forward du segment quand le backward y arrive.</li>
+<li>Mémoire au pic, pour L couches toutes pareilles en segments de k : (nombre de checkpoints) + (un segment) = L ÷ k + k, au plus bas pour <b>k = √L</b>. Les gradients ne changent pas.</li>
+<li>Le prix : un forward de plus. Avec un backward qui coûte deux forward, le pas passe de 3 à 4 : <b>+33 %</b>, quel que soit k.</li>
+<li><b>Sélectif</b> : ne jeter et ne refaire que ce qui est lourd à garder et léger à recalculer, le softmax de l'attention (tokens² × têtes). Environ +5 % de calcul.</li>
+<li>Le reste du dépôt, en une ligne : on peut aussi envoyer les activations dans la RAM de la machine au lieu de les recalculer (<i>offload</i>) ; en PyTorch, le recalcul s'obtient en enveloppant un segment dans <code>torch.utils.checkpoint</code>.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/34-gradient-checkpointing">AI Engineering from Scratch, « Gradient Checkpointing and Activation Recomputation »</a> (phase 10, leçon 34). Le mécanisme, le compte 1 forward pour 2 backward, les +33 % et +5 %, la règle de la racine, les 15 % de l'attention et les 103 Go en viennent. Le réseau de 16 couches, ses unités de mémoire, k = 4 et les 64 têtes du dernier graphique sont un exemple inventé ici, calculé ici.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2205.05198">Korthikanti et al., 2022, « Reducing Activation Recomputation in Large Transformer Models »</a> : le recalcul sélectif.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Réseau de 64 couches, un checkpoint toutes les 8 couches. On compte 1 unité de mémoire par checkpoint et 1 par couche du segment reconstruit. Combien d'unités au pic du backward ?</p>
+<button type="button">8 unités</button>
+<button type="button" data-right>16 unités</button>
+<button type="button">64 unités</button>
+<p class="why">64 ÷ 8 = 8 checkpoints, plus les 8 couches du segment en cours de reconstruction : 16. Répondre 8, c'est oublier l'un des deux ; 64, c'est tout garder.</p>
+</div>
+<div class="quiz">
+<p>Un pas d'entraînement coûte 1 unité de calcul par couche au forward et 2 au backward. Sur 36 couches, tu actives le checkpointing complet : chaque couche refait son forward une fois. De combien le calcul du pas augmente-t-il ?</p>
+<button type="button" data-right>33 %</button>
+<button type="button">50 %</button>
+<button type="button">100 %</button>
+<p class="why">Avant : 36 + 72 = 108. Après : 36 + 36 + 72 = 144. 144 ÷ 108 = 1,33. Le forward a doublé, mais il ne pèse qu'un tiers du pas.</p>
+</div>
+<div class="quiz">
+<p>Tu actives le gradient checkpointing : la mémoire baisse comme prévu, mais chaque pas prend environ un tiers de temps en plus. D'où vient ce temps ?</p>
+<button type="button">Le backward est fait deux fois</button>
+<button type="button">Les checkpoints sont écrits sur disque</button>
+<button type="button" data-right>Le forward est fait deux fois</button>
+<p class="why">Les activations jetées sont reconstruites en refaisant le forward de chaque segment pendant le backward. Un backward doublé coûterait bien plus qu'un tiers, et rien n'est écrit sur disque.</p>
+</div>
+<div class="quiz">
+<p>Réseau de 100 couches toutes pareilles, 1 unité de mémoire par checkpoint et par couche reconstruite. Quelle taille de segment k donne le pic de mémoire le plus bas ?</p>
+<button type="button" data-right>k = 10</button>
+<button type="button">k = 1</button>
+<button type="button">k = 50</button>
+<p class="why">Mémoire au pic : 100 ÷ k + k. k = 10 (la racine de 100) donne 10 + 10 = 20. k = 1 donne 101, k = 50 donne 52.</p>
+</div>
+<div class="quiz">
+<p>Dans un transformer, une couche garde 10 unités d'activations mais son entrée seule n'en pèse que 1. Sur 32 couches, tu poses un checkpoint à chaque couche (k = 1). Combien d'unités au pic, contre 320 sans checkpoint ?</p>
+<button type="button">320 unités</button>
+<button type="button">32 unités</button>
+<button type="button" data-right>42 unités</button>
+<p class="why">32 entrées de 1 unité, plus la seule couche en cours de reconstruction, 10 unités : 42. Quand l'entrée est bien plus légère que le reste, même k = 1 rapporte gros.</p>
+</div>
+<div class="quiz">
+<p>Forward : 1 unité de calcul par couche, backward : 2. Tu ne recalcules que l'attention, qui pèse ici 20 % du calcul d'une couche. Quel surcoût par pas ?</p>
+<button type="button">Environ 20 %</button>
+<button type="button" data-right>Environ 7 %</button>
+<button type="button">Environ 33 %</button>
+<p class="why">Par couche : 1 + 0,2 + 2 = 3,2 au lieu de 3. 0,2 ÷ 3 = 6,7 %. Les 20 % sont une part du forward, pas du pas entier ; 33 %, c'est refaire toute la couche.</p>
+</div>
+<div class="quiz">
+<p>Le softmax de l'attention garde un nombre par paire de tokens et par tête : tokens² × têtes. Tu passes d'une séquence de 1000 tokens à 4000. Par combien ce volume est-il multiplié ?</p>
+<button type="button">Par 4</button>
+<button type="button">Par 8</button>
+<button type="button" data-right>Par 16</button>
+<p class="why">4000² ÷ 1000² = 16. La couche cachée du MLP, elle, ne ferait que × 4 : c'est pour ça qu'à longue séquence on jette le softmax d'abord.</p>
+</div>
+<div class="quiz">
+<p>Tu entraînes deux fois le même réseau sur le même batch, une fois en gardant toutes les activations, une fois avec gradient checkpointing. Que valent les gradients de la seconde fois ?</p>
+<button type="button" data-right>Exactement les mêmes gradients</button>
+<button type="button">Des gradients légèrement approchés</button>
+<button type="button">Des gradients plus bruités</button>
+<p class="why">Le segment est recalculé à partir de la même entrée avec les mêmes poids : mêmes activations, donc mêmes gradients. On paie en calcul, pas en précision.</p>
+</div>
+<div class="quiz">
+<p>Ton modèle est en production : il ne fait que des forward, pour répondre. Un collègue propose d'activer le gradient checkpointing pour réduire la mémoire. Qu'y gagnes-tu ?</p>
+<button type="button">Moitié moins de mémoire</button>
+<button type="button" data-right>Aucun gain de mémoire</button>
+<button type="button">Un tiers plus lent</button>
+<p class="why">Les activations ne sont gardées que pour le backward. Sans backward, rien n'est gardé, donc il n'y a rien à jeter ni à recalculer.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0211-gradient-checkpointing-recalculer-au-lieu-de-garder.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
