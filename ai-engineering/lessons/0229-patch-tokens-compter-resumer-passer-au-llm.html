@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patch tokens : compter, résumer, passer au LLM · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Multimodal AI</p>
+<h1>Patch tokens : compter, résumer, passer au LLM</h1>
+<p class="lede">Ce que tu gagnes : compter les tokens qu'une image coûte à un modèle multimodal, quelle que soit sa taille, et dire lesquels servent à la résumer, lesquels vont au LLM et lesquels sont jetés.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un ViT rend un token par <i>patch</i> : (hauteur / patch) × (largeur / patch). Les blocs du transformer ne changent pas ce compte. Doubler le côté de l'image le multiplie par 4.</li>
+<li>La suite contient aussi des tokens appris qui ne sont pas des patches : <b>CLS</b> (un résumé) et les <i>register tokens</i> (4 à 16 brouillons, qui évitent au ViT d'abîmer des patches de fond). Longueur = patches + CLS + registers.</li>
+<li>Trois sorties : lire <b>CLS</b> (classer) ; faire la moyenne des tokens de patches, le <i>mean pool</i> ; ou ne rien résumer et donner chaque token de patch au LLM (un VLM). Les registers sont toujours jetés.</li>
+<li>Pour un VLM, l'image coûte autant de places dans la fenêtre du LLM qu'elle a de patches : 196 à 224 pixels et patch de 16, 4096 à 896 pixels et patch de 14. Une vidéo multiplie encore par le nombre d'images gardées.</li>
+<li>Le reste du dépôt, en une ligne : la position des patches se code aujourd'hui par une rotation selon la ligne et la colonne (2D-RoPE), ce qui accepte n'importe quelle grille ; ce que l'encodeur sait faire dépend de son pré-entraînement (avec du texte : CLIP, SigLIP ; sans : MAE, DINOv2) ; un patch de 14 lit mieux le petit texte qu'un patch de 16, et coûte plus de tokens.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/12-multimodal-ai/01-vision-transformer-patch-tokens">AI Engineering from Scratch, « Vision Transformers and the Patch-Token Primitive »</a> (phase 12, leçon 01). L'image d'essai 8 × 8 et son patch de 4, la longueur de la suite (patches + CLS + registers), les trois sorties, les 4 à 16 registers et les comptes 197 et 4097 viennent d'elle et de son code, recalculés ici. Inventés ici : les tokens à 2 nombres, les 2 registers, l'image 448 × 224 et la vidéo de 10 images.</p>
+<p class="cite">Cette leçon complète <a href="0085-vision-transformers-vit.html">Vision Transformers (ViT)</a>, qui suit un patch de la découpe à la tête de classification, et <a href="0153-vit-positions-2d-et-compte-des-poids.html">ViT : la position en 2D et le compte des poids</a>. Source à lire, donnée par le dépôt pour les registers : <a href="https://arxiv.org/abs/2309.16588">Darcet et al., « Vision Transformers Need Registers » (arXiv:2309.16588)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un ViT reçoit une image de 336 × 336 pixels, avec des patches de 14 pixels de côté. Sa suite contient en plus 1 token CLS et 4 register tokens. Combien de tokens traverse-t-elle les blocs ?</p>
+<button type="button">576</button>
+<button type="button" data-right>581</button>
+<button type="button">29</button>
+<p class="why">336 / 14 = 24 patches par côté, donc 24 × 24 = 576 patches, plus 1 CLS et 4 registers : 581. Le 576 oublie les tokens qui ne sont pas des patches ; le 29 additionne le côté (24) au lieu de le mettre au carré.</p>
+</div>
+<div class="quiz">
+<p>À la sortie d'un ViT : quatre tokens de patches, [1, 8], [3, 0], [5, 2] et [7, 6], et un token CLS, [9, 9]. Le <i>mean pool</i> fait la moyenne des tokens de patches, nombre par nombre. Quel vecteur image donne-t-il ?</p>
+<button type="button" data-right>[4, 4]</button>
+<button type="button">[5, 5]</button>
+<button type="button">[16, 16]</button>
+<p class="why">(1 + 3 + 5 + 7) / 4 = 4 et (8 + 0 + 2 + 6) / 4 = 4. Le [5, 5] met CLS dans la moyenne, alors qu'il n'est pas un patch ; le [16, 16] additionne sans diviser.</p>
+</div>
+<div class="quiz">
+<p>Le ViT d'un VLM (un modèle qui répond à des questions sur une image) sort 261 tokens : 256 de patches, 1 CLS et 4 registers. Lesquels sont donnés au LLM ?</p>
+<button type="button">Les 261 tokens</button>
+<button type="button">Le CLS seul</button>
+<button type="button" data-right>Les 256 patches</button>
+<p class="why">Un VLM ne résume pas : chaque token de patch devient un token d'entrée du LLM. Les registers sont des brouillons, jetés avant ; le CLS seul ferait perdre les détails de l'image.</p>
+</div>
+<div class="quiz">
+<p>Une image de 672 pixels de large sur 448 de haut passe dans un ViT à patches de 14 pixels, sans la redimensionner. Combien de tokens de patches ?</p>
+<button type="button" data-right>1536</button>
+<button type="button">2304</button>
+<button type="button">80</button>
+<p class="why">672 / 14 = 48 patches de large, 448 / 14 = 32 de haut : 48 × 32 = 1536. Le 2304 est 48², comme si l'image était carrée ; le 80 additionne les deux côtés.</p>
+</div>
+<div class="quiz">
+<p>Une image de 448 × 448 pixels, patches de 14, coûte 1024 tokens. Tu donnes à un VLM une vidéo de 30 secondes en gardant 2 images par seconde. Combien de tokens image au total ?</p>
+<button type="button">30720</button>
+<button type="button">2048</button>
+<button type="button" data-right>61440</button>
+<p class="why">30 secondes × 2 images = 60 images, et 60 × 1024 = 61440. Le 30720 compte une image par seconde ; le 2048 ne compte qu'une seconde de vidéo.</p>
+</div>
+<div class="quiz">
+<p>Un ViT à patches de 14 pixels reçoit une image de 448 × 448, puis la même en 896 × 896. Le nombre de tokens de patches est multiplié par combien ?</p>
+<button type="button">Par 2</button>
+<button type="button" data-right>Par 4</button>
+<button type="button">Par 16</button>
+<p class="why">(448 / 14)² = 32² = 1024, et (896 / 14)² = 64² = 4096 : quatre fois plus. Le côté double, la surface quadruple. Le 16 est le facteur des paires que compare l'attention (4²), pas celui des tokens.</p>
+</div>
+<div class="quiz">
+<p>Tu regardes où un ViT porte son attention. Quelques patches de fond, sans rien d'intéressant, ont des valeurs énormes et brouillent la carte dont tu as besoin pour une segmentation. Quel remède vise cette cause ?</p>
+<button type="button" data-right>Ajouter des register tokens</button>
+<button type="button">Doubler la résolution d'entrée</button>
+<button type="button">Supprimer le token CLS</button>
+<p class="why">Sans place pour ses brouillons, le ViT les écrit dans des patches de fond. Quelques tokens appris en plus, les registers, prennent cette charge et laissent les patches propres. Plus de résolution donnerait plus de patches, pas moins de brouillons.</p>
+</div>
+<div class="quiz">
+<p>Un VLM doit lire le numéro écrit en petit sur une étiquette dans une photo. Pourquoi ne lui donne-t-on pas seulement le token CLS du ViT, qui résume l'image ?</p>
+<button type="button">Le CLS ignore tous les patches</button>
+<button type="button">Le LLM refuse un seul token</button>
+<button type="button" data-right>Un seul vecteur perd les détails</button>
+<p class="why">CLS regarde bien tous les patches, mais il tasse toute l'image dans un vecteur : assez pour dire « une étiquette », pas pour en lire les chiffres. Le LLM a besoin du token du patch où ils sont écrits.</p>
+</div>
+<div class="quiz">
+<p>Une image de 448 × 448 pixels, patches de 14, donne 1024 tokens de patches. Pour économiser la fenêtre du LLM, on fusionne ces tokens par blocs de 2 × 2 voisins, chaque bloc devenant un seul token. Combien en reste-t-il ?</p>
+<button type="button">512</button>
+<button type="button" data-right>256</button>
+<button type="button">1020</button>
+<p class="why">Un bloc de 2 × 2 contient 4 tokens : 1024 / 4 = 256. Le 512 divise par 2, comme si un bloc n'avait que deux tokens ; le 1020 retire 4 au lieu de diviser.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0229-patch-tokens-compter-resumer-passer-au-llm.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
