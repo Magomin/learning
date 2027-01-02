@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Relais et contacteurs · Learning</title>
+<title>Relés y contactores · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -13,96 +13,97 @@
 <main class="canvas">
 
 <p class="crumb"><a href="../../index.html">Learning</a> · BMS · Panels &amp; Power</p>
-<h1>Relais et contacteurs</h1>
-<p class="lede">Ce que tu gagnes : suivre le chemin d'une commande, de la sortie de l'automate jusqu'au moteur, dire à quoi servent le relais, le contacteur, le contact auxiliaire et le relais thermique, et lire un « commande sans retour ».</p>
+<h1>Relés y contactores</h1>
+<p class="lede">Lo que ganas: seguir el camino de una orden, desde la salida del controlador hasta el motor; decir para qué sirven el relé, el contactor, el contacto auxiliar y el relé térmico; y leer una «orden sin confirmación».</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li>Un <b>relais</b> = une bobine + un ou plusieurs contacts. Un petit courant dans la bobine fait basculer des contacts qui en portent un bien plus grand.</li>
-<li>Bobine et contacts sont <b>isolés</b> : deux circuits distincts, qui peuvent être à des tensions différentes, l'un en continu et l'autre en alternatif.</li>
-<li>Un <b>contacteur</b> est un gros relais pour la puissance : plusieurs contacts, le plus souvent normalement ouverts, un par phase pour un moteur triphasé.</li>
-<li><b>NO</b> (normalement ouvert) et <b>NF</b> (normalement fermé) décrivent le contact quand la bobine n'est pas alimentée.</li>
-<li>Le <b>contact auxiliaire</b> bouge avec les contacts de puissance mais ne porte qu'un petit courant : il sert à la logique de commande et au retour de marche vers une DI.</li>
-<li>Le <b>relais thermique</b> protège le moteur contre la surcharge : il n'est pas un fusible, il ouvre un contact en série avec la bobine, et c'est le contacteur qui coupe.</li>
-<li>Commande à 1 et retour à 0 : cherche dans l'ordre le relais, la bobine du contacteur, le thermique déclenché.</li>
+<li>Un <b>relé</b> = una bobina + uno o varios contactos. Una corriente pequeña en la bobina hace conmutar contactos que llevan otra mucho mayor.</li>
+<li>Bobina y contactos están <b>aislados</b>: dos circuitos distintos, que pueden estar a tensiones diferentes, uno en continua y otro en alterna.</li>
+<li>Un <b>contactor</b> es un relé grande para la potencia: varios contactos, casi siempre normalmente abiertos, uno por fase en un motor trifásico.</li>
+<li><b>NO</b> (normalmente abierto, también NA) y <b>NC</b> (normalmente cerrado) describen el contacto cuando la bobina no está alimentada.</li>
+<li>El <b>contacto auxiliar</b> se mueve con los contactos de potencia, pero solo lleva una corriente pequeña: sirve para la lógica de mando y para la confirmación de marcha hacia una DI.</li>
+<li>El <b>relé térmico</b> protege el motor contra la sobrecarga: no es un fusible, abre un contacto en serie con la bobina, y es el contactor el que corta.</li>
+<li>Orden a 1 y confirmación a 0: busca, por este orden, el relé, la bobina del contactor, el térmico disparado.</li>
 </ul>
-<p class="cite">Source à lire : Tony R. Kuphaldt, <i>Lessons In Electric Circuits</i>, volume IV, chapitre 5, <a href="https://www.ibiblio.org/kuphaldt/electricCircuits/Digital/DIGI_5.html">Electromechanical Relays</a> (construction du relais, bobine et armature, isolement entre bobine et contacts, état « normal » d'un contact, contacteur à trois contacts de puissance, contact auxiliaire, éléments thermiques de surcharge et leur contact normalement fermé en série avec la bobine), et chapitre 6, <a href="https://www.ibiblio.org/kuphaldt/electricCircuits/Digital/DIGI_6.html">Ladder Logic</a>, section <i>Motor control circuits</i> (le contact de surcharge dans le circuit de commande). Le même texte se lit sur <a href="https://www.allaboutcircuits.com/textbook/digital/chpt-5/contactors/">All About Circuits</a>. L'auteur y donne comme ordre de grandeur des bobines bien en dessous de 1 A pour des contacts d'au moins 10 A.</p>
-<p class="cite">Les tensions de la scène (24 V, 230 V, 400 V) sont un exemple inventé, choisi parmi les valeurs courantes en Europe ; le livre, américain, prend 12 V, 120 V et 480 V. Le relais placé entre la sortie de l'automate et le contacteur, le retour de marche sur une DI, le défaut « commande sans retour » et l'ordre de recherche du dernier point sont du savoir du métier, pas tirés de ce livre.</p>
+<p class="cite">Fuente para leer: Tony R. Kuphaldt, <i>Lessons In Electric Circuits</i>, volumen IV, capítulo 5, <a href="https://www.ibiblio.org/kuphaldt/electricCircuits/Digital/DIGI_5.html">Electromechanical Relays</a> (construcción del relé, bobina y armadura, aislamiento entre bobina y contactos, estado «normal» de un contacto, contactor de tres contactos de potencia, contacto auxiliar, elementos térmicos de sobrecarga y su contacto normalmente cerrado en serie con la bobina), y capítulo 6, <a href="https://www.ibiblio.org/kuphaldt/electricCircuits/Digital/DIGI_6.html">Ladder Logic</a>, sección <i>Motor control circuits</i> (el contacto de sobrecarga en el circuito de mando). El mismo texto se lee en <a href="https://www.allaboutcircuits.com/textbook/digital/chpt-5/contactors/">All About Circuits</a>. El autor da como orden de magnitud bobinas muy por debajo de 1 A para contactos de al menos 10 A.</p>
+<p class="cite">Las tensiones de la escena (24 V, 230 V, 400 V) son un ejemplo inventado, elegido entre los valores corrientes en Europa; el libro, estadounidense, usa 12 V, 120 V y 480 V. El relé colocado entre la salida del controlador y el contactor, la confirmación de marcha en una DI, el fallo «orden sin confirmación» y el orden de búsqueda del último punto son conocimiento del oficio, no salen de ese libro.</p>
+<p class="cite">El contactor en 3D sigue el despiece del artículo de ABB <a href="https://library.e.abb.com/public/9e8b8133b39143aac1256ddd00346f15/29-32m530.pdf">Nouveau contacteur électromagnétique à large plage de tension de commande</a> (Revue ABB 1/1997, en francés, figura 2): hierro fijo con su bobina, hierro móvil, muelle y, en cada polo, un puente móvil sobre dos contactos fijos. Es un dibujo de principio, con la tapa quitada y las proporciones elegidas para que se vean los huecos. El cierre va a cámara lenta: el de verdad dura alrededor de una centésima de segundo. La carrera de 7 mm es del orden de la que mide ese artículo; que los contactos se toquen a los 5 mm es un ejemplo inventado.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>L'automate perd son alimentation alors que le ventilateur tourne. Que fait le contacteur ?</p>
-<button type="button">Il reste collé, le moteur tourne</button>
-<button type="button">Il reste collé, le thermique déclenche</button>
-<button type="button" data-right>Il retombe et le moteur s'arrête</button>
-<p class="why">Plus de sortie, plus de courant dans les bobines : les contacts normalement ouverts reprennent leur état normal, ouverts.</p>
+<p>El controlador pierde su alimentación mientras el ventilador gira. ¿Qué hace el contactor?</p>
+<button type="button">Sigue cerrado, el motor gira</button>
+<button type="button">Sigue cerrado, el térmico dispara</button>
+<button type="button" data-right>Cae y el motor para</button>
+<p class="why">Sin salida no hay corriente en las bobinas: los contactos normalmente abiertos vuelven a su estado normal, abiertos.</p>
 </div>
 <div class="quiz">
-<p>Sur la supervision, la commande du ventilateur est à 1 et le retour de marche à 0. Que sais-tu ?</p>
-<button type="button" data-right>Le contacteur n'a pas collé</button>
-<button type="button">L'automate n'a encore rien demandé</button>
-<button type="button">Le moteur tourne sans charge</button>
-<p class="why">Le retour vient du contact auxiliaire, qui suit le contacteur. S'il est à 0, le contacteur est ouvert, quelle qu'en soit la cause : relais, bobine ou thermique.</p>
+<p>En la supervisión, la orden del ventilador está a 1 y la confirmación de marcha a 0. ¿Qué sabes?</p>
+<button type="button" data-right>El contactor no se ha cerrado</button>
+<button type="button">El controlador no ha pedido nada</button>
+<button type="button">El motor gira sin carga alguna</button>
+<p class="why">La confirmación viene del contacto auxiliar, que sigue al contactor. Si está a 0, el contactor está abierto, sea cual sea la causa: relé, bobina o térmico.</p>
 </div>
 <div class="quiz">
-<p>Le moteur est surchargé. Qui coupe le courant du moteur ?</p>
-<button type="button">Le relais thermique, qui fond alors</button>
-<button type="button" data-right>Le contacteur, dont la bobine retombe</button>
-<button type="button">La sortie DO, qui retombe seule</button>
-<p class="why">Le thermique n'est pas un fusible : il ouvre seulement un petit contact dans le circuit de la bobine. C'est le contacteur qui ouvre la puissance.</p>
+<p>El motor está sobrecargado. ¿Quién corta la corriente del motor?</p>
+<button type="button">El relé térmico, que se funde</button>
+<button type="button" data-right>El contactor, cuya bobina se desexcita</button>
+<button type="button">La salida DO, que cae sola</button>
+<p class="why">El térmico no es un fusible: solo abre un pequeño contacto en el circuito de la bobina. Es el contactor el que abre la potencia.</p>
 </div>
 <div class="quiz">
-<p>Commande à 1, retour à 0. Le relais a collé et le thermique n'a pas déclenché. Que reste-t-il à vérifier ?</p>
-<button type="button">La sortie de l'automate</button>
-<button type="button" data-right>La bobine du contacteur</button>
-<button type="button">Le contact auxiliaire seul</button>
-<p class="why">Dans l'ordre : relais, bobine du contacteur, thermique. Le premier et le dernier sont écartés : reste la bobine, ou le fil qui l'alimente.</p>
+<p>Orden a 1, confirmación a 0. El relé se ha cerrado y el térmico no ha disparado. ¿Qué queda por comprobar?</p>
+<button type="button">La salida del controlador</button>
+<button type="button" data-right>La bobina del contactor</button>
+<button type="button">Solo el contacto auxiliar</button>
+<p class="why">Por orden: relé, bobina del contactor, térmico. El primero y el último están descartados: queda la bobina, o el hilo que la alimenta.</p>
 </div>
 <div class="quiz">
-<p>Commande à 1, retour à 0, et pourtant tu vois le ventilateur tourner. Que soupçonnes-tu ?</p>
-<button type="button" data-right>Le contact auxiliaire ou son câblage</button>
-<button type="button">Le relais thermique du moteur déclenché</button>
-<button type="button">La bobine du contacteur est coupée</button>
-<p class="why">Si le moteur tourne, le contacteur a collé. Le retour vient du contact auxiliaire câblé sur la DI : c'est cette chaîne qui ne dit pas la vérité.</p>
+<p>Orden a 1, confirmación a 0, y sin embargo ves girar el ventilador. ¿De qué sospechas?</p>
+<button type="button" data-right>El contacto auxiliar o su cableado</button>
+<button type="button">El relé térmico del motor, disparado</button>
+<button type="button">La bobina del contactor está cortada</button>
+<p class="why">Si el motor gira, el contactor se ha cerrado. La confirmación viene del contacto auxiliar cableado a la DI: es esa cadena la que no dice la verdad.</p>
 </div>
 <div class="quiz">
-<p>Pourquoi ne branche-t-on pas la sortie DO directement sur le moteur ?</p>
-<button type="button">Elle fournit du 230 V alternatif</button>
-<button type="button">Elle ne commute pas assez vite</button>
-<button type="button" data-right>Elle fournit trop peu de courant</button>
-<p class="why">La sortie donne un petit courant en 24 V, le moteur demande du 400 V triphasé sous plusieurs ampères. D'où le relais, puis le contacteur.</p>
+<p>¿Por qué no se conecta la salida DO directamente al motor?</p>
+<button type="button">Suministra 230 V en alterna</button>
+<button type="button">No conmuta lo bastante rápido</button>
+<button type="button" data-right>Da una corriente demasiado pequeña</button>
+<p class="why">La salida da una corriente pequeña a 24 V; el motor pide 400 V trifásicos con varios amperios. De ahí el relé, y después el contactor.</p>
 </div>
 <div class="quiz">
-<p>Un relais a sa bobine en 24 V continu et son contact sur du 230 V alternatif. Pourquoi est-ce possible ?</p>
-<button type="button">Le relais transforme la tension</button>
-<button type="button">Le contact redresse le courant</button>
-<button type="button" data-right>Bobine et contact sont isolés</button>
-<p class="why">Ils ne se touchent pas électriquement : la bobine attire une pièce mobile, c'est tout. Ce sont deux circuits distincts.</p>
+<p>Un relé tiene la bobina a 24 V en continua y el contacto a 230 V en alterna. ¿Por qué es posible?</p>
+<button type="button">El relé transforma la tensión</button>
+<button type="button">El contacto rectifica la corriente</button>
+<button type="button" data-right>Bobina y contacto están aislados</button>
+<p class="why">No se tocan eléctricamente: la bobina atrae una pieza móvil, y ya está. Son dos circuitos distintos.</p>
 </div>
 <div class="quiz">
-<p>Le relais thermique vient de déclencher. Que lit-on sur la supervision ?</p>
-<button type="button">DO à 0, retour à 0</button>
-<button type="button" data-right>DO à 1, retour à 0</button>
-<button type="button">DO à 1, retour à 1</button>
-<p class="why">L'automate n'a rien changé à son ordre, mais le contacteur est retombé, et le contact auxiliaire avec lui : commande sans retour.</p>
+<p>El relé térmico acaba de disparar. ¿Qué se lee en la supervisión?</p>
+<button type="button">DO a 0, confirmación a 0</button>
+<button type="button" data-right>DO a 1, confirmación a 0</button>
+<button type="button">DO a 1, confirmación a 1</button>
+<p class="why">El controlador no ha cambiado su orden, pero el contactor ha caído, y el contacto auxiliar con él: orden sin confirmación.</p>
 </div>
 <div class="quiz">
-<p>Si les contacts de puissance étaient normalement fermés, que ferait le moteur quand l'automate s'éteint ?</p>
-<button type="button" data-right>Il tournerait sans arrêt</button>
-<button type="button">Il s'arrêterait de lui-même</button>
-<button type="button">Il déclencherait le thermique</button>
-<p class="why">Bobine non alimentée, un contact normalement fermé laisse passer le courant. C'est pour que la panne arrête le moteur qu'on les prend normalement ouverts.</p>
+<p>Si los contactos de potencia fueran normalmente cerrados, ¿qué haría el motor al apagarse el controlador?</p>
+<button type="button" data-right>Giraría sin parar</button>
+<button type="button">Se pararía solo</button>
+<button type="button">Dispararía el térmico</button>
+<p class="why">Con la bobina sin alimentar, un contacto normalmente cerrado deja pasar la corriente. Se eligen normalmente abiertos para que la avería pare el motor.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

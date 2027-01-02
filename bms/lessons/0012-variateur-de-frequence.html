@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Variateur de fréquence : piloter un ventilateur ou une pompe · Learning</title>
+<title>Variador de frecuencia: controlar un ventilador o una bomba · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -12,95 +12,96 @@
 <body>
 <main class="canvas">
 
-<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Field Level: Sensors &amp; Actuators</p>
-<h1>Variateur de fréquence : piloter un ventilateur ou une pompe</h1>
-<p class="lede">Ce que tu gagnes : dire ce qu'un variateur de fréquence fait au courant entre le réseau et le moteur, relier l'ordre 0-10 V de l'automate à une vitesse de ventilateur ou de pompe, et comprendre pourquoi un moteur peut être arrêté alors que l'ordre est toujours là.</p>
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Campo: sensores y actuadores</p>
+<h1>Variador de frecuencia: controlar un ventilador o una bomba</h1>
+<p class="lede">Lo que ganas: decir qué le hace un variador de frecuencia a la corriente entre la red y el motor, relacionar la orden 0-10 V del controlador con la velocidad de un ventilador o de una bomba, y entender por qué un motor puede estar parado aunque la orden siga ahí.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li>La vitesse d'un moteur à courant alternatif suit la <b>fréquence</b> du courant : 120 × f ÷ nombre de pôles, en tours par minute. Sur le réseau, 50 Hz, donc une seule vitesse.</li>
-<li>Un variateur de fréquence (VFD) a trois étages : <b>redresseur</b> (alternatif vers continu), <b>bus continu</b> (lissage), <b>onduleur</b> (continu vers alternatif, à la fréquence voulue).</li>
-<li>Il baisse la tension avec la fréquence, dans la même proportion (rapport V/f constant).</li>
-<li>Ralentir la machine dépense moins que la laisser à fond en étranglant le débit avec un registre ou une vanne.</li>
-<li>Il monte en rampe, limite le courant, et se met en défaut de lui-même : la GTB doit donc lire son état, pas seulement lui envoyer un ordre.</li>
+<li>La velocidad de un motor de corriente alterna sigue la <b>frecuencia</b> de la corriente: 120 × f ÷ número de polos, en revoluciones por minuto. En la red, 50 Hz, así que una sola velocidad.</li>
+<li>Un variador de frecuencia (VFD) tiene tres etapas: <b>rectificador</b> (de alterna a continua), <b>bus de continua</b> (filtrado), <b>inversor</b> (de continua a alterna, a la frecuencia deseada).</li>
+<li>Baja la tensión junto con la frecuencia, en la misma proporción (relación V/f constante).</li>
+<li>Reducir la velocidad de la máquina gasta menos que dejarla a tope y estrangular el caudal con una compuerta o una válvula.</li>
+<li>Sube en rampa, limita la corriente y se pone en fallo por sí solo: por eso el BMS debe leer su estado, no solo enviarle una orden.</li>
 </ul>
-<p class="cite">Source à lire : <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (chapitre 28, introduction : régler un débit par la vitesse plutôt que par une vanne, l'image du frein et de l'accélérateur, le démarrage en douceur ; 28.2 : la formule de la vitesse du champ tournant, le glissement, les trois étages du variateur, les impulsions de largeur variable, le rapport tension/fréquence ; 28.4 : limites d'accélération, surveillance de surintensité et de surtension avec arrêt automatique, plaque du moteur à saisir ; 28.5, note : 50 Hz en Europe).</p>
-<p class="cite">Les 1500 et 750 tr/min sont notre calcul avec la formule de Kuphaldt pour un moteur 4 pôles à 50 et 25 Hz ; ses exemples à lui sont à 60 Hz. L'échelle 0-10 V pour 0-50 Hz, l'ordre de 5 V et le débit d'air à 50 % sont un exemple inventé. Que l'ordre de vitesse arrive par une sortie AO de l'automate, et que la GTB lise l'état « défaut » du variateur par un contact ou par Modbus, relève du savoir général du métier : Kuphaldt montre un signal de commande venant d'un régulateur et cite Modbus pour les réglages, sans détailler ce câblage.</p>
+<p class="cite">Fuente para leer: <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (capítulo 28, introducción: regular un caudal con la velocidad en vez de con una válvula, la imagen del freno y el acelerador, el arranque suave; 28.2: la fórmula de la velocidad del campo giratorio, el deslizamiento, las tres etapas del variador, los impulsos de anchura variable, la relación tensión/frecuencia; 28.4: límites de aceleración, vigilancia de sobrecorriente y de sobretensión con parada automática, placa del motor que hay que introducir; 28.5, nota: 50 Hz en Europa).</p>
+<p class="cite">Las 1500 y 750 rpm son un cálculo nuestro con la fórmula de Kuphaldt para un motor de 4 polos a 50 y 25 Hz; sus propios ejemplos son a 60 Hz. La escala 0-10 V para 0-50 Hz, la orden de 5 V y el caudal de aire al 50 % son un ejemplo inventado. Que la orden de velocidad llegue por una salida AO del controlador, y que el BMS lea el estado de «fallo» del variador por un contacto o por Modbus, es conocimiento general del oficio: Kuphaldt muestra una señal de mando que viene de un regulador y cita Modbus para los ajustes, sin detallar ese cableado.</p>
+<p class="cite">El variador abierto se ha dibujado según las fotos del <a href="https://www.ifixit.com/Guide/Rockwell+Automation+PowerFlex+755+Disassembly/96435">desmontaje de un PowerFlex 755</a> (iFixit: condensadores de pie sobre la placa, bornas en un extremo) y el esquema del <a href="https://library.e.abb.com/public/b039a4daed764f3782cfb7012dac708d/ACH580-01%20HW_revA_screen_A5.pdf">manual del ABB ACH580-01</a> (rectificador, bus de continua, inversor; orden de 0-10 V en la entrada AI1). Es un dibujo de principio: el tiempo va 50 veces más lento, se ven 625 impulsos por segundo cuando un variador real hace miles, y los módulos se muestran sin tapa. La red entra por arriba y el motor sale por abajo para seguir la energía; en muchos aparatos las dos bornas están abajo.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>Un moteur 4 pôles tourne à environ 1500 tr/min sous 50 Hz. Le variateur lui envoie du 20 Hz. À quelle vitesse tourne-t-il ?</p>
-<button type="button">Environ 1500 tr/min</button>
-<button type="button" data-right>Environ 600 tr/min</button>
-<button type="button">Environ 300 tr/min</button>
-<p class="why">La vitesse suit la fréquence : 120 × 20 ÷ 4 = 600. Deux cinquièmes de la fréquence, deux cinquièmes de la vitesse.</p>
+<p>Un motor de 4 polos gira a unas 1500 rpm con 50 Hz. El variador le envía 20 Hz. ¿A qué velocidad gira?</p>
+<button type="button">Unas 1500 rpm</button>
+<button type="button" data-right>Unas 600 rpm</button>
+<button type="button">Unas 300 rpm</button>
+<p class="why">La velocidad sigue la frecuencia: 120 × 20 ÷ 4 = 600. Dos quintos de la frecuencia, dos quintos de la velocidad.</p>
 </div>
 <div class="quiz">
-<p>Dans quel ordre le courant traverse-t-il les étages d'un variateur ?</p>
-<button type="button">Onduleur, bus continu, redresseur</button>
-<button type="button">Bus continu, redresseur, onduleur</button>
-<button type="button" data-right>Redresseur, bus continu, onduleur</button>
-<p class="why">Il faut d'abord du continu (redresser), le stabiliser (lisser), puis y tailler un nouvel alternatif (onduler).</p>
+<p>¿En qué orden atraviesa la corriente las etapas de un variador?</p>
+<button type="button">Inversor, bus de continua, rectificador</button>
+<button type="button">Bus de continua, rectificador, inversor</button>
+<button type="button" data-right>Rectificador, bus de continua, inversor</button>
+<p class="why">Primero hace falta continua (rectificar), luego estabilizarla (filtrar) y después recortar en ella una nueva alterna (invertir).</p>
 </div>
 <div class="quiz">
-<p>Pour souffler moins d'air, pourquoi ralentir le ventilateur plutôt que fermer un registre ?</p>
-<button type="button" data-right>On ne gaspille pas l'énergie</button>
-<button type="button">Le moteur chauffe beaucoup plus</button>
-<button type="button">Le registre réagit trop vite</button>
-<p class="why">Avec le registre, le moteur pousse à fond contre un obstacle. Avec le variateur, il ne tourne qu'à la vitesse utile.</p>
+<p>Para impulsar menos aire, ¿por qué reducir la velocidad del ventilador en vez de cerrar una compuerta?</p>
+<button type="button" data-right>Así no se desperdicia energía</button>
+<button type="button">El motor calienta mucho más</button>
+<button type="button">La compuerta reacciona demasiado rápido</button>
+<p class="why">Con la compuerta, el motor empuja a tope contra un obstáculo. Con el variador, solo gira a la velocidad útil.</p>
 </div>
 <div class="quiz">
-<p>Échelle 0-10 V pour 0-50 Hz, moteur 4 pôles. L'automate envoie 8 V. À quelle vitesse tourne le champ ?</p>
-<button type="button" data-right>Environ 1200 tr/min</button>
-<button type="button">Environ 1500 tr/min</button>
-<button type="button">Environ 800 tr/min</button>
-<p class="why">8 V sur 10, c'est 40 Hz sur 50. Puis 120 × 40 ÷ 4 = 1200 tr/min.</p>
+<p>Escala 0-10 V para 0-50 Hz, motor de 4 polos. El controlador envía 8 V. ¿A qué velocidad gira el campo?</p>
+<button type="button" data-right>Unas 1200 rpm</button>
+<button type="button">Unas 1500 rpm</button>
+<button type="button">Unas 800 rpm</button>
+<p class="why">8 V de 10 son 40 Hz de 50. Después, 120 × 40 ÷ 4 = 1200 rpm.</p>
 </div>
 <div class="quiz">
-<p>Un moteur à 2 pôles est branché directement sur le réseau 50 Hz. À quelle vitesse tourne son champ ?</p>
-<button type="button">Environ 1500 tr/min</button>
-<button type="button">Environ 750 tr/min</button>
-<button type="button" data-right>Environ 3000 tr/min</button>
-<p class="why">120 × 50 ÷ 2 = 3000 tr/min : moitié moins de pôles qu'un 4 pôles, vitesse double.</p>
+<p>Un motor de 2 polos está conectado directamente a la red de 50 Hz. ¿A qué velocidad gira su campo?</p>
+<button type="button">Unas 1500 rpm</button>
+<button type="button">Unas 750 rpm</button>
+<button type="button" data-right>Unas 3000 rpm</button>
+<p class="why">120 × 50 ÷ 2 = 3000 rpm: la mitad de polos que uno de 4, el doble de velocidad.</p>
 </div>
 <div class="quiz">
-<p>Un moteur reçoit 400 V à 50 Hz. Le variateur descend à 30 Hz. Quelle tension lui envoie-t-il ?</p>
-<button type="button">Environ 400 V</button>
-<button type="button" data-right>Environ 240 V</button>
-<button type="button">Environ 160 V</button>
-<p class="why">La tension baisse dans la même proportion que la fréquence : 30 Hz, c'est 60 % de 50 Hz, et 60 % de 400 V font 240 V.</p>
+<p>Un motor recibe 400 V a 50 Hz. El variador baja a 30 Hz. ¿Qué tensión le envía?</p>
+<button type="button">Unos 400 V</button>
+<button type="button" data-right>Unos 240 V</button>
+<button type="button">Unos 160 V</button>
+<p class="why">La tensión baja en la misma proporción que la frecuencia: 30 Hz es el 60 % de 50 Hz, y el 60 % de 400 V son 240 V.</p>
 </div>
 <div class="quiz">
-<p>L'automate envoie toujours 7 V au variateur, mais le ventilateur est à l'arrêt. Quelle cause la leçon te fait-elle chercher ?</p>
-<button type="button">La fréquence du réseau a chuté</button>
-<button type="button" data-right>Le variateur s'est mis en défaut</button>
-<button type="button">Le registre d'air s'est entièrement refermé</button>
-<p class="why">Trop de courant ou de tension : le variateur coupe de lui-même. L'ordre est toujours là, c'est pour cela que la GTB doit aussi lire son état.</p>
+<p>El controlador sigue enviando 7 V al variador, pero el ventilador está parado. ¿Qué causa te hace buscar la lección?</p>
+<button type="button">La frecuencia de red ha caído</button>
+<button type="button" data-right>El variador ha entrado en fallo</button>
+<button type="button">La compuerta se cerró por completo</button>
+<p class="why">Demasiada corriente o tensión: el variador corta por sí solo. La orden sigue ahí; por eso el BMS también debe leer su estado.</p>
 </div>
 <div class="quiz">
-<p>Qu'est-ce qui fixe la fréquence du courant envoyé au moteur ?</p>
-<button type="button">Les diodes du redresseur</button>
-<button type="button">Le condensateur du bus</button>
-<button type="button" data-right>Les transistors de l'onduleur</button>
-<p class="why">Le redresseur et le bus ne donnent que du continu. C'est l'onduleur qui y retaille un alternatif, à la fréquence que le variateur choisit.</p>
+<p>¿Qué fija la frecuencia de la corriente que llega al motor?</p>
+<button type="button">Los diodos del rectificador</button>
+<button type="button">El condensador del bus</button>
+<button type="button" data-right>Los transistores del inversor</button>
+<p class="why">El rectificador y el bus solo dan continua. Es el inversor el que recorta en ella una alterna, a la frecuencia que elige el variador.</p>
 </div>
 <div class="quiz">
-<p>Pourquoi faut-il saisir la plaque du moteur dans le variateur ?</p>
-<button type="button" data-right>Pour qu'il sache le protéger</button>
-<button type="button">Pour qu'il choisisse la fréquence</button>
-<button type="button">Pour qu'il règle sa rampe</button>
-<p class="why">Il surveille le courant et la tension qu'il envoie : sans les valeurs de la plaque, il ne sait pas où est la limite de ce moteur.</p>
+<p>¿Por qué hay que introducir en el variador los datos de la placa del motor?</p>
+<button type="button" data-right>Para que sepa protegerlo</button>
+<button type="button">Para que elija frecuencia</button>
+<button type="button">Para que ajuste rampas</button>
+<p class="why">Vigila la corriente y la tensión que envía: sin los valores de la placa, no sabe dónde está el límite de ese motor.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>
