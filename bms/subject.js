@@ -63,7 +63,7 @@ COURSE.push({
     ] },
     { name: "Bases de la climatización", lessons: [
       { file: "0006-centrale-de-traitement-d-air", title: "La unidad de tratamiento de aire (UTA)", pitch: "Los elementos de una UTA en el sentido del aire y, para cada uno, lo que el BMS manda o lee.", preview: 6 },
-      { file: "0015-boucle-d-eau-chaude", title: "El circuito de agua caliente: caldera, bomba, válvula de tres vías, emisores", pitch: "Seguir el agua de la caldera a los emisores y de vuelta, y explicar cómo una válvula de tres vías produce agua templada.", preview: 5 },
+      { file: "0015-boucle-d-eau-chaude", title: "El circuito de agua caliente: caldera, bomba, válvula de tres vías, emisores", pitch: "Seguir el agua de la caldera a los emisores y de vuelta, y explicar cómo una válvula de tres vías produce agua templada.", preview: 6 },
       { file: "0016-cta-recyclage-free-cooling", title: "UTA: recirculación, free cooling y recuperación de calor", pitch: "Decir cómo coloca el BMS las tres compuertas de una UTA según el tiempo que hace fuera: recircular, enfriar con aire exterior, recuperar el calor.", preview: 1 },
     ], planned: [
       "Calor, frío, aire: el mapa de las instalaciones de un edificio",
