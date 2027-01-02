@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choisir un framework d'agents · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>Choisir un framework d'agents</h1>
+<p class="lede">Ce que tu gagnes : dire en une phrase pourquoi tel framework va à tel problème, en regardant son dessin, qui choisit l'étape suivante, ce qui survit à un arrêt, et ce que coûte un LLM qui route.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Chaque framework a un dessin : LangGraph un graphe, CrewAI un organigramme de rôles, AutoGen un chat entre agents, Agno un agent avec ses outils. Choisis celui dont le dessin est déjà celui de ton problème ; sinon tu te bats contre lui.</li>
+<li>Qui choisit l'étape suivante ? Ton code (LangGraph), toi ou un manager LLM (CrewAI), la conversation (AutoGen), l'agent par ses outils (Agno). Un LLM qui route ajoute un appel à chaque décision : quand l'agent tourne des milliers de fois par jour, préfère un routage écrit.</li>
+<li>Que doit-il rester après un arrêt ? Reprise, pause humaine, retour en arrière : LangGraph. Mémoire d'une conversation : les sessions d'Agno. Ailleurs, c'est à toi de l'ajouter.</li>
+<li>L'arbre du dépôt se lit de haut en bas et s'arrête à la première ligne vraie. Tout en haut : deux appels et un outil, pas de framework.</li>
+<li>Le dépôt compare aussi le suivi des runs (tous exportent des traces OpenTelemetry) et les outils (tous ont un adaptateur <a href="0225-mcp-un-seul-protocole-pour-les-outils.html">MCP</a>). Son classement du poids ajouté par appel : Agno et LangGraph les plus légers, CrewAI et AutoGen au-dessus.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/17-agent-framework-tradeoffs">AI Engineering from Scratch, « Agent Framework Tradeoffs — Graph, Role, and Actor Orchestration »</a> (phase 11, leçon 17). Les quatre dessins, qui route, ce que chaque framework garde, l'arbre de décision (ici raccourci) et la tâche du brief en viennent ; ce que le dépôt dit de ces quatre librairies date de 2026 et peut avoir changé. Les comptes d'appels (4 et 8, avec un appel du manager par étape), le prix de 0,002 € et les trois lignes du chat sont un exemple inventé.</p>
+<p class="cite">Source à lire : <a href="https://www.anthropic.com/research/building-effective-agents">Anthropic — Building effective agents (Dec 2024)</a>, que le dépôt donne pour les formes d'agents (chaîne, routage, parallèle, orchestrateur et workers, évaluateur) qui ne dépendent d'aucun framework.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un pipeline a 6 étapes, 1 appel LLM par étape. Un manager LLM choisit l'étape suivante, 1 appel par choix, avant chacune. Combien d'appels par run ?</p>
+<button type="button" data-right>12</button>
+<button type="button">6</button>
+<button type="button">7</button>
+<p class="why">6 appels de travail + 6 appels pour router = 12. Avec un ordre écrit dans le code, il n'y en aurait que 6.</p>
+</div>
+<div class="quiz">
+<p>Un agent tourne 500 fois par jour. Chaque run a 5 étapes, et un LLM fait 1 appel de plus par étape pour choisir la suivante. Combien d'appels en plus par jour ?</p>
+<button type="button">5 000</button>
+<button type="button" data-right>2 500</button>
+<button type="button">1 000</button>
+<p class="why">5 appels de routage par run × 500 runs = 2 500 appels qui ne font aucun travail. 5 000 compterait aussi les appels de travail.</p>
+</div>
+<div class="quiz">
+<p>Une tâche : 2 appels LLM, pas de rôles, pas de dialogue, rien à reprendre, rien en parallèle. Que recommande l'arbre du dépôt ?</p>
+<button type="button">Le framework LangGraph</button>
+<button type="button">Le framework Agno</button>
+<button type="button" data-right>Du Python simple</button>
+<p class="why">C'est la première ligne de l'arbre : deux appels au plus et aucun autre besoin, un framework n'apporte que du poids. Trente lignes de Python suffisent.</p>
+</div>
+<div class="quiz">
+<p>Un pipeline a deux rôles, chercheur et rédacteur. Un humain doit approuver avant l'envoi, et le run doit pouvoir reprendre après. Quel framework ?</p>
+<button type="button">CrewAI</button>
+<button type="button" data-right>LangGraph</button>
+<button type="button">AutoGen</button>
+<p class="why">Les rôles font penser à CrewAI, mais l'arbre pose d'abord la question de la pause et de la reprise : checkpoints et interrupts sont fournis par LangGraph.</p>
+</div>
+<div class="quiz">
+<p>Deux agents : l'un propose du code, l'autre le critique, et ils recommencent jusqu'à accord. Rien à reprendre après un arrêt. Quel framework a cette forme d'origine ?</p>
+<button type="button">CrewAI</button>
+<button type="button">Agno</button>
+<button type="button" data-right>AutoGen</button>
+<p class="why">Un échange proposer-critiquer entre deux agents est un chat : c'est la forme native d'AutoGen, où le chemin naît de la conversation.</p>
+</div>
+<div class="quiz">
+<p>Ta facture de tokens a doublé, alors que les étapes de travail sont les mêmes qu'avant. Quelle cause chercher d'abord ?</p>
+<button type="button" data-right>Un LLM choisit la suite</button>
+<button type="button">Le checkpointer écrit trop souvent</button>
+<button type="button">Le state est trop typé</button>
+<p class="why">Un routage fait par un LLM ajoute un appel à chaque décision. Un checkpointer ou un type ne consomment aucun token.</p>
+</div>
+<div class="quiz">
+<p>Routage par le code : 4 appels par run. Routage par un manager LLM : 8 appels. Prix inventé : 0,002 € l'appel, 10 000 runs par jour. Quel surcoût par jour ?</p>
+<button type="button">160 €</button>
+<button type="button">40 €</button>
+<button type="button" data-right>80 €</button>
+<p class="why">4 appels de plus par run × 0,002 € × 10 000 runs = 80 € par jour. 160 € est le coût total avec manager, pas le surcoût.</p>
+</div>
+<div class="quiz">
+<p>Un assistant seul, avec ses outils, doit se souvenir de l'utilisateur d'une session à l'autre. 6 appels, pas de rôles, pas de dialogue, rien à reprendre au milieu. Quel framework ?</p>
+<button type="button" data-right>Agno</button>
+<button type="button">AutoGen</button>
+<button type="button">CrewAI</button>
+<p class="why">Un seul agent, des outils et une mémoire de session : c'est la boîte d'Agno, dont le stockage des sessions est déjà branché.</p>
+</div>
+<div class="quiz">
+<p>Tu veux un brainstorming libre entre personnages, sans savoir d'avance qui parlera à qui. Quel framework te gênera le plus ?</p>
+<button type="button">AutoGen</button>
+<button type="button" data-right>LangGraph</button>
+<button type="button">CrewAI</button>
+<p class="why">LangGraph demande de nommer chaque transition avant de lancer : c'est sa force pour un workflow connu, et un poids quand le chemin est inconnu.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0228-choisir-un-framework-d-agents.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

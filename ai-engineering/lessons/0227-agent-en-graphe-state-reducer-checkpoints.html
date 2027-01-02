@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un agent en graphe : state, reducer, checkpoints · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>Un agent en graphe : state, reducer, checkpoints</h1>
+<p class="lede">Ce que tu gagnes : redessiner la boucle d'un agent en graphe, calculer ce que devient son state après chaque nœud, et savoir où poser la pause humaine et d'où reprendre un run.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>L'agent ne change pas, c'est ce qui l'entoure qui change : sa boucle devient un graphe. Des <i>nodes</i> (une fonction chacun : <code>agent</code>, <code>tools</code>), des <i>edges</i>, et un routeur qui choisit <code>tools</code> s'il y a un tool call, <code>END</code> sinon.</li>
+<li>Un nœud reçoit tout le <i>state</i> et rend une mise à jour partielle. Le <i>reducer</i> de chaque case dit comment la mêler : par défaut il remplace, pour une liste de messages il doit ajouter. L'oublier fait perdre des messages sans aucune erreur.</li>
+<li>Après chaque nœud, un <i>checkpoint</i> du state est écrit sous un <i>thread_id</i>. Sans checkpointer : pas de reprise, pas de pause, pas de retour en arrière. En mémoire pour les tests, dans une vraie base pour le reste.</li>
+<li>L'<i>interrupt</i> se pose <b>avant</b> le nœud qui a un effet. Le <i>time-travel</i> repart d'un ancien checkpoint et ne rejoue que la suite, effets des outils compris.</li>
+<li>Le dépôt montre aussi le <i>streaming</i> (voir les mises à jour nœud par nœud), <code>Send</code> (lancer plusieurs nœuds en parallèle) et les <i>subgraphs</i> (un graphe compilé utilisé comme nœud d'un autre).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/16-langgraph-state-machines">AI Engineering from Scratch, « Agent State Machines — Graphs, Nodes, Checkpoints »</a> (phase 11, leçon 16). Le graphe à deux nœuds, le reducer, le checkpointer, l'interrupt avant <code>tools</code> et le time-travel en viennent, écrits avec la librairie LangGraph. Le remboursement de la commande 1042, ses messages et ses comptes sont un exemple inventé. Le compte « un checkpoint par nœud » est la règle simple du dépôt.</p>
+<p class="cite">Source à lire : <a href="https://langchain-ai.github.io/langgraph/concepts/persistence/">LangGraph Persistence and Checkpoints</a>, que le dépôt donne pour le détail des stores et des thread IDs.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>La case <code>messages</code> d'un state contient 3 messages et son reducer ajoute à la fin. Un nœud rend une mise à jour de 2 messages. Combien de messages ensuite ?</p>
+<button type="button">2</button>
+<button type="button" data-right>5</button>
+<button type="button">3</button>
+<p class="why">Un reducer qui ajoute colle la mise à jour à la suite : 3 + 2 = 5. Répondre 2, c'est décrire le reducer par défaut, qui remplace.</p>
+</div>
+<div class="quiz">
+<p>Un agent peut appeler un outil qui vire de l'argent, et un humain doit valider. Où placer l'interrupt ?</p>
+<button type="button" data-right>Avant le nœud tools</button>
+<button type="button">Après le nœud tools</button>
+<button type="button">Après le nœud END</button>
+<p class="why">La pause doit tomber avant l'effet : une fois <code>tools</code> exécuté, l'argent est parti et il n'y a plus rien à refuser.</p>
+</div>
+<div class="quiz">
+<p>Un run passe par agent, tools, agent, tools, agent, tools, agent. Le runtime écrit un checkpoint après chaque nœud. Combien en écrit-il ?</p>
+<button type="button">4</button>
+<button type="button">3</button>
+<button type="button" data-right>7</button>
+<p class="why">Sept nœuds exécutés, sept checkpoints. 4 est le nombre d'appels au modèle (les passages par agent), 3 le nombre de passages par tools.</p>
+</div>
+<div class="quiz">
+<p>La case <code>messages</code> contient 6 messages. Personne n'a déclaré de reducer : c'est celui par défaut, qui remplace. Un nœud rend 1 message. Combien de messages ensuite ?</p>
+<button type="button">7</button>
+<button type="button">6</button>
+<button type="button" data-right>1</button>
+<p class="why">Le reducer par défaut écrase l'ancienne valeur par la nouvelle : il ne reste que le message rendu, 1. Les 6 autres ont disparu sans erreur.</p>
+</div>
+<div class="quiz">
+<p>Un run a écrit 7 checkpoints, un après chaque nœud : agent, tools, agent, tools, agent, tools, agent. Tu repars du 4ᵉ (après le 2ᵉ tools) et tu rejoues la suite. Combien d'appels au modèle sont refaits ?</p>
+<button type="button" data-right>2</button>
+<button type="button">3</button>
+<button type="button">4</button>
+<p class="why">Après le 4ᵉ checkpoint il reste agent, tools, agent : trois nœuds rejoués, dont deux passages par agent, donc 2 appels au modèle. Les 2 premiers appels ne sont pas refaits.</p>
+</div>
+<div class="quiz">
+<p>Un graphe s'arrête pour attendre une approbation. Le serveur redémarre dans la nuit. Au matin, impossible de reprendre le run. Quelle cause ?</p>
+<button type="button">Reducer oublié sur messages</button>
+<button type="button" data-right>Checkpointer gardé en mémoire</button>
+<button type="button">Interrupt placé avant tools</button>
+<p class="why">Un checkpointer en mémoire perd tout quand le programme s'arrête. Pour reprendre après un redémarrage, les checkpoints doivent être dans un vrai store (Postgres, SQLite, Redis).</p>
+</div>
+<div class="quiz">
+<p>Le routeur envoie vers <code>tools</code> si le dernier message contient un tool call, sinon vers <code>END</code>. Le dernier message est « A · c'est fait, 45 € rendus ». Où va le graphe ?</p>
+<button type="button" data-right>Vers END</button>
+<button type="button">Vers tools</button>
+<button type="button">Vers agent</button>
+<p class="why">Ce message est une réponse, sans demande d'outil : le routeur choisit END. C'est l'ancienne stop condition de la boucle, écrite comme une arête.</p>
+</div>
+<div class="quiz">
+<p>Un graphe a <code>interrupt_before</code> sur <code>tools</code>. Un run fait agent, tools, agent, tools, agent. Combien de fois s'arrête-t-il pour attendre ?</p>
+<button type="button">5</button>
+<button type="button" data-right>2</button>
+<button type="button">3</button>
+<p class="why">Une pause avant chaque passage par tools, et il y en a 2. 3 est le nombre de passages par agent, 5 le nombre de nœuds.</p>
+</div>
+<div class="quiz">
+<p>Tu rejoues un run depuis un checkpoint placé juste avant <code>tools</code>, qui rembourse un client, sans interrupt. Quel risque ?</p>
+<button type="button">Le modèle oublie ses poids</button>
+<button type="button">Le thread change de nom</button>
+<button type="button" data-right>Le remboursement part deux fois</button>
+<p class="why">Rejouer un nœud, c'est exécuter sa fonction à nouveau : l'outil est relancé pour de vrai. Le time-travel ne défait pas les effets déjà produits dehors.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0227-agent-en-graphe-state-reducer-checkpoints.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

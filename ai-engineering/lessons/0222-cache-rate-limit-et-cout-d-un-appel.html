@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cache, rate limit et coût d'un appel · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>Cache, rate limit et coût d'un appel</h1>
+<p class="lede">Ce que tu gagnes : chiffrer la facture d'une application LLM, et la faire fondre : ne pas payer deux fois la même réponse, envoyer chaque requête au modèle le moins cher qui suffit, et empêcher un client ou un bug de vider le budget.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Coût d'un appel = tokens en entrée × prix d'entrée + tokens en sortie × prix de sortie (prix au million de tokens). Le prompt système, identique à chaque requête, est facturé à chaque fois.</li>
+<li><b>Cache exact</b> : un hash du modèle, des messages et de la température. Même texte, réponse servie pour 0 $ ; un mot de plus, c'est un miss. Réservé aux appels à température 0.</li>
+<li><b>Cache sémantique</b> : un embedding par requête, la similarité cosinus, un seuil. Trop bas, il sert la réponse d'une autre question ; trop haut, il ne sert plus rien.</li>
+<li><b>Routage</b> : les requêtes simples vont au petit modèle. <b>Token bucket</b> : un seau de tokens par client, qui se remplit à vitesse fixe ; attente = tokens manquants ÷ remplissage.</li>
+<li>Le reste du dépôt en une ligne : un disjoncteur de budget à 70, 85 et 95 %, un journal de chaque appel (modèle, tokens, coût, client, hit ou miss), le <i>batch</i> à moitié prix pour ce qui peut attendre un jour, et le cache de préfixe des fournisseurs, qui fait l'objet d'une autre leçon du dépôt.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/11-caching-cost">AI Engineering from Scratch, « Caching, Rate Limiting &amp; Cost Optimization »</a> (phase 11, leçon 11). En viennent : la facture de 22 500 $ par mois, les deux caches et le seuil, les prix des deux modèles, le seau de 50 000 tokens rempli de 500 par seconde, les trois seuils de budget. Les prix sont ceux que le dépôt donne en exemple : ils changent, vérifie ceux du fournisseur. Les requêtes en français, la répartition « moitié cache, 60 % au petit modèle », la rafale de trois requêtes et la dépense de 40 $ par jour sont des exemples inventés.</p>
+<p class="cite">La similarité cosinus entre deux embeddings est dans <a href="0215-embeddings-mesurer-et-chercher-le-plus-proche.html">la leçon sur les embeddings</a> ; ce cache n'a rien à voir avec le <a href="0156-kv-cache-et-flash-attention.html">KV cache</a>, qui vit à l'intérieur du modèle.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Prix : 3 $ le million de tokens en entrée, 15 $ en sortie. 2 000 requêtes par jour, chacune de 1 500 tokens en entrée et 400 en sortie. Coût par jour ?</p>
+<button type="button">9 $</button>
+<button type="button" data-right>21 $</button>
+<button type="button">12 $</button>
+<p class="why">Entrée : 2 000 × 1 500 = 3 millions de tokens × 3 $ = 9 $. Sortie : 2 000 × 400 = 0,8 million × 15 $ = 12 $. Total 21 $. Ici la sortie, quatre fois plus courte, coûte plus que l'entrée.</p>
+</div>
+<div class="quiz">
+<p>Ton cache exact (un hash du texte de la requête) n'a que 2 % de hits, alors que tes clients demandent presque tous la même chose. Cause la plus probable ?</p>
+<button type="button">Le hash est trop lent</button>
+<button type="button">Le modèle coûte trop cher</button>
+<button type="button" data-right>Ils formulent chacun leur phrase</button>
+<p class="why">Un mot ou une virgule de différence donne une autre empreinte, donc un miss. C'est le travail du cache sémantique, qui compare le sens et non le texte.</p>
+</div>
+<div class="quiz">
+<p>Cache sémantique jouet : similarité = mots communs ÷ √(mots de A × mots de B). A : « où est ma commande ». B : « où est ma facture ». 4 mots chacune, seuil 0,85. Que fait le cache ?</p>
+<button type="button" data-right>Il appelle le modèle</button>
+<button type="button">Il sert la réponse</button>
+<button type="button">Il refuse la requête</button>
+<p class="why">3 mots communs ÷ √(4 × 4) = 0,75, sous 0,85 : miss, la requête part au modèle. Tant mieux : une commande et une facture ne sont pas la même question.</p>
+</div>
+<div class="quiz">
+<p>Token bucket : un seau de 10 000 tokens, plein, rempli de 100 tokens par seconde. Trois requêtes de 4 000 tokens arrivent d'un coup. Combien de temps la troisième doit-elle attendre ?</p>
+<button type="button" data-right>20 s</button>
+<button type="button">40 s</button>
+<button type="button">0 s</button>
+<p class="why">Après deux requêtes il reste 2 000 tokens. Il en manque 2 000 pour la troisième : 2 000 ÷ 100 = 20 s. 40 s serait le temps de remplir 4 000 tokens à partir de zéro.</p>
+</div>
+<div class="quiz">
+<p>1 000 requêtes. Gros modèle : 0,008 $ l'appel ; petit modèle : 0,0005 $. Le cache en sert 400 ; du reste, la moitié part au petit modèle. Coût total ?</p>
+<button type="button">4,80 $</button>
+<button type="button" data-right>2,55 $</button>
+<button type="button">8 $</button>
+<p class="why">Il reste 600 appels : 300 × 0,008 = 2,40 $ et 300 × 0,0005 = 0,15 $, soit 2,55 $. 8 $ est le coût sans rien, 4,80 $ celui du cache sans routage.</p>
+</div>
+<div class="quiz">
+<p>Pour avoir plus de hits, tu baisses le seuil de ton cache sémantique de 0,95 à 0,60. Quel est le risque ?</p>
+<button type="button">Payer chaque appel deux fois</button>
+<button type="button">Vider le seau de tokens</button>
+<button type="button" data-right>Servir une réponse hors sujet</button>
+<p class="why">Deux questions qui se ressemblent sans dire la même chose (« annuler ma commande », « suivre ma commande ») passent alors le seuil : le client reçoit la réponse de l'autre.</p>
+</div>
+<div class="quiz">
+<p>Budget du mois : 2 000 $. Seuils : alerte à 70 %, modèles bon marché seulement à 85 %, arrêt des nouvelles requêtes à 95 %. Tu as dépensé 1 750 $. Où en es-tu ?</p>
+<button type="button">Simple alerte, rien d'autre</button>
+<button type="button">Arrêt des nouvelles requêtes</button>
+<button type="button" data-right>Modèles bon marché seulement</button>
+<p class="why">1 750 ÷ 2 000 = 87,5 % : au-dessus de 85 % (1 700 $), sous 95 % (1 900 $). On ne sert plus que les modèles bon marché.</p>
+</div>
+<div class="quiz">
+<p>Un client n'a rien envoyé depuis une heure, puis envoie cinq requêtes en une seconde. Le token bucket les accepte toutes. Pourquoi ?</p>
+<button type="button" data-right>Son seau était plein</button>
+<button type="button">Le cache a répondu</button>
+<button type="button">La limite était coupée</button>
+<p class="why">Le seau se remplit pendant que le client ne demande rien, jusqu'à sa capacité. Une rafale peut le vider d'un coup ; c'est ensuite la vitesse de remplissage qui impose la moyenne.</p>
+</div>
+<div class="quiz">
+<p>Un prompt système de 2 000 tokens part avec chaque requête. 50 000 requêtes par jour, 2,50 $ le million de tokens en entrée. Que coûte ce seul prompt, par jour ?</p>
+<button type="button">25 $</button>
+<button type="button" data-right>250 $</button>
+<button type="button">125 $</button>
+<p class="why">50 000 × 2 000 = 100 millions de tokens, × 2,50 $ = 250 $ par jour, pour un texte qui ne change jamais. D'où l'intérêt de le raccourcir ou de le mettre en cache.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0222-cache-rate-limit-et-cout-d-un-appel.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

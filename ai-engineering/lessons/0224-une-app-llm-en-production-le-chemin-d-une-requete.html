@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Une app LLM en production · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>Une app LLM en production : le chemin d'une requête</h1>
+<p class="lede">Ce que tu gagnes : suivre une requête à travers un service LLM complet, savoir quoi faire quand le fournisseur tombe, et calculer la facture du mois avant de lancer.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un service LLM fait passer chaque requête par la même suite : clé et débit, filtre d'entrée, choix du prompt, cache, appel du modèle, filtre de sortie, journal et coût. Le moins cher passe en premier.</li>
+<li>Le <i>streaming</i> (par SSE) ne raccourcit pas la réponse : il montre le premier token en une fraction de seconde au lieu de faire attendre la fin.</li>
+<li>Le fournisseur tombe : on réessaie en doublant l'attente (1 s, 2 s, 4 s) avec un délai au hasard, puis on passe au modèle de secours. Une pièce annexe en panne (cache, base de documents) se contourne, elle ne fait pas tomber le service.</li>
+<li>Chaque requête écrit une ligne de journal avec ses tokens, sa latence et son coût. Facture du mois = appels payés par jour × coût d'un appel × 30.</li>
+<li>Le reste du dépôt, en une ligne : tester un nouveau prompt sur 10 % des utilisateurs, choisis par un hash de leur identifiant pour que chacun garde la même version ; suivre une requête de pièce en pièce (<i>tracing</i>) ; l'architecture selon le nombre d'utilisateurs ; une liste de 15 contrôles avant de déployer, dont les clés d'API hors du code.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/13-production-app">AI Engineering from Scratch, « Building a Production LLM Application »</a> (phase 11, leçon 13). L'ordre des étapes, le seuil de 0,92, les durées du streaming, les attentes de 1, 2 et 4 s, la chaîne de secours, les cinq cibles du tableau de bord et tous les chiffres de la facture en viennent ; son code a été lu, pas lancé, et les calculs sont refaits ici. Inventés ici : la similarité de 0,95, les 5 s et 0,3 s de la courbe (dans les fourchettes du dépôt), la latence et l'identifiant de la ligne de journal.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://eugeneyan.com/writing/llm-patterns/">Eugene Yan, « Patterns for Building LLM-based Systems »</a>, sur les patrons d'architecture (guardrails, RAG, cache, routage) des systèmes LLM en production.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>On réessaie un appel en attendant 1 s après le premier échec, puis le double à chaque nouvel échec, sans délai au hasard. Combien de secondes d'attente au total avant le cinquième essai ?</p>
+<button type="button">8 s</button>
+<button type="button" data-right>15 s</button>
+<button type="button">16 s</button>
+<p class="why">Quatre attentes précèdent le cinquième essai : 1 + 2 + 4 + 8 = 15 s. 8 s n'est que la dernière attente.</p>
+</div>
+<div class="quiz">
+<p>Mille clients sont coupés au même instant par une panne du fournisseur. Chacun réessaie après 1 s, 2 s, 4 s. Pourquoi ajouter à chaque attente un délai tiré au hasard (<i>jitter</i>) ?</p>
+<button type="button" data-right>Pour étaler les retours des clients</button>
+<button type="button">Pour payer moins cher chaque token</button>
+<button type="button">Pour tromper la limite du fournisseur</button>
+<p class="why">Sans hasard, les mille clients reviennent tous à la même seconde et refont tomber le service. Le délai au hasard étale leurs retours.</p>
+</div>
+<div class="quiz">
+<p>Une requête envoie 2 000 tokens en entrée à 3 $ le million et reçoit 500 tokens en sortie à 15 $ le million. Combien coûte-t-elle ?</p>
+<button type="button">0,0075 $</button>
+<button type="button">0,0375 $</button>
+<button type="button" data-right>0,0135 $</button>
+<p class="why">Entrée : 2 000 × 3 ÷ 1 000 000 = 0,006 $. Sortie : 500 × 15 ÷ 1 000 000 = 0,0075 $. Total 0,0135 $. 0,0375 $ compte tous les tokens au prix de sortie, 0,0075 $ oublie l'entrée.</p>
+</div>
+<div class="quiz">
+<p>Un service reçoit 20 000 requêtes par jour. Le cache en sert 40 % sans appeler le modèle. Chaque appel au modèle coûte 0,01 $. Quelle facture pour 30 jours ?</p>
+<button type="button" data-right>3 600 $</button>
+<button type="button">6 000 $</button>
+<button type="button">2 400 $</button>
+<p class="why">Appels payés : 20 000 × 0,60 = 12 000 par jour. 12 000 × 0,01 × 30 = 3 600 $. 6 000 $ oublie le cache ; 2 400 $ paie les 40 % que le cache sert au lieu des 60 % restants.</p>
+</div>
+<div class="quiz">
+<p>Un modèle met 6 s à écrire une réponse entière. On active le <i>streaming</i> : le service fait suivre chaque token dès qu'il le reçoit. Qu'est-ce qui change pour l'utilisateur ?</p>
+<button type="button">Toute la réponse arrive avant</button>
+<button type="button">Le modèle écrit moins cher</button>
+<button type="button" data-right>Le premier token arrive tôt</button>
+<p class="why">La réponse complète met toujours 6 s et coûte autant de tokens. Mais l'utilisateur lit dès la première fraction de seconde au lieu de fixer une roue.</p>
+</div>
+<div class="quiz">
+<p>Le cache d'un service LLM tombe en panne. Le modèle, lui, répond normalement. Que doit faire le service pour une nouvelle question ?</p>
+<button type="button">Renvoyer une erreur 500</button>
+<button type="button" data-right>Appeler le modèle directement</button>
+<button type="button">Réessayer le cache longtemps</button>
+<p class="why">Le cache est une pièce annexe : sans lui, on appelle le modèle. C'est plus lent et plus cher, mais l'utilisateur est servi. Une pièce secondaire ne fait pas tomber le chemin principal.</p>
+</div>
+<div class="quiz">
+<p>Un cache sémantique rend une réponse gardée si la similarité entre la nouvelle question et une ancienne atteint 0,92. Une question ressemble à 0,90 à une ancienne. Que se passe-t-il ?</p>
+<button type="button" data-right>Miss : on appelle le modèle</button>
+<button type="button">Hit : on rend la réponse</button>
+<button type="button">Hit : on appelle le modèle</button>
+<p class="why">0,90 est sous le seuil de 0,92 : c'est un miss, le modèle est appelé et payé. Un hit rend la réponse gardée sans appeler le modèle.</p>
+</div>
+<div class="quiz">
+<p>Le tableau de bord d'un service affiche une latence médiane (P50) de 1,5 s et un P99 de 25 s. Que dit ce couple de chiffres ?</p>
+<button type="button">La moitié des requêtes traînent</button>
+<button type="button">Toutes les requêtes sont lentes</button>
+<button type="button" data-right>Une requête sur cent traîne</button>
+<p class="why">P50 = 1,5 s : la moitié des requêtes vont plus vite que 1,5 s. P99 = 25 s : une sur cent met plus de 25 s. La moyenne cacherait cette queue ; c'est elle qui fait partir des utilisateurs.</p>
+</div>
+<div class="quiz">
+<p>Le modèle principal échoue à ses quatre essais, séparés par trois attentes de 1 s, 2 s et 4 s. Le modèle de secours répond alors en 2 s. Si un essai raté ne prend aucun temps, combien l'utilisateur a-t-il attendu ?</p>
+<button type="button">7 s</button>
+<button type="button" data-right>9 s</button>
+<button type="button">2 s</button>
+<p class="why">1 + 2 + 4 = 7 s d'attentes, puis 2 s pour le modèle de secours : 9 s. Les essais protègent la qualité, mais l'utilisateur paie leur attente.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0224-une-app-llm-en-production-le-chemin-d-une-requete.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

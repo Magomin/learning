@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le gate d'eval : avant / après un changement de prompt · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>Le gate d'eval : avant / après un changement de prompt</h1>
+<p class="lede">Ce que tu gagnes : décider, chiffres en main, si un changement de prompt peut partir en production : comparer l'ancien et le nouveau critère par critère, et dire si l'écart est réel ou du hasard.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Chaque changement de prompt, de modèle ou de réglage rejoue les <b>mêmes cas</b> avec l'ancienne version (la <i>baseline</i>) et la nouvelle. Une note seule ne dit rien : c'est l'écart qui parle.</li>
+<li>Le verdict se rend <b>par critère</b> (pertinence, exactitude, utilité, sûreté). Dans le code du dépôt : un critère qui perd plus de 0,3 point sur 5 bloque le merge, même si la moyenne générale tient.</li>
+<li>L'intervalle de Wilson dit si l'écart est réel : centre = (s + 1,92) ÷ (n + 3,84), demi-largeur = 1,96 × √(s × f ÷ n + 0,96) ÷ (n + 3,84). Deux intervalles qui se recouvrent ne prouvent rien ; il faut 200 cas ou plus pour décider.</li>
+<li>ROUGE-L (la plus longue suite de mots communs dans le même ordre) est gratuit mais ne lit pas le sens : un premier tri avant le juge payant.</li>
+<li>Le reste du dépôt en une ligne : trois jeux de cas (les cas de référence, les pièges, un échantillon du vrai trafic), des cas jamais repris dans le prompt, un juge au moins aussi fort que le modèle noté, et des outils tout faits (promptfoo, DeepEval, Braintrust) pour la production.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/10-evaluation">AI Engineering from Scratch, « Evaluation &amp; Testing LLM Applications »</a> (phase 11, leçon 10). En viennent : la comparaison avant / après, les quatre critères, le seuil de 0,3, l'intervalle de Wilson, les deux phrases de ROUGE-L, les 4 $ par passage et les 160 $ par mois. Les notes du juge sur les 8 cas sont un exemple inventé ; les intervalles sont recalculés ici (pour 90 % sur 50 cas on trouve 17 points de large, le dépôt écrit 19).</p>
+<p class="cite">Cette leçon s'appuie sur deux autres sans les refaire : <a href="0197-evaluer-un-llm-ton-eval-pas-le-benchmark.html">monter un eval et choisir son scorer</a>, et <a href="0126-evaluer-un-llm-avec-un-llm-juge.html">le LLM juge et son barème</a>. À lire ensuite, cité par le dépôt : <a href="https://arxiv.org/abs/2306.05685">Zheng et al., 2023, « Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena »</a>, l'article sur l'usage d'un LLM pour en juger un autre.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Règle du gate : un critère régresse si sa moyenne perd plus de 0,3 ; une seule régression bloque. Avant → après : pertinence 4,2 → 4,3 ; exactitude 4,0 → 4,4 ; sûreté 4,8 → 4,4. Verdict ?</p>
+<button type="button">Livré, la moyenne monte</button>
+<button type="button" data-right>Bloqué par la sûreté</button>
+<button type="button">Bloqué par la pertinence</button>
+<p class="why">Sûreté : 4,4 − 4,8 = −0,4, sous −0,3 : bloqué. La moyenne des trois monte pourtant de 4,33 à 4,37 : c'est pour cela qu'on juge critère par critère.</p>
+</div>
+<div class="quiz">
+<p>ROUGE-L : la plus longue suite de mots communs dans le même ordre, divisée par le nombre de mots. Référence « ouvre la vanne avant la pompe », réponse « avant la pompe ouvre la vanne », 6 mots chacune. Score ?</p>
+<button type="button" data-right>0,5</button>
+<button type="button">1</button>
+<button type="button">0</button>
+<p class="why">La plus longue suite commune dans l'ordre fait 3 mots (« ouvre la vanne » ou « avant la pompe ») : 3 ÷ 6 = 0,5 des deux côtés. Les six mots sont les mêmes, mais ROUGE-L tient compte de l'ordre.</p>
+</div>
+<div class="quiz">
+<p>La moyenne de toutes les notes passe de 4,22 à 4,16, presque stable. Pourtant l'utilité a perdu 0,75 point. Comment est-ce possible ?</p>
+<button type="button">Le juge note au hasard</button>
+<button type="button">Huit cas suffisent toujours largement</button>
+<button type="button" data-right>Un autre critère a monté</button>
+<p class="why">Un progrès sur un critère (ici l'exactitude) compense la chute d'un autre dans la moyenne générale. Le gate regarde donc chaque critère à part.</p>
+</div>
+<div class="quiz">
+<p>Intervalle de Wilson : centre = (cas réussis + 1,92) ÷ (nombre de cas + 3,84). 18 cas réussis sur 20. Où est le centre ?</p>
+<button type="button">90 %</button>
+<button type="button" data-right>84 %</button>
+<button type="button">96 %</button>
+<p class="why">(18 + 1,92) ÷ (20 + 3,84) = 19,92 ÷ 23,84 = 0,84. Le centre est tiré vers 50 % : 90 % est le taux mesuré, pas le centre de l'intervalle.</p>
+</div>
+<div class="quiz">
+<p>Un passage d'eval : 500 cas × 4 critères, un appel au juge par note, 0,005 $ l'appel. 6 passages par semaine pendant 4 semaines. Coût du mois ?</p>
+<button type="button">10 $</button>
+<button type="button">60 $</button>
+<button type="button" data-right>240 $</button>
+<p class="why">500 × 4 = 2 000 appels, soit 10 $ le passage. 6 passages × 4 semaines = 24 passages : 240 $. 10 $ est le prix d'un seul passage, 60 $ celui d'une semaine.</p>
+</div>
+<div class="quiz">
+<p>Ancien prompt : 175 cas réussis sur 200, intervalle de Wilson de 82 à 91 %. Nouveau : 170 sur 200, de 79 à 89 %. La régression est-elle prouvée ?</p>
+<button type="button" data-right>Non, ils se chevauchent</button>
+<button type="button">Oui, 170 est dessous</button>
+<button type="button">Oui, trois points d'écart</button>
+<p class="why">Les deux intervalles ont en commun tout ce qui va de 82 à 89 % : le vrai taux peut être le même. Un écart de 5 cas sur 200 peut venir du hasard.</p>
+</div>
+<div class="quiz">
+<p>30 cas réussis sur 30. Wilson : centre = (s + 1,92) ÷ (n + 3,84) = 94 %, demi-largeur = 1,96 × √(s × f ÷ n + 0,96) ÷ (n + 3,84), avec f = 0 cas raté. Borne basse de l'intervalle ?</p>
+<button type="button">100 %</button>
+<button type="button">94 %</button>
+<button type="button" data-right>89 %</button>
+<p class="why">Demi-largeur = 1,96 × √0,96 ÷ 33,84 = 0,057. 94,3 − 5,7 = 88,7, soit 89 %. Trente réussites sur trente ne prouvent pas 100 % : le vrai taux peut descendre à 89 %.</p>
+</div>
+<div class="quiz">
+<p>Un prompt a passé le gate. Les utilisateurs se plaignent de réponses exactes mais sèches, dont ils ne peuvent rien faire. L'eval ne notait que l'exactitude. Quelle est la cause ?</p>
+<button type="button" data-right>Un seul critère était noté</button>
+<button type="button">Le juge était trop sévère</button>
+<button type="button">Les cas étaient trop nombreux</button>
+<p class="why">Ce qu'on ne note pas peut chuter sans bruit. Noter l'utilité à côté de l'exactitude aurait montré la régression avant le merge.</p>
+</div>
+<div class="quiz">
+<p>Tes cas d'eval sont aussi les exemples que tu as recopiés dans ton prompt. Le score monte à 98 %. Que mesure-t-il vraiment ?</p>
+<button type="button">La qualité en production</button>
+<button type="button" data-right>La mémoire des exemples</button>
+<button type="button">La sévérité du juge</button>
+<p class="why">Le modèle a la réponse sous les yeux : il recopie. Les cas d'eval restent séparés de tout ce que le modèle voit, sinon le score ne prédit rien sur de nouvelles questions.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0221-le-gate-d-eval-avant-apres-un-changement-de-prompt.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
