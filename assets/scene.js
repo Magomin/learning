@@ -22,7 +22,7 @@
   }
   const points = (list) => list.map((p) => iso(...p).join(',')).join(' ')
 
-  const COLORS = { white: '#ffffff', grey: '#e4e4e4', blue: '#c9dcf4', green: '#cfe8cf', yellow: '#f6e3a6', red: '#f4c4bb', ink: '#4a4a4a' }
+  const COLORS = { white: '#ffffff', grey: '#e4e4e4', blue: '#c9dcf4', green: '#cfe8cf', yellow: '#f6e3a6', red: '#f4c4bb', orange: '#fad0b4', ink: '#4a4a4a' }
   const CROWD = ['#c9dcf4', '#f6e3a6', '#cfe8cf', '#f4c4bb', '#ffffff']
   // How tall each kind stands, in grid units: its badge sits above that.
   const HEIGHT = { box: 0.7, cell: 0.6, cylinder: 0.8, slab: 0.15, crowd: 0.6,
@@ -210,7 +210,7 @@
 
   // Flat kinds face the reader instead of lying on the floor: what has no body but has a proper picture.
   // chart: a plot (a curve, points, arrows, bars) · matrix: numbers between brackets · token: a word as a chip.
-  const INK = { ink: '#0a0a0a', grey: '#9a9a9a', blue: '#1d5fbf', red: '#c4242a', green: '#2e7d32', yellow: '#b7791f' }
+  const INK = { ink: '#0a0a0a', grey: '#9a9a9a', blue: '#1d5fbf', red: '#c4242a', green: '#2e7d32', yellow: '#b7791f', orange: '#c2571a' }
   const TINT = { on: '#cfe0f7', hot: '#ffd0c9', ok: '#cdeed6' }
   const FLAT = {
     chart: (node) => [(node.w || 6) * U, (node.h || 4) * U],
