@@ -30,7 +30,8 @@
 <li>Sin respuesta antes del tiempo límite (<i>time-out</i>): el maestro anota el error y pasa al siguiente.</li>
 </ul>
 <p class="cite">Fuente para leer: las <a href="https://www.modbus.org/modbus-specifications">especificaciones Modbus</a> de la Modbus Organization (el protocolo de aplicación: códigos de función, registros de 16 bits enviados con el byte más significativo primero, numeración desde 0; la línea serie: direcciones 1 a 247, dirección 0 de difusión, esclavos que nunca hablan sin pregunta, CRC, tiempo de respuesta). Los textos recientes también dicen <i>client</i> y <i>server</i> por maestro y esclavo.</p>
-<p class="cite">La trama sigue esas especificaciones. Los tres equipos, sus direcciones, el registro n.º 100 y su valor 215 son un ejemplo inventado.</p>
+<p class="cite">Cada registro con su propia escala: así lo da, por ejemplo, el <a href="https://library.e.abb.com/public/a5cc6ae47646bf15c1257c3f00472b35/B21_User_Manual.pdf.pdf">manual del contador ABB B21</a> (tensión en 0,1 V, corriente en 0,01 A).</p>
+<p class="cite">La trama sigue esas especificaciones, y los bytes del CRC están calculados con su método. Los tres equipos, sus direcciones, sus registros 99 a 101 y los valores son un ejemplo inventado. En la máquina, los bytes se quedan quietos sobre los hilos para que puedas leerlos: en realidad, a 9600 baudios, cada uno dura alrededor de 1 ms y lo oyen todos a la vez. Las persianas y las casillas son una imagen de la memoria del equipo.</p>
 </section>
 <section class="panel">
 <h2>Comprueba, sin mirar la escena</h2>
