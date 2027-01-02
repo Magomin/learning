@@ -172,6 +172,7 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
 #scene.is-3d .scene-stage { background: #f5f5f6; } /* white things need something to stand against */
 #scene svg { max-height: 500px; }
 #scene .scene-text small::before { content: "Étape "; }
+:lang(es) #scene .scene-text small::before { content: "Paso "; }
 #scene .scene-text h3 { margin: 4px 0 10px; font-size: 20px; line-height: 28px; letter-spacing: -0.01em; }
 #scene .scene-text p { font-size: 16px; line-height: 26px; }
 #scene .scene-side { padding: 24px; }
@@ -194,6 +195,7 @@ h2 { margin: 0 0 12px; font-size: 16px; line-height: 24px; font-weight: 500; }
 .after h2 { font-size: 18px; margin-bottom: 14px; }
 .after { counter-reset: question; }
 .quiz::before { counter-increment: question; content: "Question " counter(question); display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+:lang(es) .quiz::before { content: "Pregunta " counter(question); }
 .keep { font-size: 15px; line-height: 24px; }
 .keep ul { margin: 0 0 16px; padding-left: 20px; }
 .keep li { margin-bottom: 6px; }

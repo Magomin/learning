@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Loi d'eau : la consigne de départ suit la température extérieure · Learning</title>
+<title>Curva de calefacción: la consigna de impulsión sigue la temperatura exterior · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -12,96 +12,96 @@
 <body>
 <main class="canvas">
 
-<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Control Loops</p>
-<h1>Loi d'eau : la consigne de départ suit la température extérieure</h1>
-<p class="lede">Ce que tu gagnes : lire une loi d'eau sur un régulateur ou un écran de GTB, dire quelle température d'eau elle demande pour un temps donné, et savoir lequel de ses deux réglages retoucher selon la plainte.</p>
+<p class="crumb"><a href="../../index.html">Learning</a> · BMS · Lazos de control</p>
+<h1>Curva de calefacción: la consigna de impulsión sigue la temperatura exterior</h1>
+<p class="lede">Lo que ganas: leer una curva de calefacción en un regulador o en una pantalla del BMS, decir qué temperatura de agua pide para un tiempo dado y saber cuál de sus dos ajustes retocar según la queja.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li>Une <b>loi d'eau</b> (<i>courbe de chauffe</i>, <i>heating curve</i>) fait correspondre à chaque température extérieure une température d'eau de départ : plus il fait froid dehors, plus l'eau part chaude.</li>
-<li>Elle se pose sur deux points : le jour le plus froid prévu, et le point de <b>non-chauffage</b> où l'on arrête.</li>
-<li>Deux réglages. La <b>pente</b> : combien de degrés d'eau par degré dehors ; on la retouche quand la plainte vient en plein hiver. Le <b>déplacement parallèle</b> : toute la droite monte ou descend ; on le retouche quand la plainte vient en mi-saison.</li>
-<li>La loi d'eau ne commande rien : elle <b>calcule une consigne</b>. Une boucle de régulation, avec sa sonde de départ et sa vanne, tient cette consigne.</li>
-<li>Un régulateur peut aussi borner la consigne (limite basse, limite haute) et la corriger un peu d'après une sonde d'ambiance dans une pièce témoin.</li>
+<li>Una <b>curva de calefacción</b> (<i>heating curve</i>) asigna a cada temperatura exterior una temperatura de agua de impulsión: cuanto más frío hace fuera, más caliente sale el agua.</li>
+<li>Se apoya en dos puntos: el día más frío previsto y el <b>límite de calefacción</b>, donde se deja de calentar.</li>
+<li>Dos ajustes. La <b>pendiente</b>: cuántos grados de agua por cada grado de fuera; se retoca cuando la queja llega en pleno invierno. El <b>desplazamiento paralelo</b>: toda la recta sube o baja; se retoca cuando la queja llega en entretiempo.</li>
+<li>La curva de calefacción no manda nada: <b>calcula una consigna</b>. Un lazo de control, con su sonda de impulsión y su válvula, mantiene esa consigna.</li>
+<li>Un regulador también puede limitar la consigna (límite inferior, límite superior) y corregirla un poco según una sonda de ambiente en una sala de referencia.</li>
 </ul>
-<p class="cite">Source à lire : Énergie+ (Architecture et Climat, UCLouvain), <a href="https://energieplus-lesite.be/techniques/chauffage10/chauffage-a-eau-chaude/regulateurs-climatiques-et-reglage-des-courbes-de-chauffe/">Régulateurs climatiques et réglage des courbes de chauffe</a> (pourquoi une installation est trop puissante presque toute la saison, la pente, le point pivot, le déplacement parallèle, les limites, quel réglage pour quelle plainte) et son <a href="https://energieplus-lesite.be/ameliorer/chauffage12/chauffage-central-a-eau-chaude/exemple-de-reglage-d-une-courbe-de-chauffe/">exemple chiffré</a>.</p>
-<p class="cite">Les chiffres de la scène viennent de cet exemple : 80 °C d'eau à −9 °C dehors, 35 °C à 15 °C, des pentes de 1,9 puis 1,4. Les valeurs entre les deux points sont calculées ici à partir d'eux. Deux simplifications : le décalage de 5 °C est inventé, et la droite tourne ici autour du point de non-chauffage, alors qu'un vrai régulateur tourne autour d'un point pivot fixé par son constructeur.</p>
-<p class="cite">Que la consigne calculée soit tenue par une boucle PI est un savoir général du métier ; la source dit seulement qu'un régulateur reçoit la sonde extérieure et la sonde de départ et commande la vanne.</p>
+<p class="cite">Fuente para leer: Énergie+ (Architecture et Climat, UCLouvain), <a href="https://energieplus-lesite.be/techniques/chauffage10/chauffage-a-eau-chaude/regulateurs-climatiques-et-reglage-des-courbes-de-chauffe/">Régulateurs climatiques et réglage des courbes de chauffe</a> (por qué una instalación tiene demasiada potencia casi toda la temporada, la pendiente, el punto de pivote, el desplazamiento paralelo, los límites, qué ajuste para qué queja) y su <a href="https://energieplus-lesite.be/ameliorer/chauffage12/chauffage-central-a-eau-chaude/exemple-de-reglage-d-une-courbe-de-chauffe/">ejemplo con cifras</a>. En francés.</p>
+<p class="cite">Las cifras de la escena vienen de ese ejemplo: agua a 80 °C con −9 °C fuera, a 35 °C con 15 °C, pendientes de 1,9 y luego 1,4. Los valores entre los dos puntos se calculan aquí a partir de ellos. Dos simplificaciones: el desplazamiento de 5 °C es inventado, y la recta gira aquí alrededor del límite de calefacción, mientras que un regulador real gira alrededor de un punto de pivote fijado por su fabricante.</p>
+<p class="cite">Que un lazo PI mantenga la consigna calculada es conocimiento general del oficio; la fuente solo dice que un regulador recibe la sonda exterior y la sonda de impulsión y manda la válvula.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>Il fait plus froid dehors qu'hier. Que fait la consigne de départ ?</p>
-<button type="button">Elle baisse elle aussi</button>
-<button type="button" data-right>Elle monte toute seule</button>
-<button type="button">Elle ne bouge pas</button>
-<p class="why">C'est toute la loi d'eau : moins de degrés dehors, plus de degrés dans l'eau, sans que personne touche à rien.</p>
+<p>Hace más frío fuera que ayer. ¿Qué hace la consigna de impulsión?</p>
+<button type="button">También baja un poco</button>
+<button type="button" data-right>Sube por sí sola</button>
+<button type="button">No se mueve nada</button>
+<p class="why">Esa es toda la curva de calefacción: menos grados fuera, más grados en el agua, sin que nadie toque nada.</p>
 </div>
 <div class="quiz">
-<p>Trop chaud par grand froid, mais tout va bien en mi-saison. Quel réglage retoucher ?</p>
-<button type="button">Le décalage, monté</button>
-<button type="button">La limite basse</button>
-<button type="button" data-right>La pente, baissée</button>
-<p class="why">La pente change surtout le bout froid de la droite. Le décalage déplacerait aussi la mi-saison, qui ne pose pas de problème.</p>
+<p>Demasiado calor cuando hiela, pero todo bien en entretiempo. ¿Qué ajuste retocas?</p>
+<button type="button">El desplazamiento, subirlo</button>
+<button type="button">El límite inferior</button>
+<button type="button" data-right>La pendiente, bajarla</button>
+<p class="why">La pendiente cambia sobre todo el extremo frío de la recta. El desplazamiento movería también el entretiempo, que no da problemas.</p>
 </div>
 <div class="quiz">
-<p>La loi d'eau demande 58 °C. Qu'est-ce qui fait partir l'eau à 58 °C ?</p>
-<button type="button" data-right>Une boucle sur la vanne</button>
-<button type="button">La sonde extérieure toute seule</button>
-<button type="button">Le radiateur de chaque pièce</button>
-<p class="why">La loi d'eau donne la consigne. Une boucle mesure la température de départ et règle la vanne trois voies jusqu'à l'atteindre.</p>
+<p>La curva de calefacción pide 58 °C. ¿Qué hace que el agua salga a 58 °C?</p>
+<button type="button" data-right>Un lazo sobre la válvula</button>
+<button type="button">La propia sonda exterior sola</button>
+<button type="button">El radiador de cada sala</button>
+<p class="why">La curva da la consigna. Un lazo mide la temperatura de impulsión y ajusta la válvula de tres vías hasta alcanzarla.</p>
 </div>
 <div class="quiz">
-<p>Une loi d'eau donne 35 °C d'eau à 15 °C dehors, avec une pente de 1,5. Quelle consigne quand il fait 5 °C dehors ?</p>
+<p>Una curva de calefacción da agua a 35 °C con 15 °C fuera, con una pendiente de 1,5. ¿Qué consigna da con 5 °C fuera?</p>
 <button type="button">45 °C</button>
 <button type="button">20 °C</button>
 <button type="button" data-right>50 °C</button>
-<p class="why">10 degrés de moins dehors, à 1,5 °C d'eau par degré : 35 + 10 × 1,5 = 50 °C.</p>
+<p class="why">10 grados menos fuera, a 1,5 °C de agua por grado: 35 + 10 × 1,5 = 50 °C.</p>
 </div>
 <div class="quiz">
-<p>Une loi d'eau passe par 70 °C d'eau à −5 °C dehors et 30 °C d'eau à 15 °C dehors. Quelle est sa pente ?</p>
-<button type="button" data-right>Une pente de 2</button>
-<button type="button">Une pente de 4</button>
-<button type="button">Une pente de 0,5</button>
-<p class="why">(70 − 30) / (15 − (−5)) = 40 / 20 = 2. Entre −5 et 15 °C il y a 20 degrés, pas 10.</p>
+<p>Una curva de calefacción pasa por agua a 70 °C con −5 °C fuera y agua a 30 °C con 15 °C fuera. ¿Cuál es su pendiente?</p>
+<button type="button" data-right>Una pendiente de 2</button>
+<button type="button">Una pendiente de 4</button>
+<button type="button">Una pendiente de 0,5</button>
+<p class="why">(70 − 30) / (15 − (−5)) = 40 / 20 = 2. Entre −5 y 15 °C hay 20 grados, no 10.</p>
 </div>
 <div class="quiz">
-<p>Une loi d'eau donne 80 °C le jour le plus froid et 35 °C au non-chauffage. On la déplace en parallèle de +3 °C. Que donne-t-elle à ces deux points ?</p>
-<button type="button">83 °C et 35 °C</button>
-<button type="button" data-right>83 °C et 38 °C</button>
-<button type="button">80 °C et 38 °C</button>
-<p class="why">Le déplacement parallèle monte toute la droite : les deux bouts prennent 3 °C. C'est la pente qui ne bouge qu'un bout.</p>
+<p>Una curva de calefacción da 80 °C el día más frío y 35 °C en el límite de calefacción. Se desplaza en paralelo +3 °C. ¿Qué da en esos dos puntos?</p>
+<button type="button">83 °C y 35 °C</button>
+<button type="button" data-right>83 °C y 38 °C</button>
+<button type="button">80 °C y 38 °C</button>
+<p class="why">El desplazamiento paralelo sube toda la recta: los dos extremos ganan 3 °C. Es la pendiente la que solo mueve un extremo.</p>
 </div>
 <div class="quiz">
-<p>Il fait frais dans les pièces en mi-saison, et tout va bien par grand froid. Que fais-tu ?</p>
-<button type="button" data-right>Monter le décalage, baisser la pente</button>
-<button type="button">Monter la pente, garder le décalage</button>
-<button type="button">Baisser le décalage, monter la pente</button>
-<p class="why">Le décalage remonte la mi-saison, mais l'hiver monte avec : on baisse ensuite la pente pour remettre le bout froid à sa place.</p>
+<p>Hace fresco en las salas en entretiempo, y todo va bien cuando hiela. ¿Qué haces?</p>
+<button type="button" data-right>Subir el desplazamiento, bajar la pendiente</button>
+<button type="button">Subir la pendiente, mantener el desplazamiento</button>
+<button type="button">Bajar el desplazamiento, subir la pendiente</button>
+<p class="why">El desplazamiento sube el entretiempo, pero el invierno sube con él: después se baja la pendiente para devolver el extremo frío a su sitio.</p>
 </div>
 <div class="quiz">
-<p>À 15 °C dehors, la loi d'eau est à son point de non-chauffage. Pourquoi peut-on arrêter de chauffer là ?</p>
-<button type="button">L'eau est déjà assez chaude</button>
-<button type="button" data-right>Gens, éclairage et soleil suffisent</button>
-<button type="button">La pente est devenue nulle</button>
-<p class="why">À cette température dehors, ce que donnent les occupants, l'éclairage et le soleil couvre presque ce que le bâtiment perd.</p>
+<p>Con 15 °C fuera, la curva está en su límite de calefacción. ¿Por qué se puede dejar de calentar ahí?</p>
+<button type="button">El agua ya está caliente</button>
+<button type="button" data-right>Bastan personas, luces y sol</button>
+<button type="button">La pendiente ya es nula</button>
+<p class="why">Con esa temperatura fuera, lo que aportan los ocupantes, la iluminación y el sol cubre casi lo que pierde el edificio.</p>
 </div>
 <div class="quiz">
-<p>La sonde extérieure, déréglée, lit 5 °C de moins que la réalité. Que se passe-t-il ?</p>
-<button type="button">L'eau part trop froide</button>
-<button type="button">Rien, la boucle corrige</button>
-<button type="button" data-right>L'eau part trop chaude</button>
-<p class="why">La loi d'eau croit qu'il fait plus froid et calcule une consigne trop haute. La boucle tient fidèlement cette mauvaise consigne : elle ne peut pas la corriger.</p>
+<p>La sonda exterior, desajustada, lee 5 °C menos que la realidad. ¿Qué pasa?</p>
+<button type="button">El agua sale demasiado fría</button>
+<button type="button">Nada, el lazo lo corrige</button>
+<button type="button" data-right>El agua sale demasiado caliente</button>
+<p class="why">La curva cree que hace más frío y calcula una consigna demasiado alta. El lazo mantiene fielmente esa mala consigna: no puede corregirla.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

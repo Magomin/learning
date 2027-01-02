@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI, AO, DI, DO : les quatre sortes de points · Learning</title>
+<title>AI, AO, DI, DO: los cuatro tipos de puntos · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -13,94 +13,94 @@
 <main class="canvas">
 
 <p class="crumb"><a href="../../index.html">Learning</a> · BMS · Signals &amp; I/O</p>
-<h1>AI, AO, DI, DO : les quatre sortes de points</h1>
-<p class="lede">Ce que tu gagnes : classer n'importe quel fil qui arrive sur un automate parmi quatre sortes de points, lire une mesure en 0-10 V ou en 4-20 mA, et dire pourquoi le 4-20 mA repère un fil coupé.</p>
+<h1>AI, AO, DI, DO: los cuatro tipos de puntos</h1>
+<p class="lede">Lo que ganas: clasificar cualquier cable que llega a un controlador en uno de los cuatro tipos de puntos, leer una medida en 0-10 V o en 4-20 mA y decir por qué el 4-20 mA detecta un cable cortado.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li>Deux questions classent un point. Le sens : vers l'automate, une <b>entrée</b> (<i>input</i>) ; depuis l'automate, une <b>sortie</b> (<i>output</i>). La forme : une valeur dans une plage, <b>analogique</b> ; deux états, <b><i>digital</i></b> (tout ou rien).</li>
-<li><b>AI</b> : une mesure (température, pression). <b>AO</b> : un dosage (vanne, vitesse). <b>DI</b> : un état (contact ouvert ou fermé). <b>DO</b> : une marche ou un arrêt.</li>
-<li>Une valeur analogique voyage en tension (0-10 V) ou en courant (4-20 mA). L'automate la reconvertit en nombre d'après la plage réglée.</li>
-<li>En 4-20 mA le zéro de la mesure vaut 4 mA, pas 0 : un courant nul ne peut être qu'une panne (fil coupé, sonde sans alimentation).</li>
-<li>Un <b>contact sec</b> (<i>dry contact</i>) est un interrupteur sans alimentation à lui.</li>
+<li>Dos preguntas clasifican un punto. El sentido: hacia el controlador, una <b>entrada</b> (<i>input</i>); desde el controlador, una <b>salida</b> (<i>output</i>). La forma: un valor dentro de un rango, <b>analógica</b>; dos estados, <b>digital</b> (todo o nada).</li>
+<li><b>AI</b>: una medida (temperatura, presión). <b>AO</b>: una dosificación (válvula, velocidad). <b>DI</b>: un estado (contacto abierto o cerrado). <b>DO</b>: una marcha o un paro.</li>
+<li>Un valor analógico viaja en tensión (0-10 V) o en corriente (4-20 mA). El controlador lo vuelve a convertir en número según el rango configurado.</li>
+<li>En 4-20 mA, el cero de la medida vale 4 mA, no 0: una corriente nula solo puede ser una avería (cable cortado, sonda sin alimentación).</li>
+<li>Un <b>contacto libre de potencial</b> o <b>contacto seco</b> (<i>dry contact</i>) es un interruptor sin alimentación propia.</li>
 </ul>
-<p class="cite">Source à lire : <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (chapitre 12 : les entrées et sorties analogiques d'un automate, en 0-10 V et en 4-20 mA ; chapitre 13 : le 4-20 mA, son « zéro vivant » et la détection d'un fil coupé ; chapitre 9 : le contact sec).</p>
-<p class="cite">Que l'entrée surveille elle-même le circuit du contact sec est une déduction de notre part : le contact n'ayant pas d'alimentation, c'est l'entrée qui doit la fournir. Les plages (0 à 50 °C) et les valeurs de la scène sont un exemple inventé, comme la ligne droite de la vanne (6 V donne 60 % de course).</p>
+<p class="cite">Fuente para leer: <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (capítulo 12: las entradas y salidas analógicas de un autómata, en 0-10 V y en 4-20 mA; capítulo 13: el 4-20 mA, su «cero vivo» y la detección de un cable cortado; capítulo 9: el contacto seco).</p>
+<p class="cite">Que sea la propia entrada la que vigila el circuito del contacto libre de potencial es una deducción nuestra: como el contacto no tiene alimentación, la tiene que dar la entrada. Los rangos (0 a 50 °C) y los valores de la escena son un ejemplo inventado, igual que la línea recta de la válvula (6 V da el 60 % de la carrera).</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>Un détecteur dit seulement « porte ouverte » ou « porte fermée ». Quel point sur l'automate ?</p>
-<button type="button">Une entrée analogique (AI)</button>
-<button type="button" data-right>Une entrée digitale (DI)</button>
-<button type="button">Une sortie digitale (DO)</button>
-<p class="why">L'information va vers l'automate, donc une entrée ; elle n'a que deux états, donc <i>digital</i>.</p>
+<p>Un detector solo dice «puerta abierta» o «puerta cerrada». ¿Qué punto en el controlador?</p>
+<button type="button">Una entrada analógica (AI)</button>
+<button type="button" data-right>Una entrada digital (DI)</button>
+<button type="button">Una salida digital (DO)</button>
+<p class="why">La información va hacia el controlador, así que es una entrada; solo tiene dos estados, así que es digital.</p>
 </div>
 <div class="quiz">
-<p>Une sonde 4-20 mA donne 0 mA. Que conclut l'automate ?</p>
-<button type="button">La mesure vaut zéro</button>
-<button type="button">La sonde est saturée</button>
-<button type="button" data-right>Le fil est coupé</button>
-<p class="why">Le bas de la plage est 4 mA. En dessous, ce n'est plus une mesure : le circuit est ouvert quelque part.</p>
+<p>Una sonda 4-20 mA da 0 mA. ¿Qué concluye el controlador?</p>
+<button type="button">La medida vale cero</button>
+<button type="button">La sonda está saturada</button>
+<button type="button" data-right>El cable está cortado</button>
+<p class="why">La parte baja del rango son 4 mA. Por debajo ya no es una medida: el circuito está abierto en algún sitio.</p>
 </div>
 <div class="quiz">
-<p>L'automate doit régler la vitesse d'un ventilateur entre 0 et 100 %. Quel point ?</p>
-<button type="button" data-right>Une sortie analogique (AO)</button>
-<button type="button">Une sortie digitale (DO)</button>
-<button type="button">Une entrée analogique (AI)</button>
-<p class="why">L'ordre part de l'automate, donc une sortie ; il prend toutes les valeurs d'une plage, donc analogique.</p>
+<p>El controlador debe ajustar la velocidad de un ventilador entre 0 y 100 %. ¿Qué punto?</p>
+<button type="button" data-right>Una salida analógica (AO)</button>
+<button type="button">Una salida digital (DO)</button>
+<button type="button">Una entrada analógica (AI)</button>
+<p class="why">La orden sale del controlador, así que es una salida; toma todos los valores de un rango, así que es analógica.</p>
 </div>
 <div class="quiz">
-<p>Une sonde réglée pour 0 V = 0 °C et 10 V = 50 °C envoie 7 V. Quelle température calcule l'automate ?</p>
+<p>Una sonda configurada para 0 V = 0 °C y 10 V = 50 °C envía 7 V. ¿Qué temperatura calcula el controlador?</p>
 <button type="button" data-right>35 °C</button>
 <button type="button">70 °C</button>
 <button type="button">7 °C</button>
-<p class="why">Chaque volt vaut 5 °C (50 °C pour 10 V) : 7 × 5 = 35 °C.</p>
+<p class="why">Cada voltio vale 5 °C (50 °C para 10 V): 7 × 5 = 35 °C.</p>
 </div>
 <div class="quiz">
-<p>Une sonde 4-20 mA réglée pour 0 à 50 °C fait circuler 12 mA. Quelle température ?</p>
+<p>Una sonda 4-20 mA configurada para 0 a 50 °C hace circular 12 mA. ¿Qué temperatura?</p>
 <button type="button">12 °C</button>
 <button type="button" data-right>25 °C</button>
 <button type="button">30 °C</button>
-<p class="why">La plage commence à 4 mA : 12 − 4 = 8 mA sur les 16 de la plage, soit la moitié, donc 25 °C. 30 °C, c'est oublier les 4 mA du départ.</p>
+<p class="why">El rango empieza en 4 mA: 12 − 4 = 8 mA de los 16 del rango, es decir, la mitad: 25 °C. Responder 30 °C es olvidar los 4 mA del principio.</p>
 </div>
 <div class="quiz">
-<p>En 0-10 V, plage 0 à 50 °C, le fil de la sonde se coupe. Que lit l'automate ?</p>
-<button type="button">Un défaut de sonde</button>
-<button type="button">La dernière valeur lue</button>
-<button type="button" data-right>Un faux 0 °C</button>
-<p class="why">Fil coupé : 0 V, et 0 V est une mesure valable, le bas de la plage. Seul le 4-20 mA distingue la panne d'une vraie mesure.</p>
+<p>En 0-10 V, con un rango de 0 a 50 °C, se corta el cable de la sonda. ¿Qué lee el controlador?</p>
+<button type="button">Un fallo de sonda</button>
+<button type="button">El último valor leído</button>
+<button type="button" data-right>Un falso 0 °C</button>
+<p class="why">Cable cortado: 0 V, y 0 V es una medida válida, la parte baja del rango. Solo el 4-20 mA distingue la avería de una medida real.</p>
 </div>
 <div class="quiz">
-<p>Un contact sec n'a pas d'alimentation à lui. Qui surveille le circuit qu'il ouvre ou ferme ?</p>
-<button type="button" data-right>Une entrée de l'automate</button>
-<button type="button">Une sortie de l'automate</button>
-<button type="button">Le contact sec lui-même</button>
-<p class="why">Le contact n'est qu'un interrupteur. L'information va vers l'automate : c'est son entrée DI qui surveille le circuit et lit 1 ou 0.</p>
+<p>Un contacto libre de potencial no tiene alimentación propia. ¿Quién vigila el circuito que abre o cierra?</p>
+<button type="button" data-right>Una entrada del controlador</button>
+<button type="button">Una salida del controlador</button>
+<button type="button">El propio contacto seco</button>
+<p class="why">El contacto no es más que un interruptor. La información va hacia el controlador: es su entrada DI la que vigila el circuito y lee 1 o 0.</p>
 </div>
 <div class="quiz">
-<p>Une sonde 4-20 mA réglée pour 0 à 50 °C fait circuler 4 mA. Que conclut l'automate ?</p>
-<button type="button">Le fil est coupé</button>
-<button type="button" data-right>Il fait 0 °C</button>
-<button type="button">Il fait 4 °C</button>
-<p class="why">4 mA est le bas de la plage, donc 0 °C : une mesure tout à fait normale. La panne, c'est 0 mA.</p>
+<p>Una sonda 4-20 mA configurada para 0 a 50 °C hace circular 4 mA. ¿Qué concluye el controlador?</p>
+<button type="button">El cable está cortado</button>
+<button type="button" data-right>Está a 0 °C</button>
+<button type="button">Está a 4 °C</button>
+<p class="why">4 mA es la parte baja del rango, es decir, 0 °C: una medida del todo normal. La avería son 0 mA.</p>
 </div>
 <div class="quiz">
-<p>Pourquoi ne peut-on pas placer une vanne à 60 % avec une DO ?</p>
-<button type="button">Elle ne fait que lire</button>
-<button type="button">Elle demande un contact sec</button>
-<button type="button" data-right>Elle n'a que deux états</button>
-<p class="why">Une DO est une sortie, mais tout ou rien : circuit ouvert ou fermé. Pour doser dans une plage il faut une sortie analogique, une AO.</p>
+<p>¿Por qué no se puede colocar una válvula al 60 % con una DO?</p>
+<button type="button">Solo sirve para leer</button>
+<button type="button">Necesita un contacto seco</button>
+<button type="button" data-right>Solo tiene dos estados</button>
+<p class="why">Una DO es una salida, pero todo o nada: circuito abierto o cerrado. Para dosificar dentro de un rango hace falta una salida analógica, una AO.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

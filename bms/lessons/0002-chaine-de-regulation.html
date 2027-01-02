@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>La chaîne de régulation · Learning</title>
+<title>La cadena de control · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -13,93 +13,93 @@
 <main class="canvas">
 
 <p class="crumb"><a href="../../index.html">Learning</a> · BMS · Field Level: Sensors &amp; Actuators</p>
-<h1>La chaîne de régulation</h1>
-<p class="lede">Ce que tu gagnes : suivre une mesure depuis la sonde jusqu'à la vanne, dire ce que fait chaque maillon (sonde, automate, servomoteur, vanne), et expliquer pourquoi cette chaîne se corrige toute seule.</p>
+<h1>La cadena de control</h1>
+<p class="lede">Lo que ganas: seguir una medida desde la sonda hasta la válvula, decir qué hace cada eslabón (sonda, controlador, actuador, válvula) y explicar por qué esta cadena se corrige sola.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li>La <b>sonde</b> (<i>sensor</i>) mesure et ne fait que ça. Elle se place après ce qu'on règle, ici après la batterie.</li>
-<li>L'<b>automate</b> compare la mesure à la <b>consigne</b>. C'est l'écart entre les deux qui fixe son ordre.</li>
-<li>Le <b>servomoteur</b> (<i>actuator</i>) reçoit l'ordre, souvent une tension de 0 à 10 V, et déplace la vanne : 0 V, fermée ; 10 V, ouverte en grand.</li>
-<li><b>Boucle fermée</b> : l'action change la mesure, et la mesure change l'action. Une perturbation (l'air neuf qui se refroidit) est corrigée sans que personne intervienne.</li>
+<li>La <b>sonda</b> (<i>sensor</i>) mide, y solo eso. Se coloca después de lo que se regula, aquí después de la batería.</li>
+<li>El <b>controlador</b> compara la medida con la <b>consigna</b>. La diferencia entre las dos, el <b>error</b>, es lo que fija su orden.</li>
+<li>El <b>actuador</b> (<i>actuator</i>) recibe la orden, a menudo una tensión de 0 a 10 V, y mueve la válvula: 0 V, cerrada; 10 V, abierta del todo.</li>
+<li><b>Lazo cerrado</b>: la acción cambia la medida, y la medida cambia la acción. Una perturbación (el aire exterior que se enfría) se corrige sin que nadie intervenga.</li>
 </ul>
-<p class="cite">Sources à lire : <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (le chapitre 29.1 décrit la boucle : mesure, comparaison à la consigne, action, et retour de l'action sur la mesure) et la <a href="https://sid.siemens.com/api/khub/documents/viw4JZgTLduN9dT54fyXPg/content">fiche technique des servomoteurs Siemens SB..P</a> (un signal de positionnement 0…10 V, de fermé à ouvert, sur 0 à 100 % de la course).</p>
-<p class="cite">Toutes les valeurs de la scène (10 °C, 22 °C, 8 V, 80 %) sont un exemple inventé. La ligne droite entre l'ordre et l'ouverture (8 V donne 80 %, 5 V donne 50 %) est aussi une simplification de notre part : sur une vraie vanne, le débit d'eau ne suit pas forcément la course en ligne droite.</p>
+<p class="cite">Fuentes para leer: <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (el capítulo 29.1 describe el lazo: medida, comparación con la consigna, acción, y efecto de la acción sobre la medida) y la <a href="https://sid.siemens.com/api/khub/documents/viw4JZgTLduN9dT54fyXPg/content">ficha técnica de los actuadores Siemens SB..P</a> (una señal de posicionamiento 0…10 V, de cerrado a abierto, sobre el 0 a 100 % de la carrera).</p>
+<p class="cite">Todos los valores de la escena (10 °C, 22 °C, 8 V, 80 %) son un ejemplo inventado. La línea recta entre la orden y la apertura (8 V da 80 %, 5 V da 50 %) también es una simplificación nuestra: en una válvula real, el caudal de agua no sigue forzosamente la carrera en línea recta.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>Dans la boucle, qui décide de combien ouvrir la vanne ?</p>
-<button type="button">La sonde de soufflage</button>
-<button type="button" data-right>L'automate, selon l'écart mesuré</button>
-<button type="button">Le servomoteur, tout seul</button>
-<p class="why">La sonde mesure, le servomoteur exécute. C'est l'automate qui compare la mesure à la consigne et en tire l'ordre.</p>
+<p>En el lazo, ¿quién decide cuánto abrir la válvula?</p>
+<button type="button">La sonda de impulsión sola</button>
+<button type="button" data-right>El controlador, según el error</button>
+<button type="button">El actuador, por sí mismo</button>
+<p class="why">La sonda mide, el actuador ejecuta. Es el controlador quien compara la medida con la consigna y saca de ahí la orden.</p>
 </div>
 <div class="quiz">
-<p>L'automate envoie 0 V au servomoteur. Que fait la vanne ?</p>
-<button type="button" data-right>Elle se ferme complètement</button>
-<button type="button">Elle s'ouvre en grand</button>
-<button type="button">Elle reste à moitié</button>
-<p class="why">Sur un signal 0-10 V, 0 V est le bas de la plage : vanne fermée. 10 V l'ouvre en grand.</p>
+<p>El controlador envía 0 V al actuador. ¿Qué hace la válvula?</p>
+<button type="button" data-right>Se cierra por completo</button>
+<button type="button">Se abre del todo</button>
+<button type="button">Se queda a medias</button>
+<p class="why">En una señal 0-10 V, 0 V es la parte baja del rango: válvula cerrada. Con 10 V se abre del todo.</p>
 </div>
 <div class="quiz">
-<p>L'air neuf se refroidit d'un coup. Qu'est-ce qui déclenche la correction ?</p>
-<button type="button">Un nouveau réglage de l'exploitant</button>
-<button type="button">Une alarme de la supervision</button>
-<button type="button" data-right>La mesure de la sonde</button>
-<p class="why">La sonde voit l'air soufflé baisser, l'écart grandit, l'automate rouvre la vanne. Personne n'a rien à régler.</p>
+<p>El aire exterior se enfría de golpe. ¿Qué desencadena la corrección?</p>
+<button type="button">Un nuevo ajuste del operador</button>
+<button type="button">Una alarma de la supervisión</button>
+<button type="button" data-right>La medida de la sonda</button>
+<p class="why">La sonda ve bajar el aire de impulsión, el error crece y el controlador vuelve a abrir la válvula. Nadie tiene que ajustar nada.</p>
 </div>
 <div class="quiz">
-<p>La vanne suit une ligne droite : 0 V fermée, 10 V ouverte en grand. L'automate envoie 3 V. Où se place la vanne ?</p>
+<p>La válvula sigue una línea recta: 0 V cerrada, 10 V abierta del todo. El controlador envía 3 V. ¿Dónde se coloca la válvula?</p>
 <button type="button">3 %</button>
 <button type="button" data-right>30 %</button>
 <button type="button">70 %</button>
-<p class="why">3 V sur 10, c'est 30 % de la plage, donc 30 % de la course. 70 % serait compter depuis le mauvais bout.</p>
+<p class="why">3 V de 10 son el 30 % del rango, es decir, el 30 % de la carrera. 70 % sería contar desde el extremo equivocado.</p>
 </div>
 <div class="quiz">
-<p>La consigne de soufflage est de 20 °C et la sonde lit 23 °C. Que fait l'automate ?</p>
-<button type="button" data-right>Il referme davantage la vanne</button>
-<button type="button">Il ouvre davantage la vanne</button>
-<button type="button">Il attend un nouveau réglage</button>
-<p class="why">C'est l'écart qui fixe l'ordre. L'air est trop chaud : il faut moins d'eau chaude dans la batterie, donc un ordre plus bas.</p>
+<p>La consigna de impulsión es de 20 °C y la sonda lee 23 °C. ¿Qué hace el controlador?</p>
+<button type="button" data-right>Cierra algo más la válvula</button>
+<button type="button">Abre más aún la válvula</button>
+<button type="button">Espera a un nuevo ajuste</button>
+<p class="why">El error es lo que fija la orden. El aire está demasiado caliente: hace falta menos agua caliente en la batería, es decir, una orden más baja.</p>
 </div>
 <div class="quiz">
-<p>Par erreur, la sonde est posée avant la batterie, du côté de l'air neuf. Qu'est-ce qui ne marche plus ?</p>
-<button type="button">La vanne se ferme par sécurité</button>
-<button type="button">La boucle corrige encore plus vite</button>
-<button type="button" data-right>L'action ne change plus la mesure</button>
-<p class="why">La sonde ne voit plus l'air réchauffé : l'automate ouvre ou ferme sans jamais voir l'effet. La boucle n'est plus fermée.</p>
+<p>Por error, la sonda se ha montado antes de la batería, del lado del aire exterior. ¿Qué deja de funcionar?</p>
+<button type="button">La válvula se cierra por seguridad</button>
+<button type="button">El lazo corrige aún más rápido</button>
+<button type="button" data-right>La acción no cambia la medida</button>
+<p class="why">La sonda ya no ve el aire calentado: el controlador abre o cierra sin ver nunca el efecto. El lazo ya no está cerrado.</p>
 </div>
 <div class="quiz">
-<p>Le servomoteur est bloqué, vanne fermée, alors que l'automate lui envoie 10 V. Quelle température lit la sonde de soufflage ?</p>
-<button type="button" data-right>Celle de l'air neuf</button>
-<button type="button">Celle de la consigne</button>
-<button type="button">Celle de l'eau chaude</button>
-<p class="why">Vanne fermée, la batterie reste froide : l'air ressort comme il est entré. L'ordre de l'automate ne sert à rien si le servomoteur ne l'exécute pas.</p>
+<p>El actuador está bloqueado, con la válvula cerrada, aunque el controlador le envía 10 V. ¿Qué temperatura lee la sonda de impulsión?</p>
+<button type="button" data-right>La del aire exterior</button>
+<button type="button">La de la consigna</button>
+<button type="button">La del agua caliente</button>
+<p class="why">Con la válvula cerrada, la batería sigue fría: el aire sale como ha entrado. La orden del controlador no sirve de nada si el actuador no la ejecuta.</p>
 </div>
 <div class="quiz">
-<p>L'air soufflé approche de la consigne et l'automate passe son ordre de 8 V à 5 V. Pourquoi ?</p>
-<button type="button">L'eau chaude vient à manquer</button>
-<button type="button" data-right>L'écart à la consigne diminue</button>
-<button type="button">L'air neuf s'est réchauffé dehors</button>
-<p class="why">L'ordre suit l'écart entre la mesure et la consigne. L'écart se réduit, l'ordre aussi : c'est l'action qui a changé la mesure.</p>
+<p>El aire de impulsión se acerca a la consigna y el controlador pasa su orden de 8 V a 5 V. ¿Por qué?</p>
+<button type="button">Empieza a faltar agua caliente</button>
+<button type="button" data-right>El error se ha reducido</button>
+<button type="button">El aire exterior está templado</button>
+<p class="why">La orden sigue al error entre la medida y la consigna. El error se reduce y la orden también: es la acción la que ha cambiado la medida.</p>
 </div>
 <div class="quiz">
-<p>La vanne suit une ligne droite : 0 V fermée, 10 V ouverte en grand. Quelle tension la place à 65 % ?</p>
+<p>La válvula sigue una línea recta: 0 V cerrada, 10 V abierta del todo. ¿Qué tensión la coloca al 65 %?</p>
 <button type="button">0,65 V</button>
 <button type="button">3,5 V</button>
 <button type="button" data-right>6,5 V</button>
-<p class="why">65 % d'une plage de 10 V : 6,5 V. 3,5 V la placerait à 35 %.</p>
+<p class="why">El 65 % de un rango de 10 V: 6,5 V. Con 3,5 V se quedaría al 35 %.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

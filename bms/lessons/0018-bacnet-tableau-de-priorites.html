@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BACnet : le tableau de priorités · Learning</title>
+<title>BACnet: la tabla de prioridades · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -13,96 +13,96 @@
 <main class="canvas">
 
 <p class="crumb"><a href="../../index.html">Learning</a> · BMS · Protocols: BACnet</p>
-<h1>BACnet : le tableau de priorités</h1>
-<p class="lede">Ce que tu gagnes : quand plusieurs programmes et personnes commandent la même sortie, dire lequel a la main, pourquoi, et comment la rendre.</p>
+<h1>BACnet: la tabla de prioridades</h1>
+<p class="lede">Lo que ganas: cuando varios programas y personas mandan la misma salida, decir cuál tiene el mando, por qué, y cómo devolverlo.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li>La valeur commandée d'une sortie BACnet n'est pas une case mais un tableau de <b>16 cases</b> (<i>priority array</i>) : 1 est la plus prioritaire, 16 la moins prioritaire.</li>
-<li>La sortie (<i>Present_Value</i>) suit toujours la <b>case occupée la plus prioritaire</b>. Les autres valeurs restent en mémoire, en attente.</li>
-<li>Une case vide vaut <b>NULL</b>. Quand les 16 sont vides, la sortie prend la valeur de <b>Relinquish_Default</b>.</li>
-<li>Une écriture sans priorité va dans la case <b>16</b>.</li>
-<li>On rend la main en écrivant <b>NULL</b> à sa priorité, jamais en écrivant une autre valeur.</li>
-<li>Niveaux nommés : 1 <i>Manual Life-Safety</i>, 2 <i>Automatic Life-Safety</i>, 5 <i>Critical Equipment Control</i>, 6 <i>Minimum On/Off</i>, 8 <i>Manual Operator</i>. Les autres sont libres, au choix du projet.</li>
-<li>Une sortie qui « n'obéit pas » : regarde d'abord quelle case du tableau est occupée au-dessus de celle où tu écris.</li>
+<li>El valor mandado de una salida BACnet no es una casilla, sino una tabla de <b>16 casillas</b> (<i>priority array</i>): la 1 es la más prioritaria; la 16, la menos prioritaria.</li>
+<li>La salida (<i>Present_Value</i>) sigue siempre a la <b>casilla ocupada más prioritaria</b>. Los demás valores quedan en memoria, a la espera.</li>
+<li>Una casilla vacía vale <b>NULL</b>. Cuando las 16 están vacías, la salida toma el valor de <b>Relinquish_Default</b> (valor por defecto).</li>
+<li>Una escritura sin prioridad va a la casilla <b>16</b>.</li>
+<li>El mando se devuelve escribiendo <b>NULL</b> en la propia prioridad, nunca escribiendo otro valor.</li>
+<li>Niveles con nombre: 1 <i>Manual Life-Safety</i>, 2 <i>Automatic Life-Safety</i>, 5 <i>Critical Equipment Control</i>, 6 <i>Minimum On/Off</i>, 8 <i>Manual Operator</i>. Los demás son libres, a elección del proyecto.</li>
+<li>Una salida que «no obedece»: mira primero qué casilla de la tabla está ocupada por encima de aquella en la que escribes.</li>
 </ul>
-<p class="cite">Source à lire : <a href="https://infosys.beckhoff.com/content/1033/tf8020_bacnetrev14/12319323787.html">Command prioritization</a>, documentation publique d'un fabricant d'automates sur son implémentation de BACnet (les 16 niveaux et leurs noms, la valeur prise dans la case la plus prioritaire, NULL pour libérer une case, Relinquish_Default quand tout est vide, la priorité 16 par défaut). Le même mécanisme est résumé dans la <a href="https://reference.opcfoundation.org/specs/OPC-30030/3.2.1">spécification OPC UA for BACnet, § 3.2.1</a>. La norme elle-même, ASHRAE 135, est payante : ces deux pages disent ce qu'elle fixe.</p>
-<p class="cite">Le registre d'air, les trois intervenants et leurs valeurs (60 %, 100 %, 30 %, 0 %) sont un exemple inventé ; que l'horaire écrive sans priorité est un choix de cet exemple. Le nom de propriété <i>Priority_Array</i> et le conseil de diagnostic du dernier point sont du savoir du métier, pas tirés de ces pages.</p>
+<p class="cite">Fuente para leer: <a href="https://infosys.beckhoff.com/content/1033/tf8020_bacnetrev14/12319323787.html">Command prioritization</a>, documentación pública de un fabricante de controladores sobre su implementación de BACnet (los 16 niveles y sus nombres, el valor tomado de la casilla más prioritaria, NULL para liberar una casilla, Relinquish_Default cuando todo está vacío, la prioridad 16 por defecto). El mismo mecanismo está resumido en la <a href="https://reference.opcfoundation.org/specs/OPC-30030/3.2.1">especificación OPC UA for BACnet, § 3.2.1</a>. La norma en sí, ASHRAE 135, es de pago: estas dos páginas dicen lo que fija.</p>
+<p class="cite">La compuerta de aire, los tres que intervienen y sus valores (60 %, 100 %, 30 %, 0 %) son un ejemplo inventado; que el horario escriba sin prioridad es una elección de este ejemplo. El nombre de propiedad <i>Priority_Array</i> y el consejo de diagnóstico del último punto son conocimiento del oficio, no salen de estas páginas.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>La case 8 contient 100 %, la case 16 contient 30 %, les autres sont à NULL. Que vaut la sortie ?</p>
-<button type="button" data-right>100 %, la case 8 gagne</button>
-<button type="button">30 %, la dernière écriture gagne</button>
-<button type="button">65 %, la moyenne des deux</button>
-<p class="why">La sortie suit la case occupée la plus prioritaire, donc la 8. L'ordre des écritures ne compte pas.</p>
+<p>La casilla 8 contiene 100 %, la casilla 16 contiene 30 % y las demás están a NULL. ¿Cuánto vale la salida?</p>
+<button type="button" data-right>100 %, gana la casilla 8</button>
+<button type="button">30 %, gana la última escritura</button>
+<button type="button">65 %, la media de ambas</button>
+<p class="why">La salida sigue a la casilla ocupada más prioritaria, es decir, la 8. El orden de las escrituras no cuenta.</p>
 </div>
 <div class="quiz">
-<p>Les 16 cases sont à NULL. D'où vient la valeur de la sortie ?</p>
-<button type="button">De la dernière écriture</button>
-<button type="button">De la case 16</button>
-<button type="button" data-right>De la propriété Relinquish_Default</button>
-<p class="why">Tableau vide : la sortie prend la valeur de Relinquish_Default, la position de repos. La case 16 est vide comme les autres.</p>
+<p>Las 16 casillas están a NULL. ¿De dónde sale el valor de la salida?</p>
+<button type="button">De la última escritura</button>
+<button type="button">De la casilla 16</button>
+<button type="button" data-right>De la propiedad Relinquish_Default</button>
+<p class="why">Tabla vacía: la salida toma el valor de Relinquish_Default, la posición de reposo. La casilla 16 está vacía como las demás.</p>
 </div>
 <div class="quiz">
-<p>Après un essai en priorité 8, comment l'opérateur rend-il la main à l'horaire ?</p>
-<button type="button">Il écrit zéro en priorité 8</button>
-<button type="button" data-right>Il écrit NULL en priorité 8</button>
-<button type="button">Il écrit NULL en priorité 16</button>
-<p class="why">NULL vide la case 8. Zéro est une valeur comme une autre : la case resterait occupée et l'horaire resterait bloqué dessous.</p>
+<p>Tras una prueba en prioridad 8, ¿cómo devuelve el operador el mando al horario?</p>
+<button type="button">Escribe cero en prioridad 8</button>
+<button type="button" data-right>Escribe NULL en prioridad 8</button>
+<button type="button">Escribe NULL en prioridad 16</button>
+<p class="why">NULL vacía la casilla 8. Cero es un valor como otro cualquiera: la casilla seguiría ocupada y el horario seguiría bloqueado debajo.</p>
 </div>
 <div class="quiz">
-<p>Case 5 : 40 %. Case 12 : 70 %. Case 16 : 20 %. Les autres sont à NULL. Que vaut la sortie ?</p>
+<p>Casilla 5: 40 %. Casilla 12: 70 %. Casilla 16: 20 %. Las demás están a NULL. ¿Cuánto vale la salida?</p>
 <button type="button">70 %</button>
 <button type="button" data-right>40 %</button>
 <button type="button">20 %</button>
-<p class="why">La sortie suit la case occupée la plus prioritaire, donc celle au plus petit numéro : la 5.</p>
+<p class="why">La salida sigue a la casilla ocupada más prioritaria, es decir, la de número más bajo: la 5.</p>
 </div>
 <div class="quiz">
-<p>Case 2 : 0 %. Case 8 : 100 %. Case 16 : 60 %. L'opérateur écrit NULL en priorité 8. Que vaut la sortie ?</p>
+<p>Casilla 2: 0 %. Casilla 8: 100 %. Casilla 16: 60 %. El operador escribe NULL en prioridad 8. ¿Cuánto vale la salida?</p>
 <button type="button">60 %</button>
 <button type="button">100 %</button>
 <button type="button" data-right>0 %</button>
-<p class="why">Vider la case 8 ne change rien tant que la case 2 est occupée : c'est elle qui commandait déjà, et elle commande toujours.</p>
+<p class="why">Vaciar la casilla 8 no cambia nada mientras la casilla 2 esté ocupada: ya era ella la que mandaba, y sigue mandando.</p>
 </div>
 <div class="quiz">
-<p>La case 10 contient 80 %. Un programme écrit 45 % sans préciser de priorité. Que vaut la sortie ?</p>
-<button type="button" data-right>80 %, la case 10 gagne</button>
-<button type="button">45 %, la dernière écriture gagne</button>
-<button type="button">45 %, écrit en case 1</button>
-<p class="why">Une écriture sans priorité va dans la case 16, la moins prioritaire. La case 10 est au-dessus : la sortie reste à 80 %.</p>
+<p>La casilla 10 contiene 80 %. Un programa escribe 45 % sin indicar prioridad. ¿Cuánto vale la salida?</p>
+<button type="button" data-right>80 %, gana la casilla 10</button>
+<button type="button">45 %, gana la última escritura</button>
+<button type="button">45 %, escrito en casilla 1</button>
+<p class="why">Una escritura sin prioridad va a la casilla 16, la menos prioritaria. La casilla 10 está por encima: la salida sigue en 80 %.</p>
 </div>
 <div class="quiz">
-<p>Ton programme écrit 50 % en priorité 10 et la sortie reste à 100 %. Où regardes-tu d'abord ?</p>
-<button type="button" data-right>Les cases 1 à 9</button>
-<button type="button">Les cases 11 à 16</button>
-<button type="button">La propriété Relinquish_Default du point</button>
-<p class="why">Une sortie qui n'obéit pas : une case plus prioritaire que la tienne est occupée. Celles en dessous ne peuvent pas te bloquer.</p>
+<p>Tu programa escribe 50 % en prioridad 10 y la salida sigue en 100 %. ¿Dónde miras primero?</p>
+<button type="button" data-right>Las casillas 1 a 9</button>
+<button type="button">Las casillas 11 a 16</button>
+<button type="button">La propiedad Relinquish_Default del punto</button>
+<p class="why">Una salida que no obedece: hay ocupada una casilla más prioritaria que la tuya. Las de debajo no pueden bloquearte.</p>
 </div>
 <div class="quiz">
-<p>L'alarme incendie tient la case 2. L'opérateur écrit alors 100 % en priorité 8. Que fait la sortie ?</p>
-<button type="button">Elle prend la dernière écriture</button>
-<button type="button" data-right>Elle suit toujours la sécurité</button>
-<button type="button">Elle passe à Relinquish_Default aussitôt</button>
-<p class="why">La valeur de l'opérateur est enregistrée en case 8, mais la case 2 est au-dessus. Elle ne comptera que quand la sécurité écrira NULL.</p>
+<p>La alarma de incendio ocupa la casilla 2. El operador escribe entonces 100 % en prioridad 8. ¿Qué hace la salida?</p>
+<button type="button">Toma el último valor escrito</button>
+<button type="button" data-right>Sigue obedeciendo a la seguridad</button>
+<button type="button">Pasa al momento a Relinquish_Default</button>
+<p class="why">El valor del operador queda guardado en la casilla 8, pero la casilla 2 está por encima. Solo contará cuando la seguridad escriba NULL.</p>
 </div>
 <div class="quiz">
-<p>Si la dernière écriture gagnait, qu'arriverait-il au forçage de l'opérateur ?</p>
-<button type="button">Il bloquerait l'alarme incendie</button>
-<button type="button">Il resterait jusqu'au NULL</button>
-<button type="button" data-right>L'horaire l'effacerait en réécrivant</button>
-<p class="why">Au prochain passage de l'horaire, sa valeur remplacerait celle de l'opérateur. Le tableau garde les deux, chacune dans sa case.</p>
+<p>Si ganara la última escritura, ¿qué le pasaría al forzado del operador?</p>
+<button type="button">Bloquearía la alarma de incendio</button>
+<button type="button">Se quedaría hasta el NULL</button>
+<button type="button" data-right>El horario lo borraría luego</button>
+<p class="why">En la siguiente pasada del horario, su valor sustituiría al del operador. La tabla guarda los dos, cada uno en su casilla.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

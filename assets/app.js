@@ -10,6 +10,9 @@
   }
   const plural = (n, word) => `${n} ${word}${n > 1 ? 's' : ''}`
 
+  const some = (n, one, many) => `${n} ${n === 1 ? one : many}`
+  const tally = (n, all) => t(`${n} sur ${plural(all, 'leçon')} terminée${n > 1 ? 's' : ''}`, `${n} de ${some(all, 'lección terminada', 'lecciones terminadas')}`)
+
   const lessons = COURSE.flatMap((subject) => subject.chapters.flatMap((chapter) => chapter.lessons.map((lesson) => ({
     ...lesson, subject, chapter, id: `${subject.id}/${lesson.file}`, href: `${root}${subject.id}/lessons/${lesson.file}.html`,
   }))))
@@ -20,6 +23,9 @@
   const home = document.querySelector('[data-home]')
   const subjectPage = document.querySelector('[data-subject]')
   const hereSubject = here?.subject || COURSE.find((subject) => subject.id === subjectPage?.dataset.subject)
+
+  // A subject with lang: 'es' has its pages in Spanish, shell included; the home stays in French.
+  const t = (fr, es) => (hereSubject?.lang === 'es' ? es : fr)
 
   // Progress is the set of finished lessons, kept in this browser. It moves to another device as a link:
   // index.html#p=bms:1.4;algorithms:2 (each lesson by the number its file starts with), which the home adds to what is already there.
@@ -68,19 +74,19 @@
   }
   const figure = (n) => `<text x="12" y="16" text-anchor="middle">${n}</text>`
   const level = () => ({ n: 1 + Math.floor(count(lessons) / PER_LEVEL), into: count(lessons) % PER_LEVEL })
-  const TIERS = ['Découverte', 'Mi-parcours', 'Terminé']
+  const TIERS = t(['Découverte', 'Mi-parcours', 'Terminé'], ['Inicio', 'A mitad', 'Terminado'])
   const tiers = (subject) => {
     const mine = of(subject), n = count(mine)
-    return [1, Math.ceil(mine.length / 2), mine.length].map((need, tier) => ({ name: `${subject.name} : ${TIERS[tier]}`, how: `${Math.min(n, need)}/${need}`, glyph: GLYPH[subject.id] || GLYPH.star, got: mine.length > 0 && n >= need }))
+    return [1, Math.ceil(mine.length / 2), mine.length].map((need, tier) => ({ name: `${subject.name}${t(' :', ':')} ${TIERS[tier]}`, how: `${Math.min(n, need)}/${need}`, glyph: GLYPH[subject.id] || GLYPH.star, got: mine.length > 0 && n >= need }))
   }
   const written = () => COURSE.filter((subject) => of(subject).length)
   const awards = () => {
     const n = count(lessons), all = lessons.length
     const at = (need, name, glyph) => ({ name, how: `${Math.min(n, need)}/${need}`, glyph, got: n >= need })
     return [
-      at(1, 'Premier pas', GLYPH.flag), at(10, 'Dix leçons', figure(10)), at(25, 'Vingt-cinq leçons', figure(25)), at(50, 'Cinquante leçons', figure(50)),
-      { name: "Tour d'horizon", how: `${written().filter((subject) => count(of(subject))).length}/${written().length} matières`, glyph: GLYPH.compass, got: all > 0 && written().every((subject) => count(of(subject))) },
-      { name: 'Programme complet', how: `${n}/${all}`, glyph: GLYPH.star, got: all > 0 && n === all },
+      at(1, t('Premier pas', 'Primer paso'), GLYPH.flag), at(10, t('Dix leçons', 'Diez lecciones'), figure(10)), at(25, t('Vingt-cinq leçons', 'Veinticinco lecciones'), figure(25)), at(50, t('Cinquante leçons', 'Cincuenta lecciones'), figure(50)),
+      { name: t("Tour d'horizon", 'Vista general'), how: `${written().filter((subject) => count(of(subject))).length}/${written().length} matières`, glyph: GLYPH.compass, got: all > 0 && written().every((subject) => count(of(subject))) },
+      { name: t('Programme complet', 'Programa completo'), how: `${n}/${all}`, glyph: GLYPH.star, got: all > 0 && n === all },
     ]
   }
   const medal = (award) => {
@@ -88,17 +94,17 @@
     m.innerHTML = `<svg viewBox="0 0 48 48" aria-hidden="true"><path class="hex" d="M24 3 42 13.5v21L24 45 6 34.5v-21z"/><g transform="translate(12 12)">${award.glyph}</g></svg>`
     return m
   }
-  const card = (award, ...more) => el('li', award.got ? { class: 'got' } : {}, medal(award), el('b', {}, award.name), el('small', {}, award.got ? 'Obtenu' : award.how), ...more)
-  const earned = () => [`Niveau ${level().n}`, ...[...awards(), ...COURSE.flatMap(tiers)].filter((award) => award.got).map((award) => award.name)]
+  const card = (award, ...more) => el('li', award.got ? { class: 'got' } : {}, medal(award), el('b', {}, award.name), el('small', {}, award.got ? t('Obtenu', 'Conseguida') : award.how), ...more)
+  const earned = () => [`${t('Niveau', 'Nivel')} ${level().n}`, ...[...awards(), ...COURSE.flatMap(tiers)].filter((award) => award.got).map((award) => award.name)]
   const status = (lesson) => (done.has(lesson.id) ? 'Terminée' : '')
 
   const MARK = '<svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 2 20 6.5v9L11 20 2 15.5v-9z" fill="#fff" stroke="#0a0a0a" stroke-width="1.5" stroke-linejoin="round"/><path d="M2 6.5 11 11l9-4.5M11 11v9" fill="none" stroke="#0a0a0a" stroke-width="1.5" stroke-linejoin="round"/><path d="M11 11v9l9-4.5v-9z" fill="#0a0a0a"/></svg>'
   const brand = () => { const a = el('a', { class: 'brand', href: `${root}index.html` }); a.innerHTML = `${MARK}<span>Learning</span>`; return a }
 
-  const tick = (lesson) => (done.has(lesson.id) ? el('span', { class: 'tick on', role: 'img', 'aria-label': 'Terminée' }) : el('span', { class: 'tick' }))
+  const tick = (lesson) => (done.has(lesson.id) ? el('span', { class: 'tick on', role: 'img', 'aria-label': t('Terminée', 'Terminada') }) : el('span', { class: 'tick' }))
 
   // The sidebar: the subjects, and under the one being read its chapters; a chapter opens on its lessons.
-  const sidebar = el('aside', { class: 'sidebar', id: 'sidebar', 'aria-label': 'Leçons' })
+  const sidebar = el('aside', { class: 'sidebar', id: 'sidebar', 'aria-label': t('Leçons', 'Lecciones') })
   const drawSidebar = () => {
     const open = new Set([...sidebar.querySelectorAll('details[open]')].map((d) => d.dataset.id))
     sidebar.replaceChildren(brand())
@@ -121,7 +127,7 @@
       })))
     })
     const finished = lessons.filter((lesson) => done.has(lesson.id)).length
-    sidebar.append(el('p', { class: 'tally' }, `Niveau ${level().n} · ${finished} sur ${plural(lessons.length, 'leçon')} terminée${finished > 1 ? 's' : ''}`))
+    sidebar.append(el('p', { class: 'tally' }, `${t('Niveau', 'Nivel')} ${level().n} · ${tally(finished, lessons.length)}`))
   }
   drawSidebar()
 
@@ -131,7 +137,7 @@
   menu.addEventListener('click', () => {
     const open = document.body.classList.toggle('menu-open')
     menu.setAttribute('aria-expanded', String(open))
-    menu.textContent = open ? 'Fermer' : 'Menu'
+    menu.textContent = open ? t('Fermer', 'Cerrar') : 'Menu'
     if (open) sidebar.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'center' })
   })
   document.body.prepend(el('header', { class: 'topbar' }, brand(), menu), sidebar)
@@ -141,7 +147,7 @@
     localStorage.setItem('learning:last', here.subject.id)
     const onward = stage.querySelector('.scene-nav .next'), back = stage.querySelector('.scene-nav .back'), recap = document.querySelector('.after')
     const atEnd = () => stage.querySelector('.scene-steps li:last-child').classList.contains('here')
-    const label = () => { if (recap && atEnd()) { onward.disabled = false; onward.textContent = 'Vérifie ce que tu as retenu ↓' } }
+    const label = () => { if (recap && atEnd()) { onward.disabled = false; onward.textContent = t('Vérifie ce que tu as retenu ↓', 'Comprueba lo que recuerdas ↓') } }
     let wasAtEnd = false
     stage.addEventListener('click', () => { wasAtEnd = atEnd() }, true)
     onward.addEventListener('click', () => { if (wasAtEnd && recap) recap.scrollIntoView({ behavior: 'smooth' }) })
@@ -173,9 +179,10 @@
   const reviewing = here && due(here) && document.querySelector('.after .keep')
   if (reviewing) {
     document.body.classList.add('reviewing')
-    document.querySelector('.after').prepend(el('section', { class: 'panel recall' }, el('h2', {}, 'Révision : de mémoire d\'abord'),
-      el('p', {}, 'Écris en quelques lignes ce que tu retiens de cette leçon, puis réponds aux questions. La scène et « À retenir » reviennent ensuite, pour comparer.'),
-      el('textarea', { rows: '7', 'aria-label': 'Ce que tu retiens de cette leçon' })))
+    document.querySelector('.after').prepend(el('section', { class: 'panel recall' }, el('h2', {}, t('Révision : de mémoire d\'abord', 'Repaso: primero, de memoria')),
+      el('p', {}, t('Écris en quelques lignes ce que tu retiens de cette leçon, puis réponds aux questions. La scène et « À retenir » reviennent ensuite, pour comparer.',
+        'Escribe en unas líneas lo que recuerdas de esta lección y responde a las preguntas. La escena y «Para recordar» vuelven después, para comparar.')),
+      el('textarea', { rows: '7', 'aria-label': t('Ce que tu retiens de cette leçon', 'Lo que recuerdas de esta lección') })))
   }
   if (here && new URLSearchParams(location.search).has('revue')) addEventListener('load', () => quizzes[0]?.scrollIntoView())
   const onward = document.querySelector('.onward')
@@ -186,9 +193,10 @@
     const card = (lesson, label, cls) => el('a', { class: cls, href: lesson.href }, el('small', {}, label), el('b', {}, lesson.title))
     const before = mine[mine.indexOf(here) - 1]
     onward.replaceChildren(
-      el('span', {}, left && due(here) ? `À réviser : ${plural(left, 'question')}.` : verdict || (done.has(here.id) || !left ? 'Leçon terminée.' : `Encore ${plural(left, 'question')} pour terminer la leçon.`)),
-      before ? card(before, '← Leçon précédente', 'prev') : el('i'),
-      after ? card(after, 'Leçon suivante →', 'next') : el('a', { class: 'next', href: `${root}${here.subject.id}/index.html` }, el('small', {}, 'Dernière leçon écrite'), el('b', {}, 'Retour au programme')),
+      el('span', {}, left && due(here) ? t(`À réviser : ${plural(left, 'question')}.`, `Por repasar: ${some(left, 'pregunta', 'preguntas')}.`)
+        : verdict || (done.has(here.id) || !left ? t('Leçon terminée.', 'Lección terminada.') : t(`Encore ${plural(left, 'question')} pour terminer la leçon.`, `Te ${left === 1 ? 'queda' : 'quedan'} ${some(left, 'pregunta', 'preguntas')} para terminar la lección.`))),
+      before ? card(before, t('← Leçon précédente', '← Lección anterior'), 'prev') : el('i'),
+      after ? card(after, t('Leçon suivante →', 'Lección siguiente →'), 'next') : el('a', { class: 'next', href: `${root}${here.subject.id}/index.html` }, el('small', {}, t('Dernière leçon écrite', 'Última lección escrita')), el('b', {}, t('Retour au programme', 'Volver al programa'))),
     )
   }
   quizzes.forEach((quiz) => quiz.querySelectorAll('button').forEach((button) => button.addEventListener('click', () => {
@@ -201,19 +209,21 @@
       const n = slipped ? 0 : passed(here) + 1
       plan(here, n)
       document.body.classList.remove('reviewing')
-      verdict = slipped ? 'Une erreur : la leçon revient demain.' : n >= GAPS.length ? 'Leçon maîtrisée : trois révisions sans erreur.' : `Révision réussie : la prochaine dans ${GAPS[n]} jours.`
+      verdict = slipped ? t('Une erreur : la leçon revient demain.', 'Un error: la lección vuelve mañana.')
+        : n >= GAPS.length ? t('Leçon maîtrisée : trois révisions sans erreur.', 'Lección dominada: tres repasos sin errores.')
+        : t(`Révision réussie : la prochaine dans ${GAPS[n]} jours.`, `Repaso superado: el próximo, dentro de ${GAPS[n]} días.`)
     }
     if (here && !done.has(here.id) && quizzes.every((each) => each.classList.contains('done'))) {
       const before = earned()
       done.add(here.id)
       save()
       plan(here, 0)
-      verdict = 'Leçon terminée. Ses questions reviennent demain.'
+      verdict = t('Leçon terminée. Ses questions reviennent demain.', 'Lección terminada. Sus preguntas vuelven mañana.')
       drawSidebar()
       // what this lesson has just unlocked, said once
       const fresh = earned().filter((name) => !before.includes(name))
       if (fresh.length) {
-        const toast = el('p', { class: 'toast', role: 'status' }, el('small', {}, 'Débloqué'), ...fresh.map((name) => el('b', {}, name)))
+        const toast = el('p', { class: 'toast', role: 'status' }, el('small', {}, t('Débloqué', 'Desbloqueado')), ...fresh.map((name) => el('b', {}, name)))
         document.body.append(toast)
         setTimeout(() => toast.remove(), 8000)
       }
@@ -226,7 +236,7 @@
   if (here) document.querySelector('.canvas').classList.add('lesson')
   if (here && document.querySelector('.crumb')) document.querySelector('.crumb').replaceChildren(
     el('a', { href: `${root}index.html` }, 'Learning'), ' › ', el('a', { href: `${root}${here.subject.id}/index.html` }, here.subject.name),
-    ` › ${here.chapter.name} · Leçon ${here.n} sur ${of(here.subject).length}`)
+    ` › ${here.chapter.name} · ${t('Leçon', 'Lección')} ${here.n} ${t('sur', 'de')} ${of(here.subject).length}`)
 
   // A subject's page: one block per chapter that has lessons, in order; the chapters still to write come last, folded.
   if (subjectPage && hereSubject) {
@@ -235,11 +245,11 @@
     subjectPage.querySelector('h1').textContent = hereSubject.name
     const lede = subjectPage.querySelector('.lede')
     lede.textContent = hereSubject.about
-    lede.after(el('div', { class: 'meter' }, el('div', {}, el('i', { style: `width:${mine.length ? 100 * finished / mine.length : 0}%` })), `${finished} sur ${plural(mine.length, 'leçon')} terminée${finished > 1 ? 's' : ''}`),
+    lede.after(el('div', { class: 'meter' }, el('div', {}, el('i', { style: `width:${mine.length ? 100 * finished / mine.length : 0}%` })), tally(finished, mine.length)),
       mine.length ? el('ul', { class: 'medals' }, ...tiers(hereSubject).map((award, tier) => card({ ...award, name: TIERS[tier] }))) : '')
     const next = mine.find((lesson) => !done.has(lesson.id))
-    const bar = subjectPage.querySelector('.next-up')
-    if (next) bar.append(el('p', {}, el('small', {}, `${finished ? 'Continuer' : 'Commencer'} · leçon ${next.n}, ${next.chapter.name}`), el('b', {}, next.title), next.pitch), el('a', { class: 'button', href: next.href }, finished ? 'Continuer' : 'Commencer'))
+    const bar = subjectPage.querySelector('.next-up'), begin = finished ? t('Continuer', 'Continuar') : t('Commencer', 'Empezar')
+    if (next) bar.append(el('p', {}, el('small', {}, `${begin} · ${t('leçon', 'lección')} ${next.n}, ${next.chapter.name}`), el('b', {}, next.title), next.pitch), el('a', { class: 'button', href: next.href }, begin))
     else bar.remove()
     // planned: lessons still to write, a title or [title, where to read it meanwhile]
     const planned = (chapter) => el('ul', {}, ...(chapter.planned || []).map((item) => el('li', {}, Array.isArray(item) ? el('a', { href: (hereSubject.plannedBase || '') + item[1], target: '_blank', rel: 'noopener' }, `${item[0]} ↗`) : item)))
@@ -250,13 +260,13 @@
         return el('section', { class: 'panel chapter' },
           el('header', {}, el('h2', {}, chapter.name), el('span', {}, `${own.filter((lesson) => done.has(lesson.id)).length}/${own.length}`)),
           el('ol', {}, ...own.map((lesson) => el('li', {}, el('a', { href: lesson.href }, tick(lesson), el('span', { class: 'n' }, String(lesson.n)), el('span', { class: 'what' }, el('b', {}, lesson.title), lesson.pitch))))),
-          (chapter.planned || []).length ? el('details', { class: 'planned' }, el('summary', {}, `${chapter.planned.length} à venir dans ce chapitre`), planned(chapter)) : '')
+          (chapter.planned || []).length ? el('details', { class: 'planned' }, el('summary', {}, `${chapter.planned.length} ${t('à venir dans ce chapitre', 'por venir en este capítulo')}`), planned(chapter)) : '')
       }),
-      later.length ? el('section', { class: 'panel later' }, el('h2', {}, 'Chapitres à venir'),
+      later.length ? el('section', { class: 'panel later' }, el('h2', {}, t('Chapitres à venir', 'Capítulos por venir')),
         ...later.map((chapter) => (chapter.planned || []).length
-          ? el('details', { class: 'planned' }, el('summary', {}, el('span', {}, chapter.name), el('span', {}, plural(chapter.planned.length, 'leçon'))), planned(chapter))
+          ? el('details', { class: 'planned' }, el('summary', {}, el('span', {}, chapter.name), el('span', {}, t(plural(chapter.planned.length, 'leçon'), some(chapter.planned.length, 'lección', 'lecciones')))), planned(chapter))
           : el('p', {}, chapter.name))) : '')
-    subjectPage.querySelector('.sources').append('Sources : ', ...hereSubject.sources.flatMap(([name, url], n) => [n ? ', ' : '', el('a', { href: url }, name)]))
+    subjectPage.querySelector('.sources').append(t('Sources : ', 'Fuentes: '), ...hereSubject.sources.flatMap(([name, url], n) => [n ? ', ' : '', el('a', { href: url }, name)]))
   }
 
   if (!home) return

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sondes de température : NTC, PT100, PT1000, et où les poser · Learning</title>
+<title>Sondas de temperatura: NTC, PT100, PT1000, y dónde colocarlas · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -13,94 +13,94 @@
 <main class="canvas">
 
 <p class="crumb"><a href="../../index.html">Learning</a> · BMS · Field Level: Sensors &amp; Actuators</p>
-<h1>Sondes de température : NTC, PT100, PT1000, et où les poser</h1>
-<p class="lede">Ce que tu gagnes : lire « PT1000 » ou « NTC » sur une liste de points et savoir ce que l'automate mesure vraiment, pourquoi la longueur du câble fausse une PT100, et repérer une sonde mal placée.</p>
+<h1>Sondas de temperatura: NTC, PT100, PT1000, y dónde colocarlas</h1>
+<p class="lede">Lo que ganas: leer «PT1000» o «NTC» en una lista de puntos y saber qué mide de verdad el controlador, por qué la longitud del cable falsea una PT100, y detectar una sonda mal colocada.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li>Une sonde passive est une résistance. Le nom dit le métal et la résistance à 0 °C : <b>PT100</b>, platine, 100 Ω ; <b>PT1000</b>, platine, 1000 Ω.</li>
-<li>Le platine monte presque en ligne droite, mais peu : environ 0,385 Ω par degré pour une PT100. La résistance du câble s'ajoute à la mesure et pèse dix fois moins sur une PT1000.</li>
-<li>Une <b>NTC</b> baisse quand la température monte. Sa grande résistance rend le câble négligeable, mais sa courbe n'est pas droite : l'automate doit être réglé sur le bon type de sonde.</li>
-<li>Dans l'eau : longueur active immergée, face au courant, 10 à 15 diamètres après un mélange. Dans l'air : une sonde moyenne là où l'air est en couches.</li>
-<li>En ambiance : 1,5 m du sol, mur intérieur, loin du soleil, des radiateurs, des rideaux et des portes.</li>
+<li>Una sonda pasiva es una resistencia. El nombre dice el metal y la resistencia a 0 °C: <b>PT100</b>, platino, 100 Ω; <b>PT1000</b>, platino, 1000 Ω.</li>
+<li>El platino sube casi en línea recta, pero poco: unos 0,385 Ω por grado en una PT100. La resistencia del cable se suma a la medida y pesa diez veces menos en una PT1000.</li>
+<li>Una <b>NTC</b> baja cuando la temperatura sube. Su gran resistencia hace que el cable sea despreciable, pero su curva no es recta: el controlador debe estar configurado con el tipo de sonda correcto.</li>
+<li>En el agua: longitud activa sumergida, de cara a la corriente, de 10 a 15 diámetros después de una mezcla. En el aire: una sonda de promedio allí donde el aire circula en capas.</li>
+<li>En ambiente: a 1,5 m del suelo, en una pared interior, lejos del sol, de los radiadores, de las cortinas y de las puertas.</li>
 </ul>
-<p class="cite">Sources à lire : <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (chapitre 21.3 : thermistances et RTD, le coefficient 0,00385 du platine, les résistances de référence de 100 et 1000 Ω, l'effet de 2 Ω de fil sur une RTD de 100 Ω et sur une thermistance de 50 kΩ, l'usage des thermistances en HVAC) ; <a href="https://sid.siemens.com/api/khub/documents/oj_R1bsR2zyr9cmuLERhsA/content">Siemens, Sensor Installation Handbook</a> (pages « Temperature » : sondes plongeuses, sondes de gaine, sondes moyennes, sondes d'ambiance et extérieures ; la désignation Pt 100 et Ni 1000 ; la courbe non linéaire des NTC).</p>
-<p class="cite">Les valeurs 107,7 Ω, 1077 Ω, 25,2 °C et 20,5 °C sont calculées par nous avec la formule linéaire de Kuphaldt, qui est une approximation : une table de PT100 donne des valeurs très proches, pas identiques. Que l'automate doive être réglé sur la courbe de la NTC posée est une déduction de notre part. Brancher une PT100 en 3 ou 4 fils pour annuler l'effet du câble fera l'objet d'une autre leçon.</p>
+<p class="cite">Fuentes para leer: <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (capítulo 21.3: termistores y RTD, el coeficiente 0,00385 del platino, las resistencias de referencia de 100 y 1000 Ω, el efecto de 2 Ω de cable en una RTD de 100 Ω y en un termistor de 50 kΩ, el uso de los termistores en climatización); <a href="https://sid.siemens.com/api/khub/documents/oj_R1bsR2zyr9cmuLERhsA/content">Siemens, Sensor Installation Handbook</a> (páginas «Temperature»: sondas de inmersión, de conducto, de promedio, de ambiente y exteriores; la designación Pt 100 y Ni 1000; la curva no lineal de las NTC).</p>
+<p class="cite">Los valores 107,7 Ω, 1077 Ω, 25,2 °C y 20,5 °C los hemos calculado nosotros con la fórmula lineal de Kuphaldt, que es una aproximación: una tabla de PT100 da valores muy cercanos, no idénticos. Que el controlador deba configurarse con la curva de la NTC instalada es una deducción nuestra. Conectar una PT100 a 3 o 4 hilos para anular el efecto del cable será el tema de otra lección.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>Même câble, même longueur. Quelle sonde est la plus faussée par la résistance du fil ?</p>
-<button type="button">La sonde PT1000</button>
-<button type="button" data-right>La sonde PT100</button>
-<button type="button">La sonde NTC</button>
-<p class="why">C'est elle qui change le moins par degré (0,385 Ω) : chaque ohm de fil y vaut plus de deux degrés.</p>
+<p>Mismo cable, misma longitud. ¿A qué sonda falsea más la resistencia del cable?</p>
+<button type="button">La sonda PT1000</button>
+<button type="button" data-right>La sonda PT100</button>
+<button type="button">La sonda NTC</button>
+<p class="why">Es la que menos cambia por grado (0,385 Ω): cada ohmio de cable equivale en ella a más de dos grados.</p>
 </div>
 <div class="quiz">
-<p>Une sonde plongeuse est posée juste après le point où deux eaux se mélangent. Que lit-elle ?</p>
-<button type="button">La moyenne des deux eaux</button>
-<button type="button">Toujours l'eau la plus chaude</button>
-<button type="button" data-right>Une veine d'eau mal mélangée</button>
-<p class="why">Le mélange n'est pas encore fait : l'eau coule en couches. Il faut 10 à 15 diamètres de tuyau avant la sonde.</p>
+<p>Una sonda de inmersión está colocada justo después del punto donde se mezclan dos aguas. ¿Qué lee?</p>
+<button type="button">La media de las dos aguas</button>
+<button type="button">Siempre la del agua más caliente</button>
+<button type="button" data-right>Una capa de agua mal mezclada</button>
+<p class="why">La mezcla aún no está hecha: el agua circula en capas. Hacen falta de 10 a 15 diámetros de tubería antes de la sonda.</p>
 </div>
 <div class="quiz">
-<p>On remplace une NTC par une NTC d'un autre modèle, sans rien changer dans l'automate. Que risque-t-on ?</p>
-<button type="button" data-right>Une température fausse partout</button>
-<button type="button">Une entrée analogique grillée</button>
-<button type="button">Aucun effet sur l'affichage</button>
-<p class="why">Chaque NTC a sa courbe. L'automate convertit toujours les ohms avec l'ancienne : les degrés affichés ne correspondent plus.</p>
+<p>Se cambia una NTC por una NTC de otro modelo, sin tocar nada en el controlador. ¿Qué riesgo hay?</p>
+<button type="button" data-right>Una temperatura siempre falsa</button>
+<button type="button">Una entrada analógica quemada</button>
+<button type="button">Ningún efecto en pantalla</button>
+<p class="why">Cada NTC tiene su curva. El controlador sigue convirtiendo los ohmios con la antigua: los grados que muestra ya no corresponden.</p>
 </div>
 <div class="quiz">
-<p>Une PT100 est à 40 °C. Avec 0,385 Ω par degré, quelle résistance ?</p>
+<p>Una PT100 está a 40 °C. Con 0,385 Ω por grado, ¿qué resistencia tiene?</p>
 <button type="button">15,4 Ω</button>
 <button type="button">140 Ω</button>
 <button type="button" data-right>115,4 Ω</button>
-<p class="why">Elle part de 100 Ω à 0 °C et gagne 0,385 Ω par degré : 100 + 40 × 0,385 = 115,4 Ω.</p>
+<p class="why">Parte de 100 Ω a 0 °C y gana 0,385 Ω por grado: 100 + 40 × 0,385 = 115,4 Ω.</p>
 </div>
 <div class="quiz">
-<p>L'automate mesure 1038,5 Ω sur une PT1000, fil négligé. Quelle température ?</p>
+<p>El controlador mide 1038,5 Ω en una PT1000, sin contar el cable. ¿Qué temperatura hay?</p>
 <button type="button" data-right>10 °C</button>
 <button type="button">38,5 °C</button>
 <button type="button">100 °C</button>
-<p class="why">Elle vaut 1000 Ω à 0 °C et gagne 3,85 Ω par degré : 38,5 ÷ 3,85 = 10 °C. Diviser par 0,385 serait la traiter comme une PT100.</p>
+<p class="why">Vale 1000 Ω a 0 °C y gana 3,85 Ω por grado: 38,5 ÷ 3,85 = 10 °C. Dividir entre 0,385 sería tratarla como una PT100.</p>
 </div>
 <div class="quiz">
-<p>Un câble ajoute 4 Ω à une PT1000. Quelle erreur de température, à peu près ?</p>
-<button type="button">Environ 4 °C</button>
-<button type="button" data-right>Environ 1 °C</button>
-<button type="button">Environ 10 °C</button>
-<p class="why">Une PT1000 change de 3,85 Ω par degré : 4 ÷ 3,85, soit environ 1 °C. Les 10 °C seraient l'erreur sur une PT100.</p>
+<p>Un cable añade 4 Ω a una PT1000. ¿Qué error de temperatura produce, más o menos?</p>
+<button type="button">Alrededor de 4 °C</button>
+<button type="button" data-right>Alrededor de 1 °C</button>
+<button type="button">Alrededor de 10 °C</button>
+<p class="why">Una PT1000 cambia 3,85 Ω por grado: 4 ÷ 3,85, es decir, alrededor de 1 °C. Los 10 °C serían el error en una PT100.</p>
 </div>
 <div class="quiz">
-<p>L'automate voit la résistance d'une NTC baisser. Que s'est-il passé ?</p>
-<button type="button" data-right>La température a monté</button>
-<button type="button">La température a baissé</button>
-<button type="button">Le fil s'est coupé</button>
-<p class="why">Une NTC va à l'envers du platine : sa résistance baisse quand la température monte.</p>
+<p>El controlador ve bajar la resistencia de una NTC. ¿Qué ha pasado?</p>
+<button type="button" data-right>La temperatura ha subido</button>
+<button type="button">La temperatura ha bajado</button>
+<button type="button">El cable está cortado</button>
+<p class="why">Una NTC va al revés que el platino: su resistencia baja cuando la temperatura sube.</p>
 </div>
 <div class="quiz">
-<p>Une sonde d'ambiance affiche 27 °C chaque après-midi alors que la pièce reste fraîche. Quelle cause chercher d'abord ?</p>
-<button type="button">Son câble est trop long</button>
-<button type="button" data-right>Elle reçoit le soleil direct</button>
-<button type="button">Elle est posée trop bas</button>
-<p class="why">Une erreur qui revient à heure fixe vient de ce que la sonde reçoit, pas du câble, dont la résistance ne change pas dans la journée. Au soleil, elle mesure autre chose que la pièce.</p>
+<p>Una sonda de ambiente marca 27 °C todas las tardes, aunque la sala sigue fresca. ¿Qué causa hay que buscar primero?</p>
+<button type="button">Su cable es demasiado largo</button>
+<button type="button" data-right>Le da el sol directo</button>
+<button type="button">Está a muy poca altura</button>
+<p class="why">Un error que vuelve a la misma hora viene de lo que recibe la sonda, no del cable, cuya resistencia no cambia a lo largo del día. Al sol, mide otra cosa que la sala.</p>
 </div>
 <div class="quiz">
-<p>Pourquoi une sonde à tige trompe-t-elle juste après une batterie ?</p>
-<button type="button">L'air y est trop rapide</button>
-<button type="button">La batterie fausse sa résistance</button>
-<button type="button" data-right>L'air y circule en couches</button>
-<p class="why">Juste après une batterie, l'air n'est pas mélangé : la tige ne lit qu'une couche. On y pose une sonde moyenne, un capillaire tendu en travers de la gaine.</p>
+<p>¿Por qué engaña una sonda de varilla justo después de una batería?</p>
+<button type="button">El aire va demasiado rápido</button>
+<button type="button">La batería altera su resistencia</button>
+<button type="button" data-right>El aire circula en capas</button>
+<p class="why">Justo después de una batería, el aire no está mezclado: la varilla solo lee una capa. Ahí se pone una sonda de promedio, un capilar tendido a lo ancho del conducto.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

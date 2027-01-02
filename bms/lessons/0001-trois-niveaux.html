@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Les trois niveaux d'une GTB · Learning</title>
+<title>Los tres niveles de un BMS · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -13,93 +13,93 @@
 <main class="canvas">
 
 <p class="crumb"><a href="../../index.html">Learning</a> · BMS · What a BMS Does</p>
-<h1>Les trois niveaux d'une GTB</h1>
-<p class="lede">Ce que tu gagnes : savoir ce que fait une GTB (gestion technique du bâtiment, <i>building management system</i>), placer n'importe quel appareil sur l'un de ses trois niveaux, et dire ce qui circule entre eux.</p>
+<h1>Los tres niveles de un BMS</h1>
+<p class="lede">Lo que ganas: saber qué hace un BMS (<i>building management system</i>, gestión técnica de edificios), situar cualquier aparato en uno de sus tres niveles y decir qué circula entre ellos.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li><b>Terrain</b> : les capteurs mesurent, les actionneurs agissent. Aucun ne décide.</li>
-<li><b>Automatisation</b> : les automates lisent les capteurs, exécutent leur programme et commandent les actionneurs de leur installation.</li>
-<li><b>Gestion</b> : la supervision rassemble les valeurs et les alarmes de tous les automates, les montre à l'exploitant et leur renvoie consignes et horaires.</li>
-<li>Entre terrain et automate voyagent des signaux électriques ; entre automates et supervision, des messages sur un réseau.</li>
+<li><b>Campo</b>: los sensores miden, los actuadores actúan. Ninguno decide.</li>
+<li><b>Automatización</b>: los controladores leen los sensores, ejecutan su programa y mandan sobre los actuadores de su instalación.</li>
+<li><b>Gestión</b>: la supervisión reúne los valores y las alarmas de todos los controladores, se los muestra al operador y les devuelve consignas y horarios.</li>
+<li>Entre el campo y el controlador viajan señales eléctricas; entre los controladores y la supervisión, mensajes por una red.</li>
 </ul>
-<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2210.11726">Li et al., A critical review of cyber-physical security for building automation systems</a> (la section 2 décrit les trois niveaux, <i>management</i>, <i>automation</i> et <i>field</i>, ce que contient chacun et les protocoles qu'on y trouve).</p>
-<p class="cite">Les valeurs de la scène (17 °C, 60 %, 650 ppm) sont un exemple inventé pour montrer qui parle à qui, pas des mesures.</p>
+<p class="cite">Fuente para leer: <a href="https://arxiv.org/abs/2210.11726">Li et al., A critical review of cyber-physical security for building automation systems</a> (la sección 2 describe los tres niveles, <i>management</i>, <i>automation</i> y <i>field</i>, qué contiene cada uno y qué protocolos se encuentran en él).</p>
+<p class="cite">Los valores de la escena (17 °C, 60 %, 650 ppm) son un ejemplo inventado para mostrar quién habla con quién, no mediciones.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>Un détecteur de présence dans un bureau : quel niveau ?</p>
-<button type="button" data-right>Le niveau terrain</button>
-<button type="button">Le niveau automatisation</button>
-<button type="button">Le niveau gestion</button>
-<p class="why">Il mesure quelque chose (quelqu'un est là ou non) et ne décide rien : c'est un capteur, donc le terrain.</p>
+<p>Un detector de presencia en un despacho: ¿qué nivel?</p>
+<button type="button" data-right>El nivel de campo</button>
+<button type="button">El nivel de automatización</button>
+<button type="button">El nivel de gestión</button>
+<p class="why">Mide algo (si hay alguien o no) y no decide nada: es un sensor, así que pertenece al campo.</p>
 </div>
 <div class="quiz">
-<p>L'exploitant change l'horaire de chauffage depuis son écran. Qui ouvre la vanne le matin ?</p>
-<button type="button">La supervision, par le réseau</button>
-<button type="button">La sonde, par son fil</button>
-<button type="button" data-right>Son automate, par un fil</button>
-<p class="why">La supervision envoie l'horaire à l'automate. C'est l'automate, câblé à la vanne, qui lui envoie l'ordre électrique.</p>
+<p>El operador cambia el horario de calefacción desde su pantalla. ¿Quién abre la válvula por la mañana?</p>
+<button type="button">La supervisión, por la red</button>
+<button type="button">La sonda, por su cable</button>
+<button type="button" data-right>Su controlador, por un cable</button>
+<p class="why">La supervisión envía el horario al controlador. Es el controlador, cableado a la válvula, quien le manda la orden eléctrica.</p>
 </div>
 <div class="quiz">
-<p>Une alarme « filtre encrassé » s'affiche à l'écran. Par où est-elle passée ?</p>
-<button type="button">Capteur, puis supervision, puis automate</button>
-<button type="button" data-right>Capteur, puis automate, puis supervision</button>
-<button type="button">Automate, puis capteur, puis supervision</button>
-<p class="why">Le capteur envoie son signal à l'automate ; l'automate en fait une alarme et l'envoie à la supervision par le réseau.</p>
+<p>En la pantalla aparece una alarma de «filtro sucio». ¿Por dónde ha pasado?</p>
+<button type="button">Sensor, luego supervisión, luego controlador</button>
+<button type="button" data-right>Sensor, luego controlador, luego supervisión</button>
+<button type="button">Controlador, luego sensor, luego supervisión</button>
+<p class="why">El sensor envía su señal al controlador; el controlador la convierte en alarma y la envía a la supervisión por la red.</p>
 </div>
 <div class="quiz">
-<p>Le réseau du bâtiment tombe en panne alors qu'une salle est à 18 °C pour une consigne de 21 °C. Que fait la vanne de chauffage ?</p>
-<button type="button" data-right>Son automate continue de l'ouvrir</button>
-<button type="button">Elle se ferme faute d'ordre</button>
-<button type="button">Elle reste figée sans bouger</button>
-<p class="why">L'automate lit la sonde et commande la vanne par des fils, pas par le réseau. La panne ne coupe que ce qui monte vers la supervision et les réglages qui en descendent.</p>
+<p>La red del edificio se cae mientras una sala está a 18 °C con una consigna de 21 °C. ¿Qué hace la válvula de calefacción?</p>
+<button type="button" data-right>Su controlador la sigue abriendo</button>
+<button type="button">Se cierra por faltarle orden</button>
+<button type="button">Se queda quieta sin moverse</button>
+<p class="why">El controlador lee la sonda y manda sobre la válvula por cables, no por la red. La avería solo corta lo que sube a la supervisión y los ajustes que bajan de ella.</p>
 </div>
 <div class="quiz">
-<p>Une installation compte 4 sondes, 2 vannes, 1 ventilateur, 2 automates et 1 écran de supervision. Combien d'appareils sont au niveau terrain ?</p>
-<button type="button">4 appareils</button>
-<button type="button" data-right>7 appareils</button>
-<button type="button">9 appareils</button>
-<p class="why">Le terrain, ce sont les capteurs et les actionneurs : 4 sondes, 2 vannes et 1 ventilateur. Les automates sont un niveau au-dessus.</p>
+<p>Una instalación tiene 4 sondas, 2 válvulas, 1 ventilador, 2 controladores y 1 pantalla de supervisión. ¿Cuántos aparatos están en el nivel de campo?</p>
+<button type="button">4 aparatos</button>
+<button type="button" data-right>7 aparatos</button>
+<button type="button">9 aparatos</button>
+<p class="why">El campo son los sensores y los actuadores: 4 sondas, 2 válvulas y 1 ventilador. Los controladores están un nivel más arriba.</p>
 </div>
 <div class="quiz">
-<p>Un message BACnet passe sur le réseau du bâtiment. Entre quels appareils ?</p>
-<button type="button">Une sonde et son automate</button>
-<button type="button">Un automate et sa vanne</button>
-<button type="button" data-right>Un automate et la supervision</button>
-<p class="why">Entre le terrain et l'automate il n'y a que des signaux électriques. Les messages, dans un langage commun comme BACnet, voyagent entre les automates et la supervision.</p>
+<p>Un mensaje BACnet pasa por la red del edificio. ¿Entre qué aparatos?</p>
+<button type="button">Una sonda y su controlador</button>
+<button type="button">Un controlador y su válvula</button>
+<button type="button" data-right>Un controlador y la supervisión</button>
+<p class="why">Entre el campo y el controlador solo hay señales eléctricas. Los mensajes, en un lenguaje común como BACnet, viajan entre los controladores y la supervisión.</p>
 </div>
 <div class="quiz">
-<p>L'exploitant baisse la consigne d'une salle de 21 à 19 °C depuis son écran. Par où ce réglage part-il ?</p>
-<button type="button" data-right>Par le réseau, vers un automate</button>
-<button type="button">Par un fil, vers la vanne</button>
-<button type="button">Par le réseau, vers la sonde</button>
-<p class="why">La supervision ne parle qu'aux automates, par le réseau. C'est ensuite l'automate qui applique la consigne sur sa vanne.</p>
+<p>El operador baja la consigna de una sala de 21 a 19 °C desde su pantalla. ¿Por dónde sale ese ajuste?</p>
+<button type="button" data-right>Por la red, hacia un controlador</button>
+<button type="button">Por un cable, hacia la válvula</button>
+<button type="button">Por la red, hacia la sonda</button>
+<p class="why">La supervisión solo habla con los controladores, por la red. Después es el controlador quien aplica la consigna a su válvula.</p>
 </div>
 <div class="quiz">
-<p>Une sonde et une vanne ne font pas le même travail, et pourtant elles sont au même niveau. Pourquoi ?</p>
-<button type="button">Toutes deux mesurent la salle</button>
-<button type="button" data-right>Aucune des deux ne décide</button>
-<button type="button">Toutes deux parlent en réseau</button>
-<p class="why">L'une mesure, l'autre agit, mais ni l'une ni l'autre ne décide : c'est ce qui fait le niveau terrain. La décision est dans l'automate.</p>
+<p>Una sonda y una válvula no hacen el mismo trabajo y, sin embargo, están en el mismo nivel. ¿Por qué?</p>
+<button type="button">Las dos miden la sala</button>
+<button type="button" data-right>Ninguna de las dos decide</button>
+<button type="button">Las dos hablan en red</button>
+<p class="why">Una mide y la otra actúa, pero ninguna decide: eso es lo que define el nivel de campo. La decisión está en el controlador.</p>
 </div>
 <div class="quiz">
-<p>Un automate lit 3 sondes et commande 2 vannes. Combien de signaux électriques le relient au terrain ?</p>
-<button type="button">1 signal</button>
-<button type="button">3 signaux</button>
-<button type="button" data-right>5 signaux</button>
-<p class="why">Un fil par mesure ou par ordre : 3 mesures qui montent et 2 ordres qui descendent. Le lien unique, c'est le réseau, de l'autre côté de l'automate.</p>
+<p>Un controlador lee 3 sondas y manda sobre 2 válvulas. ¿Cuántas señales eléctricas lo unen al campo?</p>
+<button type="button">1 señal</button>
+<button type="button">3 señales</button>
+<button type="button" data-right>5 señales</button>
+<p class="why">Un cable por medida o por orden: 3 medidas que suben y 2 órdenes que bajan. El enlace único es la red, al otro lado del controlador.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

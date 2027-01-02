@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Modbus : les quatre tables · Learning</title>
+<title>Modbus: las cuatro tablas · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -13,97 +13,97 @@
 <main class="canvas">
 
 <p class="crumb"><a href="../../index.html">Learning</a> · BMS · Protocols: Modbus</p>
-<h1>Modbus : les quatre tables</h1>
-<p class="lede">Ce que tu gagnes : devant une ligne d'une table de registres, dire dans laquelle des quatre tables Modbus elle se trouve, quel code fonction la lit ou l'écrit, et comprendre un refus de l'esclave.</p>
+<h1>Modbus: las cuatro tablas</h1>
+<p class="lede">Lo que ganas: ante una línea de una tabla de registros, decir en cuál de las cuatro tablas Modbus está, qué código de función la lee o la escribe, y entender un rechazo del esclavo.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li>Un esclave Modbus range ses données dans <b>quatre tables</b>, triées par deux questions : un bit ou 16 bits, lecture seule ou lecture et écriture.</li>
-<li><b>Discrete Inputs</b> : 1 bit, lecture seule. Lu par <b>02</b>.</li>
-<li><b>Coils</b> : 1 bit, lecture et écriture. Lu par <b>01</b>, écrit par <b>05</b> (un seul) ou <b>15</b> (plusieurs).</li>
-<li><b>Input Registers</b> : 16 bits, lecture seule. Lu par <b>04</b>.</li>
-<li><b>Holding Registers</b> : 16 bits, lecture et écriture. Lu par <b>03</b>, écrit par <b>06</b> (un seul) ou <b>16</b> (plusieurs).</li>
-<li>Chaque table a sa numérotation à partir de 0 : une adresse ne veut rien dire sans le <b>code fonction</b>, qui choisit la table.</li>
-<li>Un refus est une réponse : code fonction + 80 en hexadécimal, puis un code d'exception (02 = adresse inconnue dans cette table).</li>
-<li>Rien n'oblige un appareil à séparer les quatre tables : la spécification admet qu'elles recouvrent la même mémoire. Seule la table du fabricant dit ce qu'il a fait.</li>
+<li>Un esclavo Modbus guarda sus datos en <b>cuatro tablas</b>, ordenadas por dos preguntas: un bit o 16 bits, solo lectura o lectura y escritura.</li>
+<li><b>Discrete Inputs</b> (entradas discretas): 1 bit, solo lectura. Se lee con <b>02</b>.</li>
+<li><b>Coils</b> (bobinas): 1 bit, lectura y escritura. Se lee con <b>01</b>, se escribe con <b>05</b> (uno solo) o <b>15</b> (varios).</li>
+<li><b>Input Registers</b> (registros de entrada): 16 bits, solo lectura. Se lee con <b>04</b>.</li>
+<li><b>Holding Registers</b> (registros de retención): 16 bits, lectura y escritura. Se lee con <b>03</b>, se escribe con <b>06</b> (uno solo) o <b>16</b> (varios).</li>
+<li>Cada tabla tiene su numeración a partir de 0: una dirección no significa nada sin el <b>código de función</b>, que elige la tabla.</li>
+<li>Un rechazo es una respuesta: código de función + 80 en hexadecimal, y luego un código de excepción (02 = dirección desconocida en esa tabla).</li>
+<li>Nada obliga a un equipo a separar las cuatro tablas: la especificación admite que cubran la misma memoria. Solo la tabla del fabricante dice lo que ha hecho.</li>
 </ul>
-<p class="cite">Source à lire : la <a href="https://www.modbus.org/file/secure/modbusprotocolspecification.pdf">spécification du protocole d'application Modbus</a>, sur la page des <a href="https://www.modbus.org/modbus-specifications">spécifications</a> de la Modbus Organization (le modèle de données à quatre tables et leur accès ; les codes fonction 01, 02, 03, 04, 05, 06, 15 et 16 ; les valeurs FF 00 et 00 00 du code 05 ; l'adressage à partir de 0 ; la réponse d'exception et le code 02).</p>
-<p class="cite">Le régulateur, ses quatre points et leurs valeurs (215, 220) sont un exemple inventé. Hors de cette spécification, savoir du métier : beaucoup de tables de fabricants notent la table par un premier chiffre (0 coils, 1 discrete inputs, 3 input registers, 4 holding registers), d'où des numéros comme 40001 pour le premier holding register.</p>
+<p class="cite">Fuente para leer: la <a href="https://www.modbus.org/file/secure/modbusprotocolspecification.pdf">especificación del protocolo de aplicación Modbus</a>, en la página de <a href="https://www.modbus.org/modbus-specifications">especificaciones</a> de la Modbus Organization (el modelo de datos de cuatro tablas y su acceso; los códigos de función 01, 02, 03, 04, 05, 06, 15 y 16; los valores FF 00 y 00 00 del código 05; el direccionamiento a partir de 0; la respuesta de excepción y el código 02).</p>
+<p class="cite">El controlador, sus cuatro puntos y sus valores (215, 220) son un ejemplo inventado. Fuera de esa especificación, conocimiento del oficio: muchas tablas de fabricantes indican la tabla con una primera cifra (0 coils, 1 discrete inputs, 3 input registers, 4 holding registers), de ahí números como 40001 para el primer holding register.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>La table du fabricant range une température mesurée dans les Input Registers. Quel code fonction la lit ?</p>
-<button type="button">Le code fonction 03</button>
-<button type="button" data-right>Le code fonction 04</button>
-<button type="button">Le code fonction 02</button>
-<p class="why">04 lit les Input Registers. 03 lirait la même adresse dans les Holding Registers, donc une autre valeur, ou une exception.</p>
+<p>La tabla del fabricante pone una temperatura medida en los Input Registers. ¿Qué código de función la lee?</p>
+<button type="button">El código de función 03</button>
+<button type="button" data-right>El código de función 04</button>
+<button type="button">El código de función 02</button>
+<p class="why">04 lee los Input Registers. 03 leería la misma dirección en los Holding Registers, es decir, otro valor o una excepción.</p>
 </div>
 <div class="quiz">
-<p>Tu veux démarrer un ventilateur commandé par un coil. Qu'envoie le maître ?</p>
-<button type="button" data-right>Code 05, valeur FF 00</button>
-<button type="button">Code 06, valeur 00 01</button>
-<button type="button">Code 01, valeur FF 00</button>
-<p class="why">05 écrit un seul coil, et ON s'écrit FF 00. 06 écrit un registre de 16 bits ; 01 ne fait que lire.</p>
+<p>Quieres poner en marcha un ventilador mandado por un coil. ¿Qué envía el maestro?</p>
+<button type="button" data-right>Código 05, valor FF 00</button>
+<button type="button">Código 06, valor 00 01</button>
+<button type="button">Código 01, valor FF 00</button>
+<p class="why">05 escribe un solo coil, y ON se escribe FF 00. 06 escribe un registro de 16 bits; 01 solo lee.</p>
 </div>
 <div class="quiz">
-<p>Le maître envoie le code 03 et reçoit « 83 02 ». Que s'est-il passé ?</p>
-<button type="button">Le CRC du message était faux</button>
-<button type="button">L'esclave a mis trop de temps</button>
-<button type="button" data-right>L'adresse n'existe pas dans la table</button>
-<p class="why">83, c'est 03 + 80 : une exception. Le code 02 dit que l'adresse demandée n'est pas dans cette table. Un CRC faux ou un esclave lent ne donnent aucune réponse.</p>
+<p>El maestro envía el código 03 y recibe «83 02». ¿Qué ha pasado?</p>
+<button type="button">El CRC del mensaje era erróneo</button>
+<button type="button">El esclavo ha tardado demasiado tiempo</button>
+<button type="button" data-right>Esa dirección falta en la tabla</button>
+<p class="why">83 es 03 + 80: una excepción. El código 02 dice que la dirección pedida no está en esa tabla. Un CRC erróneo o un esclavo lento no dan ninguna respuesta.</p>
 </div>
 <div class="quiz">
-<p>La table du fabricant liste « alarme filtre encrassé » : un bit que le maître ne peut que lire. Quel code fonction le lit ?</p>
-<button type="button" data-right>Le code 02</button>
-<button type="button">Le code 01</button>
-<button type="button">Le code 04</button>
-<p class="why">Un bit en lecture seule est dans les Discrete Inputs, lus par 02. 01 lit les coils, 04 des mots de 16 bits.</p>
+<p>La tabla del fabricante incluye «alarma de filtro sucio»: un bit que el maestro solo puede leer. ¿Qué código de función lo lee?</p>
+<button type="button" data-right>El código 02</button>
+<button type="button">El código 01</button>
+<button type="button">El código 04</button>
+<p class="why">Un bit de solo lectura está en los Discrete Inputs, que se leen con 02. 01 lee los coils; 04, palabras de 16 bits.</p>
 </div>
 <div class="quiz">
-<p>Le maître écrit un registre avec le code 06, à une adresse que la table ne contient pas. Que répond l'esclave ?</p>
-<button type="button">06 puis 80</button>
-<button type="button" data-right>86 puis 02</button>
-<button type="button">80 puis 06</button>
-<p class="why">Une exception : le code fonction augmenté de 80 en hexadécimal, donc 86, puis le code d'exception 02, adresse inconnue.</p>
+<p>El maestro escribe un registro con el código 06, en una dirección que la tabla no contiene. ¿Qué responde el esclavo?</p>
+<button type="button">06 y luego 80</button>
+<button type="button" data-right>86 y luego 02</button>
+<button type="button">80 y luego 06</button>
+<p class="why">Una excepción: el código de función más 80 en hexadecimal, es decir 86, y luego el código de excepción 02, dirección desconocida.</p>
 </div>
 <div class="quiz">
-<p>Tu veux écrire trois consignes d'un seul message. Quel code fonction ?</p>
-<button type="button">Le code 06</button>
-<button type="button">Le code 15</button>
-<button type="button" data-right>Le code 16</button>
-<p class="why">Une consigne est un Holding Register : 16 en écrit plusieurs d'un coup. 06 n'en écrit qu'un, et 15 écrit des coils, des bits.</p>
+<p>Quieres escribir tres consignas con un solo mensaje. ¿Qué código de función usas?</p>
+<button type="button">El código 06</button>
+<button type="button">El código 15</button>
+<button type="button" data-right>El código 16</button>
+<p class="why">Una consigna es un Holding Register: 16 escribe varios de una vez. 06 solo escribe uno, y 15 escribe coils, que son bits.</p>
 </div>
 <div class="quiz">
-<p>Le maître lit l'adresse 0 avec le code 03 et obtient 220, puis avec le code 04 et obtient 215. Y a-t-il une erreur ?</p>
-<button type="button">Oui, l'esclave est en défaut</button>
-<button type="button" data-right>Non, ce sont deux tables</button>
-<button type="button">Oui, le bus est perturbé</button>
-<p class="why">Chaque table a sa numérotation : l'adresse 0 des Holding Registers et l'adresse 0 des Input Registers sont deux cases différentes.</p>
+<p>El maestro lee la dirección 0 con el código 03 y obtiene 220; luego la lee con el código 04 y obtiene 215. ¿Hay un error?</p>
+<button type="button">Sí, el esclavo está averiado</button>
+<button type="button" data-right>No, son dos tablas distintas</button>
+<button type="button">Sí, el bus tiene interferencias</button>
+<p class="why">Cada tabla tiene su numeración: la dirección 0 de los Holding Registers y la dirección 0 de los Input Registers son dos casillas diferentes.</p>
 </div>
 <div class="quiz">
-<p>Un appareil rend la même valeur à la même adresse avec 03 et avec 04. Est-ce contraire à Modbus ?</p>
-<button type="button">Oui, chaque table a sa mémoire</button>
-<button type="button">Oui, 04 doit lever une exception</button>
-<button type="button" data-right>Non, les tables peuvent se recouvrir</button>
-<p class="why">La spécification admet que les quatre tables recouvrent la même mémoire. Seule la table du fabricant dit ce qu'il a fait.</p>
+<p>Un equipo devuelve el mismo valor en la misma dirección con 03 y con 04. ¿Va eso contra Modbus?</p>
+<button type="button">Sí, cada tabla tiene su memoria</button>
+<button type="button">Sí, 04 debe dar una excepción</button>
+<button type="button" data-right>No, las tablas se pueden solapar</button>
+<p class="why">La especificación admite que las cuatro tablas cubran la misma memoria. Solo la tabla del fabricante dice lo que ha hecho.</p>
 </div>
 <div class="quiz">
-<p>Le maître reçoit une exception 02 à chaque lecture d'un point. Où cherches-tu ?</p>
-<button type="button" data-right>Dans l'adresse ou le code</button>
-<button type="button">Dans le câblage du bus</button>
-<button type="button">Dans la vitesse de transmission</button>
-<p class="why">L'esclave a répondu : le bus marche. C'est la question qui vise la mauvaise case, par son adresse ou par son code fonction, donc sa table.</p>
+<p>El maestro recibe una excepción 02 cada vez que lee un punto. ¿Dónde buscas?</p>
+<button type="button" data-right>En la dirección o el código</button>
+<button type="button">En el cableado del propio bus</button>
+<button type="button">En la velocidad de la transmisión</button>
+<p class="why">El esclavo ha respondido: el bus funciona. Es la pregunta la que apunta a la casilla equivocada, por su dirección o por su código de función, es decir, su tabla.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BACnet MS/TP : le jeton sur RS-485 · Learning</title>
+<title>BACnet MS/TP: el testigo en RS-485 · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -13,97 +13,97 @@
 <main class="canvas">
 
 <p class="crumb"><a href="../../index.html">Learning</a> · BMS · Protocols: BACnet</p>
-<h1>BACnet MS/TP : le jeton sur RS-485</h1>
-<p class="lede">Ce que tu gagnes : dire qui a le droit de parler sur un bus BACnet MS/TP, comment un appareil entre dans le tour, et quels réglages (adresses MAC, Max_Master, Max_Info_Frames) le ralentissent.</p>
+<h1>BACnet MS/TP: el testigo en RS-485</h1>
+<p class="lede">Lo que ganas: decir quién tiene derecho a hablar en un bus BACnet MS/TP, cómo entra un equipo en el turno, y qué ajustes (direcciones MAC, Max_Master, Max_Info_Frames) lo ralentizan.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li><b>MS/TP</b> est BACnet sur une paire RS-485. Plusieurs maîtres s'y partagent la parole grâce à un <b>jeton</b> : seul son détenteur peut commencer un échange.</li>
-<li>Le jeton passe de maître en maître dans l'ordre des <b>adresses MAC</b>, puis revient au premier. L'ordre sur le câble n'y change rien.</li>
-<li>Adresses : un octet. <b>0 à 127</b> pour les maîtres ; un esclave peut aussi prendre une adresse au-dessus de 127 ; <b>255</b> est l'adresse de diffusion. Chaque adresse est unique sur le segment.</li>
-<li>Un <b>esclave</b> ne reçoit jamais le jeton : il répond quand un maître l'interroge, rien de plus.</li>
-<li><b>Max_Info_Frames</b> : combien de trames un maître émet avant de passer le jeton.</li>
-<li><b>Poll For Master</b> : l'appel par lequel un maître cherche son successeur ; c'est ainsi qu'un nouvel appareil entre dans l'anneau et qu'un appareil disparu en sort.</li>
-<li><b>Max_Master</b> : la plus haute adresse où chercher. Des adresses sans trous à partir de 0 et un Max_Master ajusté évitent des appels inutiles.</li>
-<li>Même vitesse sur tous les appareils ; le format est fixe : 8 bits de données, pas de parité, 1 bit de stop.</li>
+<li><b>MS/TP</b> es BACnet sobre un par RS-485. Varios maestros se reparten la palabra gracias a un <b>testigo</b> (<i>token</i>): solo quien lo tiene puede empezar un intercambio.</li>
+<li>El testigo pasa de maestro en maestro por orden de <b>direcciones MAC</b>, y luego vuelve al primero. El orden en el cable no cambia nada.</li>
+<li>Direcciones: un byte. <b>0 a 127</b> para los maestros; un esclavo también puede tomar una dirección por encima de 127; <b>255</b> es la dirección de difusión. Cada dirección es única en el segmento.</li>
+<li>Un <b>esclavo</b> no recibe nunca el testigo: responde cuando un maestro lo interroga, y nada más.</li>
+<li><b>Max_Info_Frames</b>: cuántas tramas transmite un maestro antes de pasar el testigo.</li>
+<li><b>Poll For Master</b>: la llamada con la que un maestro busca a su sucesor; así entra en el anillo un equipo nuevo y sale uno que ha desaparecido.</li>
+<li><b>Max_Master</b>: la dirección más alta en la que buscar. Unas direcciones sin huecos a partir de 0 y un Max_Master ajustado evitan llamadas inútiles.</li>
+<li>La misma velocidad en todos los equipos; el formato es fijo: 8 bits de datos, sin paridad, 1 bit de parada.</li>
 </ul>
-<p class="cite">Sources à lire : <a href="https://infosys.beckhoff.com/content/1033/el6861/4104700811.html">Configuration of the MS/TP Supplement</a>, documentation publique d'un fabricant pour sa borne MS/TP (le jeton passé d'appareil en appareil, l'obligation de le passer, Poll For Master, maîtres et esclaves, un esclave ne peut pas utiliser Who-Is, adresses 0 à 127 pour les maîtres et 255 pour la diffusion, 8-N-1, Max_Info_Frames à 1 conseillé pour les appareils ordinaires et 20 par défaut pour cette borne, Max_Master à 127 quand il n'est pas réglable) ; et <a href="https://www.ccontrols.com/pdf/CC_Essentials76_09.pdf">Applying BACnet Routers in the Field</a>, note technique publique d'un fabricant de routeurs (adresses au-dessus de 127 réservées aux esclaves, Max Masters à 127 par défaut, 32 charges par segment RS-485). La norme ASHRAE 135 est payante : ces deux documents disent ce qu'elle fixe.</p>
-<p class="cite">Les cinq appareils et leurs adresses sont un exemple inventé. Le bus RS-485 lui-même (câblage en chaîne, terminaisons) est dans la leçon Networking « RS-485 : un maître, des esclaves ».</p>
+<p class="cite">Fuentes para leer: <a href="https://infosys.beckhoff.com/content/1033/el6861/4104700811.html">Configuration of the MS/TP Supplement</a>, documentación pública de un fabricante para su borna MS/TP (el testigo que pasa de equipo en equipo, la obligación de pasarlo, Poll For Master, maestros y esclavos, un esclavo no puede usar Who-Is, direcciones 0 a 127 para los maestros y 255 para la difusión, 8-N-1, Max_Info_Frames a 1 aconsejado para los equipos corrientes y 20 por defecto en esta borna, Max_Master a 127 cuando no se puede ajustar); y <a href="https://www.ccontrols.com/pdf/CC_Essentials76_09.pdf">Applying BACnet Routers in the Field</a>, nota técnica pública de un fabricante de routers (direcciones por encima de 127 reservadas a los esclavos, Max Masters a 127 por defecto, 32 cargas por segmento RS-485). La norma ASHRAE 135 es de pago: estos dos documentos dicen lo que fija.</p>
+<p class="cite">Los cinco equipos y sus direcciones son un ejemplo inventado. El propio bus RS-485 (cableado en cadena, terminaciones) está en la lección de Networking «RS-485 : un maître, des esclaves», en francés.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>Le maître MAC 1 a une valeur à demander, mais le jeton est chez le MAC 0. Que fait-il ?</p>
-<button type="button">Il émet au premier silence du bus</button>
-<button type="button">Il demande le jeton au MAC 0</button>
-<button type="button" data-right>Il attend que le jeton lui arrive</button>
-<p class="why">Seul le détenteur du jeton commence un échange. Le MAC 1 attend son tour : le MAC 0 est obligé de lui passer le jeton après ses trames.</p>
+<p>El maestro MAC 1 tiene un valor que pedir, pero el testigo lo tiene el MAC 0. ¿Qué hace?</p>
+<button type="button">Transmite en el primer silencio del bus</button>
+<button type="button">Le pide el testigo al MAC 0</button>
+<button type="button" data-right>Espera a que le llegue el testigo</button>
+<p class="why">Solo quien tiene el testigo empieza un intercambio. El MAC 1 espera su turno: el MAC 0 está obligado a pasarle el testigo después de sus tramas.</p>
 </div>
 <div class="quiz">
-<p>Sur un segment, les maîtres ont les adresses 0, 1, 2 et 90. Quel réglage fait perdre du temps de bus ?</p>
-<button type="button" data-right>Le trou entre 2 et 90</button>
-<button type="button">Le maître placé à l'adresse 0</button>
-<button type="button">Le jeton qui revient à 0</button>
-<p class="why">Le maître 2 doit chercher un successeur dans tout le trou, avec des Poll For Master sans réponse. Des adresses qui se suivent l'évitent.</p>
+<p>En un segmento, los maestros tienen las direcciones 0, 1, 2 y 90. ¿Qué hace perder tiempo de bus?</p>
+<button type="button" data-right>El hueco entre 2 y 90</button>
+<button type="button">El maestro en la dirección 0</button>
+<button type="button">El testigo que vuelve a 0</button>
+<p class="why">El maestro 2 tiene que buscar un sucesor en todo el hueco, con Poll For Master sin respuesta. Unas direcciones consecutivas lo evitan.</p>
 </div>
 <div class="quiz">
-<p>Une sonde MS/TP configurée en esclave peut-elle annoncer sa présence toute seule ?</p>
-<button type="button">Oui, quand elle reçoit le jeton</button>
-<button type="button" data-right>Non, elle répond seulement aux questions</button>
-<button type="button">Oui, avec un Who-Is en diffusion</button>
-<p class="why">Un esclave n'a jamais le jeton et n'émet que pour répondre. Il faut donc le déclarer à la main chez le maître qui l'interroge.</p>
+<p>¿Puede una sonda MS/TP configurada como esclavo anunciar su presencia por sí sola?</p>
+<button type="button">Sí, cuando recibe el testigo</button>
+<button type="button" data-right>No, solo responde a preguntas</button>
+<button type="button">Sí, con un Who-Is difundido</button>
+<p class="why">Un esclavo no tiene nunca el testigo y solo transmite para responder. Por eso hay que declararlo a mano en el maestro que lo interroga.</p>
 </div>
 <div class="quiz">
-<p>Sur un segment : maîtres aux MAC 3, 7, 12 et 20, et un esclave au MAC 15. Le 12 a fini son échange. À qui passe-t-il le jeton ?</p>
-<button type="button" data-right>Au MAC 20</button>
-<button type="button">Au MAC 15</button>
-<button type="button">Au MAC 3</button>
-<p class="why">Au maître d'adresse suivante. Le 15 est un esclave : il ne fait pas partie de l'anneau et ne reçoit jamais le jeton.</p>
+<p>En un segmento hay maestros en los MAC 3, 7, 12 y 20, y un esclavo en el MAC 15. El 12 ha terminado su intercambio. ¿A quién le pasa el testigo?</p>
+<button type="button" data-right>Al MAC 20</button>
+<button type="button">Al MAC 15</button>
+<button type="button">Al MAC 3</button>
+<p class="why">Al maestro con la dirección siguiente. El 15 es un esclavo: no forma parte del anillo y no recibe nunca el testigo.</p>
 </div>
 <div class="quiz">
-<p>Six maîtres occupent les adresses 0 à 5, sans trou. Quel Max_Master supprime les appels inutiles ?</p>
-<button type="button">La valeur 6</button>
-<button type="button" data-right>La valeur 5</button>
-<button type="button">La valeur 127</button>
-<p class="why">Max_Master se règle sur la plus haute adresse utilisée, ici 5 : six appareils, mais numérotés à partir de 0.</p>
+<p>Seis maestros ocupan las direcciones 0 a 5, sin huecos. ¿Qué Max_Master elimina las llamadas inútiles?</p>
+<button type="button">El valor 6</button>
+<button type="button" data-right>El valor 5</button>
+<button type="button">El valor 127</button>
+<p class="why">Max_Master se ajusta a la dirección más alta utilizada, aquí 5: seis equipos, pero numerados a partir de 0.</p>
 </div>
 <div class="quiz">
-<p>Un régulateur a Max_Info_Frames à 1 et trois questions à poser. Combien de fois doit-il recevoir le jeton ?</p>
-<button type="button">Une fois</button>
-<button type="button" data-right>Trois fois</button>
-<button type="button">Deux fois</button>
-<p class="why">Une seule trame par détention du jeton : après chaque question il doit le passer, et attendre qu'il refasse le tour.</p>
+<p>Un controlador tiene Max_Info_Frames a 1 y tres preguntas que hacer. ¿Cuántas veces tiene que recibir el testigo?</p>
+<button type="button">Una vez</button>
+<button type="button" data-right>Tres veces</button>
+<button type="button">Dos veces</button>
+<p class="why">Una sola trama cada vez que tiene el testigo: después de cada pregunta debe pasarlo y esperar a que dé otra vuelta.</p>
 </div>
 <div class="quiz">
-<p>Un régulateur qui doit être maître reçoit l'adresse MAC 140. Qu'est-ce qui cloche ?</p>
-<button type="button">L'adresse 140 sert de diffusion</button>
-<button type="button">Les maîtres commencent à 128</button>
-<button type="button" data-right>Un maître va jusqu'à 127</button>
-<p class="why">Les maîtres prennent les adresses 0 à 127. Au-dessus, seul un esclave peut s'installer ; la diffusion, c'est 255.</p>
+<p>Un controlador que debe ser maestro recibe la dirección MAC 140. ¿Qué es lo que falla?</p>
+<button type="button">La dirección 140 es de difusión</button>
+<button type="button">Los maestros empiezan en la 128</button>
+<button type="button" data-right>Un maestro llega hasta la 127</button>
+<p class="why">Los maestros toman las direcciones 0 a 127. Por encima solo puede instalarse un esclavo; la difusión es la 255.</p>
 </div>
 <div class="quiz">
-<p>Un nouveau maître est mis sous tension. Comment entre-t-il dans le tour du jeton ?</p>
-<button type="button">Il prend le jeton au premier silence</button>
-<button type="button">Il lance un Who-Is sur le bus</button>
-<button type="button" data-right>Il répond à un Poll For Master</button>
-<p class="why">Sans jeton il ne peut rien commencer. Il attend qu'un maître cherche son successeur par un Poll For Master, et il y répond.</p>
+<p>Se da tensión a un maestro nuevo. ¿Cómo entra en el turno del testigo?</p>
+<button type="button">Toma el testigo al primer silencio</button>
+<button type="button">Lanza un Who-Is por el bus</button>
+<button type="button" data-right>Responde a un Poll For Master</button>
+<p class="why">Sin testigo no puede empezar nada. Espera a que un maestro busque a su sucesor con un Poll For Master, y responde.</p>
 </div>
 <div class="quiz">
-<p>Le câble relie, dans l'ordre, les maîtres MAC 4, 1, 3 et 2. Dans quel ordre le jeton circule-t-il ?</p>
+<p>El cable une, por este orden, los maestros MAC 4, 1, 3 y 2. ¿En qué orden circula el testigo?</p>
 <button type="button" data-right>1, 2, 3, 4</button>
 <button type="button">4, 1, 3, 2</button>
 <button type="button">4, 3, 2, 1</button>
-<p class="why">Le jeton suit l'ordre croissant des adresses MAC, puis revient au premier. La place sur le câble n'y change rien.</p>
+<p class="why">El testigo sigue el orden creciente de las direcciones MAC, y luego vuelve al primero. El sitio en el cable no cambia nada.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

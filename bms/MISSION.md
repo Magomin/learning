@@ -15,7 +15,7 @@ Inférences, à confirmer avec lui :
 ## Constraints
 - Il apprend mieux avec une scène pas à pas qu'avec de la prose (2027-01-01). Une leçon = un mécanisme, 5 à 10 étapes.
 - Les leçons se lisent sur son téléphone : https://magomin.github.io/learning/.
-- En français, tutoiement, termes techniques gardés en anglais.
+- En español de España, de tú, con el vocabulario del oficio en español (Matthieu, 2027-01-02 : « il faut que j'aie le vocabulaire en espagnol »). Le glossaire est dans `NOTES.md` ; les noms propres aux protocoles (Who-Is, Present_Value, function code) restent en anglais.
 - Le dépôt est public : uniquement du savoir général tiré de sources publiques. Rien de propre à une entreprise ou à un client.
 - Cinq autres sujets avancent en parallèle (AI Engineering, System design, Algorithms, Operating systems, Networking) : des leçons courtes. Le sujet Networking porte les bases réseau dont BACnet/IP et Modbus TCP ont besoin.
 

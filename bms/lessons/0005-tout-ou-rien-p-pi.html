@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tout ou rien, P, PI · Learning</title>
+<title>Todo o nada, P, PI · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -13,93 +13,93 @@
 <main class="canvas">
 
 <p class="crumb"><a href="../../index.html">Learning</a> · BMS · Control Loops</p>
-<h1>Tout ou rien, P, PI</h1>
-<p class="lede">Ce que tu gagnes : reconnaître trois règles de régulation à la forme de leur courbe, et dire pourquoi le proportionnel seul s'arrête sous la consigne alors que le PI l'atteint.</p>
+<h1>Todo o nada, P, PI</h1>
+<p class="lede">Lo que ganas: reconocer tres reglas de control por la forma de su curva y decir por qué el proporcional solo se queda por debajo de la consigna mientras que el PI la alcanza.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li><b>Tout ou rien</b> (<i>on/off</i>) : ouvert en grand ou fermé. La mesure tourne autour de la consigne sans s'y poser, et l'actionneur commute sans fin.</li>
-<li><b>Proportionnel</b> (P) : la sortie suit l'écart. C'est doux, mais il faut un écart pour ouvrir : la mesure se stabilise à côté de la consigne. Cet écart qui reste s'appelle l'<i>offset</i>.</li>
-<li><b>Intégrale</b> (I) : une part qui grandit tant qu'il reste un écart. Ajoutée au proportionnel (<b>PI</b>), elle pousse la sortie jusqu'à ce que l'écart soit nul.</li>
-<li>À la consigne, la part P vaut 0 : c'est la part I qui tient la vanne ouverte.</li>
+<li><b>Todo o nada</b> (<i>on/off</i>): abierto del todo o cerrado. La medida oscila alrededor de la consigna sin asentarse en ella, y el actuador conmuta sin parar.</li>
+<li><b>Proporcional</b> (P): la salida sigue al error. Es suave, pero hace falta un error para abrir: la medida se estabiliza al lado de la consigna. Ese error que queda se llama <b>error permanente</b> u <i>offset</i>.</li>
+<li><b>Integral</b> (I): una parte que crece mientras queda error. Sumada al proporcional (<b>PI</b>), empuja la salida hasta que el error es nulo.</li>
+<li>En la consigna, la parte P vale 0: es la parte I la que mantiene abierta la válvula.</li>
 </ul>
-<p class="cite">Source à lire : <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (chapitre 29 : 29.1 la boucle, 29.3 le tout ou rien et ses oscillations, 29.4 à 29.6 le proportionnel, l'écart qu'il laisse et l'intégrale qui le supprime).</p>
-<p class="cite">Toutes les températures de la scène sont un exemple inventé, calculé sur une pièce imaginaire : elle se stabilise à 15 °C plus 0,1 °C par pour cent de vanne, et le réglage proportionnel vaut 30 % par degré.</p>
+<p class="cite">Fuente para leer: <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (capítulo 29: 29.1 el lazo, 29.3 el todo o nada y sus oscilaciones, 29.4 a 29.6 el proporcional, el error que deja y la integral que lo elimina).</p>
+<p class="cite">Todas las temperaturas de la escena son un ejemplo inventado, calculado con una sala imaginaria: se estabiliza a 15 °C más 0,1 °C por cada uno por ciento de válvula, y el ajuste proporcional vale un 30 % por grado.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>Un thermostat tout ou rien règle une pièce. Que fait la température ?</p>
-<button type="button">Elle s'arrête pile sur la consigne</button>
-<button type="button">Elle reste toujours sous la consigne</button>
-<button type="button" data-right>Elle oscille autour de la consigne</button>
-<p class="why">Il n'a que deux positions : trop de chaleur, puis plus du tout. La température monte, dépasse, redescend, et recommence.</p>
+<p>Un termostato todo o nada regula una sala. ¿Qué hace la temperatura?</p>
+<button type="button">Se detiene justo en la consigna</button>
+<button type="button">Se queda siempre bajo la consigna</button>
+<button type="button" data-right>Oscila sin parar alrededor de ella</button>
+<p class="why">Solo tiene dos posiciones: demasiado calor y luego ninguno. La temperatura sube, se pasa, vuelve a bajar y empieza otra vez.</p>
 </div>
 <div class="quiz">
-<p>En proportionnel seul, pourquoi la pièce se stabilise-t-elle sous la consigne ?</p>
-<button type="button" data-right>Sans écart, la vanne se ferme</button>
-<button type="button">La vanne est vraiment trop petite</button>
-<button type="button">La sonde mesure avec du retard</button>
-<p class="why">L'ouverture est proportionnelle à l'écart. Écart nul, ouverture nulle : la pièce s'arrête là où l'écart ouvre juste assez la vanne.</p>
+<p>Con solo proporcional, ¿por qué se estabiliza la sala por debajo de la consigna?</p>
+<button type="button" data-right>Sin error, la válvula se cierra</button>
+<button type="button">La válvula es realmente demasiado pequeña</button>
+<button type="button">La sonda mide con cierto retraso</button>
+<p class="why">La apertura es proporcional al error. Error nulo, apertura nula: la sala se detiene donde el error abre la válvula lo justo.</p>
 </div>
 <div class="quiz">
-<p>Que fait la part intégrale tant qu'il reste un écart ?</p>
-<button type="button">Elle revient à zéro</button>
-<button type="button" data-right>Elle continue de grandir</button>
-<button type="button">Elle garde sa valeur</button>
-<p class="why">Elle additionne l'écart au fil du temps. Elle ne se fige que quand l'écart est nul, c'est-à-dire à la consigne.</p>
+<p>¿Qué hace la parte integral mientras queda error?</p>
+<button type="button">Vuelve a cero</button>
+<button type="button" data-right>Crece sin parar</button>
+<button type="button">Conserva su valor</button>
+<p class="why">Va sumando el error a lo largo del tiempo. Solo se queda fija cuando el error es nulo, es decir, en la consigna.</p>
 </div>
 <div class="quiz">
-<p>Un régulateur proportionnel est réglé à 20 % de vanne par degré. Il manque 2,5 °C dans la pièce. Quelle ouverture ?</p>
+<p>Un controlador proporcional está ajustado al 20 % de válvula por grado. En la sala faltan 2,5 °C. ¿Qué apertura?</p>
 <button type="button">20 %</button>
 <button type="button">25 %</button>
 <button type="button" data-right>50 %</button>
-<p class="why">La sortie suit l'écart : 2,5 × 20 = 50 %.</p>
+<p class="why">La salida sigue al error: 2,5 × 20 = 50 %.</p>
 </div>
 <div class="quiz">
-<p>Une pièce est à 15 °C vanne fermée et gagne 0,1 °C par pour cent de vanne. Consigne 21 °C, P seul réglé à 50 % par degré. Où se stabilise-t-elle ?</p>
+<p>Una sala está a 15 °C con la válvula cerrada y gana 0,1 °C por cada uno por ciento de válvula. Consigna 21 °C, solo P, ajustado al 50 % por grado. ¿Dónde se estabiliza?</p>
 <button type="button" data-right>20 °C</button>
 <button type="button">21 °C</button>
 <button type="button">19,5 °C</button>
-<p class="why">À 20 °C l'écart vaut 1 °C, donc 50 % de vanne, et 50 % tiennent justement 15 + 5 = 20 °C. À 21 °C l'écart serait nul et la vanne fermée : l'<i>offset</i> reste.</p>
+<p class="why">A 20 °C el error vale 1 °C, es decir, 50 % de válvula, y ese 50 % mantiene justo 15 + 5 = 20 °C. A 21 °C el error sería nulo y la válvula estaría cerrada: queda el error permanente (<i>offset</i>).</p>
 </div>
 <div class="quiz">
-<p>Un thermostat tout ou rien coupe à 22,5 °C et rouvre à 21,5 °C. La pièce est à 22,1 °C et monte depuis 21 °C. Où est la vanne ?</p>
-<button type="button">Fermée à 0 %</button>
-<button type="button" data-right>Ouverte à 100 %</button>
-<button type="button">Ouverte à 50 %</button>
-<p class="why">Il a rouvert en grand à 21,5 °C et ne coupera qu'à 22,5 °C. Entre les deux seuils il ne change rien, et il ne connaît pas de position intermédiaire.</p>
+<p>Un termostato todo o nada corta a 22,5 °C y vuelve a abrir a 21,5 °C. La sala está a 22,1 °C y viene subiendo desde 21 °C. ¿Cómo está la válvula?</p>
+<button type="button">Cerrada al 0 %</button>
+<button type="button" data-right>Abierta al 100 %</button>
+<button type="button">Abierta al 50 %</button>
+<p class="why">Volvió a abrir del todo a 21,5 °C y no cortará hasta 22,5 °C. Entre los dos umbrales no cambia nada, y no conoce posiciones intermedias.</p>
 </div>
 <div class="quiz">
-<p>En PI, la pièce est pile à la consigne et la vanne tient à 40 %. Que valent les deux parts ?</p>
+<p>Con PI, la sala está justo en la consigna y la válvula se mantiene al 40 %. ¿Cuánto valen las dos partes?</p>
 <button type="button" data-right>P 0 %, I 40 %</button>
 <button type="button">P 40 %, I 0 %</button>
 <button type="button">P 20 %, I 20 %</button>
-<p class="why">À la consigne l'écart est nul, donc la part P aussi. Toute l'ouverture vient de la part I, qui a grandi tant qu'il restait un écart.</p>
+<p class="why">En la consigna el error es nulo, así que la parte P también. Toda la apertura viene de la parte I, que ha crecido mientras quedaba error.</p>
 </div>
 <div class="quiz">
-<p>Une vanne claque sans arrêt entre 0 et 100 % et la température fait des vagues autour de la consigne. Quelle règle tourne dans l'automate ?</p>
-<button type="button">Une régulation en proportionnel seul</button>
-<button type="button" data-right>Une régulation tout ou rien</button>
-<button type="button">Une régulation proportionnelle et intégrale</button>
-<p class="why">Deux positions seulement et une mesure qui ne se pose jamais : c'est la signature du tout ou rien. Un P ou un PI déplace la vanne en douceur.</p>
+<p>Una válvula salta sin parar entre 0 y 100 % y la temperatura hace olas alrededor de la consigna. ¿Qué regla se ejecuta en el controlador?</p>
+<button type="button">Un control con solo proporcional</button>
+<button type="button" data-right>Un control todo o nada</button>
+<button type="button">Un control proporcional e integral</button>
+<p class="why">Solo dos posiciones y una medida que nunca se asienta: es la firma del todo o nada. Un P o un PI mueve la válvula con suavidad.</p>
 </div>
 <div class="quiz">
-<p>Une pièce reste calée à 20 °C pour une consigne de 21 °C, sans osciller. Que manque-t-il au régulateur ?</p>
-<button type="button">Une part proportionnelle</button>
-<button type="button">Une vanne rapide</button>
-<button type="button" data-right>Une part intégrale</button>
-<p class="why">Une mesure stable à côté de la consigne, c'est l'<i>offset</i> du proportionnel seul. La part intégrale grandirait tant que cet écart dure, jusqu'à l'annuler.</p>
+<p>Una sala se queda clavada a 20 °C con una consigna de 21 °C, sin oscilar. ¿Qué le falta al controlador?</p>
+<button type="button">Una parte proporcional</button>
+<button type="button">Una válvula rápida</button>
+<button type="button" data-right>Una parte integral</button>
+<p class="why">Una medida estable al lado de la consigna es el error permanente (<i>offset</i>) del proporcional solo. La parte integral crecería mientras durase ese error, hasta anularlo.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

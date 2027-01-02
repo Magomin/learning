@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Le cycle de l'automate · Learning</title>
+<title>El ciclo del controlador · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -13,93 +13,93 @@
 <main class="canvas">
 
 <p class="crumb"><a href="../../index.html">Learning</a> · BMS · Controllers &amp; DDC</p>
-<h1>Le cycle de l'automate</h1>
-<p class="lede">Ce que tu gagnes : dire dans quel ordre un automate travaille (lire, calculer, écrire), et prédire à quel moment une sortie change quand une entrée bouge.</p>
+<h1>El ciclo del controlador</h1>
+<p class="lede">Lo que ganas: decir en qué orden trabaja un controlador (leer, calcular, escribir) y predecir en qué momento cambia una salida cuando se mueve una entrada.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li>Un automate répète sans fin le même <b>cycle</b> (<i>scan</i>) : lire les entrées, exécuter le programme, écrire les sorties.</li>
-<li>Le programme ne travaille pas sur le terrain mais sur une copie en mémoire, prise au début du cycle. Ce qui change pendant le calcul attend le cycle suivant.</li>
-<li>Une sortie ne change sur sa borne qu'à l'écriture, d'après les entrées lues au début de ce cycle.</li>
-<li>Un cycle dure de quelques millisecondes à une seconde selon l'automate : ce retard ne compte pas pour une température, qui met des minutes à bouger.</li>
+<li>Un controlador repite sin fin el mismo <b>ciclo</b> (<i>scan</i>): leer las entradas, ejecutar el programa, escribir las salidas.</li>
+<li>El programa no trabaja sobre el campo, sino sobre una copia en memoria, tomada al principio del ciclo. Lo que cambia durante el cálculo espera al ciclo siguiente.</li>
+<li>Una salida solo cambia en su borna en el momento de la escritura, según las entradas leídas al principio de ese ciclo.</li>
+<li>Un ciclo dura de unos milisegundos a un segundo según el controlador: ese retraso no cuenta para una temperatura, que tarda minutos en moverse.</li>
 </ul>
-<p class="cite">Source à lire : <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (le chapitre 12 décrit l'automate industriel, le PLC : ses entrées et ses sorties sont mises à jour avant ou après chaque passage du programme, et un passage dure quelques millisecondes).</p>
-<p class="cite">Deux précisions. La source décrit un automate industriel : qu'un automate de bâtiment tourne selon le même cycle est une déduction de notre part. Et « lire d'abord, écrire à la fin » est un arrangement courant, pas le seul possible. Les températures, la consigne de 21 °C et la règle (30 % de vanne par degré) sont un exemple inventé.</p>
+<p class="cite">Fuente para leer: <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (el capítulo 12 describe el autómata industrial, el PLC: sus entradas y salidas se actualizan antes o después de cada pasada del programa, y una pasada dura unos milisegundos).</p>
+<p class="cite">Dos precisiones. La fuente describe un autómata industrial: que un controlador de edificio funcione con el mismo ciclo es una deducción nuestra. Y «leer primero, escribir al final» es una organización habitual, no la única posible. Las temperaturas, la consigna de 21 °C y la regla (30 % de válvula por grado) son un ejemplo inventado.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>Pendant que le programme tourne, la sonde change. Que voit le programme ?</p>
-<button type="button" data-right>La valeur lue au début</button>
-<button type="button">La nouvelle valeur, aussitôt changée</button>
-<button type="button">Une moyenne des deux valeurs</button>
-<p class="why">Il travaille sur la copie des entrées prise au début du cycle. La nouvelle valeur sera lue au cycle suivant.</p>
+<p>Mientras se ejecuta el programa, la sonda cambia. ¿Qué ve el programa?</p>
+<button type="button" data-right>El valor leído al principio</button>
+<button type="button">El valor nuevo, al instante</button>
+<button type="button">Una media de ambos valores</button>
+<p class="why">Trabaja sobre la copia de las entradas tomada al principio del ciclo. El valor nuevo se leerá en el ciclo siguiente.</p>
 </div>
 <div class="quiz">
-<p>À quel moment la vanne reçoit-elle vraiment son ordre ?</p>
-<button type="button">Dès que le programme calcule</button>
-<button type="button">Pendant la lecture des entrées</button>
-<button type="button" data-right>Lors de l'écriture des sorties</button>
-<p class="why">Le résultat du programme reste en mémoire jusqu'au troisième geste, qui le recopie sur les bornes.</p>
+<p>¿En qué momento recibe de verdad su orden la válvula?</p>
+<button type="button">En cuanto el programa calcula</button>
+<button type="button">Durante la lectura de entradas</button>
+<button type="button" data-right>Al escribir todas las salidas</button>
+<p class="why">El resultado del programa se queda en memoria hasta el tercer gesto, que lo copia en las bornas.</p>
 </div>
 <div class="quiz">
-<p>Un cycle dure de quelques millisecondes à une seconde selon l'automate. Pourquoi ce retard ne gêne-t-il pas une régulation de température ?</p>
-<button type="button">Le programme devine la suite</button>
-<button type="button" data-right>Elle change bien plus lentement</button>
-<button type="button">La sonde garde la valeur</button>
-<p class="why">Une pièce met des minutes à gagner un degré : entre deux cycles, la température n'a presque pas bougé.</p>
+<p>Un ciclo dura de unos milisegundos a un segundo según el controlador. ¿Por qué ese retraso no molesta a un control de temperatura?</p>
+<button type="button">El programa adivina lo siguiente</button>
+<button type="button" data-right>La temperatura cambia más despacio</button>
+<button type="button">La sonda conserva el valor</button>
+<p class="why">Una sala tarda minutos en ganar un grado: entre dos ciclos, la temperatura apenas se ha movido.</p>
 </div>
 <div class="quiz">
-<p>Règle du programme : consigne 21 °C, 30 % de vanne par degré d'écart. L'automate lit 19,8 °C. Que calcule le programme ?</p>
+<p>Regla del programa: consigna 21 °C, 30 % de válvula por grado de error. El controlador lee 19,8 °C. ¿Qué calcula el programa?</p>
 <button type="button">12 %</button>
 <button type="button">30 %</button>
 <button type="button" data-right>36 %</button>
-<p class="why">Écart : 21 − 19,8 = 1,2 °C. Puis 1,2 × 30 = 36 %.</p>
+<p class="why">Error: 21 − 19,8 = 1,2 °C. Después, 1,2 × 30 = 36 %.</p>
 </div>
 <div class="quiz">
-<p>Règle du programme : consigne 21 °C, 30 % de vanne par degré d'écart. Au début du cycle l'automate lit 20,5 °C ; pendant le programme, la sonde tombe à 19,5 °C. Quelle ouverture écrit-il à la fin de ce cycle ?</p>
+<p>Regla del programa: consigna 21 °C, 30 % de válvula por grado de error. Al principio del ciclo el controlador lee 20,5 °C; durante el programa, la sonda cae a 19,5 °C. ¿Qué apertura escribe al final de este ciclo?</p>
 <button type="button" data-right>15 %</button>
 <button type="button">30 %</button>
 <button type="button">45 %</button>
-<p class="why">Il calcule sur la photo du début : 21 − 20,5 = 0,5 °C, fois 30, soit 15 %. Les 45 % qui correspondent à 19,5 °C viendront au cycle suivant.</p>
+<p class="why">Calcula sobre la foto del principio: 21 − 20,5 = 0,5 °C, por 30, es decir, 15 %. El 45 % que corresponde a 19,5 °C llegará en el ciclo siguiente.</p>
 </div>
 <div class="quiz">
-<p>Un cycle dure 100 ms. La sonde change juste après la lecture des entrées. Quand la vanne reçoit-elle un ordre qui en tient compte ?</p>
-<button type="button">Environ 100 ms plus tard</button>
-<button type="button" data-right>Environ 200 ms plus tard</button>
-<button type="button">Environ 300 ms plus tard</button>
-<p class="why">Ce cycle se termine sur l'ancienne photo. Le suivant lit la nouvelle valeur, et n'écrit sa sortie qu'à sa fin : presque deux cycles en tout.</p>
+<p>Un ciclo dura 100 ms. La sonda cambia justo después de la lectura de las entradas. ¿Cuándo recibe la válvula una orden que lo tenga en cuenta?</p>
+<button type="button">Unos 100 ms más tarde</button>
+<button type="button" data-right>Unos 200 ms más tarde</button>
+<button type="button">Unos 300 ms más tarde</button>
+<p class="why">Este ciclo termina con la foto antigua. El siguiente lee el valor nuevo y no escribe su salida hasta el final: casi dos ciclos en total.</p>
 </div>
 <div class="quiz">
-<p>À un instant donné la sonde est à 18 °C, mais la vanne est encore à l'ouverture calculée pour 19 °C. Quelle est l'explication normale ?</p>
-<button type="button" data-right>Le cycle suivant la lira</button>
-<button type="button">La sonde est en panne</button>
-<button type="button">Le programme a une erreur</button>
-<p class="why">La sonde a bougé après la photo des entrées. La sortie reste celle des entrées lues au début du cycle, jusqu'à l'écriture du cycle suivant.</p>
+<p>En un instante dado la sonda está a 18 °C, pero la válvula sigue en la apertura calculada para 19 °C. ¿Cuál es la explicación normal?</p>
+<button type="button" data-right>El siguiente ciclo la leerá</button>
+<button type="button">La sonda se ha averiado</button>
+<button type="button">El programa tiene un fallo</button>
+<p class="why">La sonda se ha movido después de la foto de las entradas. La salida sigue siendo la de las entradas leídas al principio del ciclo, hasta la escritura del ciclo siguiente.</p>
 </div>
 <div class="quiz">
-<p>Un automate a vingt entrées. Quand les lit-il ?</p>
-<button type="button">Chacune, quand le programme l'utilise</button>
-<button type="button" data-right>Toutes, au début du cycle</button>
-<button type="button">Chacune, aussitôt qu'elle a changé</button>
-<p class="why">Le premier geste lit toutes les entrées d'un coup et les range en mémoire. Le programme ne regarde ensuite que cette copie.</p>
+<p>Un controlador tiene veinte entradas. ¿Cuándo las lee?</p>
+<button type="button">Cada una, cuando se usa</button>
+<button type="button" data-right>Todas, al empezar el ciclo</button>
+<button type="button">Cada una, en cuanto cambia</button>
+<p class="why">El primer gesto lee todas las entradas de golpe y las guarda en memoria. Después, el programa solo mira esa copia.</p>
 </div>
 <div class="quiz">
-<p>Le programme vient de calculer 60 %, mais l'écriture n'a pas encore eu lieu. Où se trouve ce 60 % ?</p>
-<button type="button">Sur la borne de sortie</button>
-<button type="button">Dans la mémoire des entrées</button>
-<button type="button" data-right>Dans la mémoire des sorties</button>
-<p class="why">Le résultat du programme est rangé dans la mémoire des sorties. La borne, elle, garde l'ancienne valeur jusqu'au troisième geste.</p>
+<p>El programa acaba de calcular 60 %, pero todavía no se ha hecho la escritura. ¿Dónde está ese 60 %?</p>
+<button type="button">En la borna de salida</button>
+<button type="button">En la memoria de entradas</button>
+<button type="button" data-right>En la memoria de salidas</button>
+<p class="why">El resultado del programa se guarda en la memoria de salidas. La borna conserva el valor antiguo hasta el tercer gesto.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

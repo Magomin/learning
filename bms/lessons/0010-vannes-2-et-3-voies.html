@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vannes 2 voies et 3 voies : mélange, répartition, Kvs · Learning</title>
+<title>Válvulas de 2 y 3 vías: mezcla, reparto, Kvs · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -13,94 +13,94 @@
 <main class="canvas">
 
 <p class="crumb"><a href="../../index.html">Learning</a> · BMS · Field Level: Sensors &amp; Actuators</p>
-<h1>Vannes 2 voies et 3 voies : mélange, répartition, Kvs</h1>
-<p class="lede">Ce que tu gagnes : suivre l'eau dans une vanne 3 voies d'après ses trois lettres, dire ce qu'une vanne 2 voies fait de différent, et lire un Kvs sur une fiche technique.</p>
+<h1>Válvulas de 2 y 3 vías: mezcla, reparto, Kvs</h1>
+<p class="lede">Lo que ganas: seguir el agua en una válvula de 3 vías según sus tres letras, decir qué hace de distinto una válvula de 2 vías y leer un Kvs en una ficha técnica.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li>Une vanne 3 voies a trois orifices : <b>A</b> et <b>B</b>, que la tige ouvre l'un contre l'autre, et <b>AB</b>, la voie commune.</li>
-<li><b>Mélange</b> : deux entrées (A et B), une sortie (AB). <b>Répartition</b> : une entrée (AB), deux sorties (A et B).</li>
-<li>En mélange, la vanne règle une <b>température</b> à débit constant côté AB. Une vanne <b>2 voies</b> n'a qu'un passage et règle un <b>débit</b>.</li>
-<li><b>Kvs</b> : le débit d'eau, en m³/h, qui traverse la vanne grande ouverte sous 1 bar de différence de pression. Partiellement ouverte, son Kv est plus petit.</li>
-<li>Pour une autre pression : débit = Kv × √Δp, avec Δp en bar, pour de l'eau.</li>
+<li>Una válvula de 3 vías tiene tres bocas: <b>A</b> y <b>B</b>, que el vástago abre una a costa de la otra, y <b>AB</b>, la vía común.</li>
+<li><b>Mezcla</b>: dos entradas (A y B), una salida (AB). <b>Reparto</b>: una entrada (AB), dos salidas (A y B).</li>
+<li>En mezcla, la válvula regula una <b>temperatura</b> con caudal constante en el lado AB. Una válvula de <b>2 vías</b> solo tiene un paso y regula un <b>caudal</b>.</li>
+<li><b>Kvs</b>: el caudal de agua, en m³/h, que atraviesa la válvula totalmente abierta con 1 bar de diferencia de presión. Abierta a medias, su Kv es menor.</li>
+<li>Con otra presión: caudal = Kv × √Δp, con Δp en bar, para agua.</li>
 </ul>
-<p class="cite">Sources à lire : <a href="https://sid.siemens.com/api/khub/documents/r48145jEegOn8yzMsUy0Ow/content">Siemens, fiche technique des vannes VVF42 et VXF42 (A6V10794157)</a> (les voies A, B et AB ; mélange de A et B vers AB, répartition de AB vers A et B, le mélange comme usage préféré ; quand la tige ferme la voie directe, elle ouvre le bipasse ; la définition du kvs ; la vanne DN 25 de kvs 10) ; <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (chapitre 27.12 : une vanne qui étrangle dissipe de l'énergie, la formule du débit selon la racine de la différence de pression, le Kv en m³/h sous 1 bar, un coefficient qui n'est pas un débit maximal et qui baisse quand la vanne se referme).</p>
-<p class="cite">Les températures (70, 40 et 55 °C) et le partage moitié-moitié à mi-course sont un exemple inventé : une vraie vanne ne partage pas forcément en ligne droite. Les 5 m³/h sont notre calcul avec la formule de Kuphaldt. Que le débit reste constant côté AB en mélange, et que le choix entre 2 et 3 voies se fasse sur « débit ou température », relève du savoir général du métier, pas des deux sources lues.</p>
+<p class="cite">Fuentes para leer: <a href="https://sid.siemens.com/api/khub/documents/r48145jEegOn8yzMsUy0Ow/content">Siemens, ficha técnica de las válvulas VVF42 y VXF42 (A6V10794157)</a> (las vías A, B y AB; mezcla de A y B hacia AB, reparto de AB hacia A y B, la mezcla como uso preferente; cuando el vástago cierra la vía directa, abre el bypass; la definición del kvs; la válvula DN 25 de kvs 10); <a href="https://www.ibiblio.org/kuphaldt/socratic/sinst/">Kuphaldt, Lessons In Industrial Instrumentation</a> (capítulo 27.12: una válvula que estrangula disipa energía, la fórmula del caudal según la raíz de la diferencia de presión, el Kv en m³/h con 1 bar, un coeficiente que no es un caudal máximo y que baja cuando la válvula se cierra).</p>
+<p class="cite">Las temperaturas (70, 40 y 55 °C) y el reparto mitad y mitad a media carrera son un ejemplo inventado: una válvula real no reparte forzosamente en línea recta. Los 5 m³/h son un cálculo nuestro con la fórmula de Kuphaldt. Que el caudal se mantenga constante en el lado AB en mezcla, y que la elección entre 2 y 3 vías dependa de «caudal o temperatura», es saber general del oficio, no de las dos fuentes leídas.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>Sur une vanne 3 voies montée en mélange, par où sort l'eau ?</p>
-<button type="button">Par la voie A</button>
-<button type="button">Par la voie B</button>
-<button type="button" data-right>Par la voie AB</button>
-<p class="why">En mélange, A et B sont les deux entrées. AB est la voie commune : c'est là que le mélange ressort.</p>
+<p>En una válvula de 3 vías montada en mezcla, ¿por dónde sale el agua?</p>
+<button type="button">Por la vía A</button>
+<button type="button">Por la vía B</button>
+<button type="button" data-right>Por la vía AB</button>
+<p class="why">En mezcla, A y B son las dos entradas. AB es la vía común: por ahí sale la mezcla.</p>
 </div>
 <div class="quiz">
-<p>Une vanne de Kvs 10 est grande ouverte, avec 0,25 bar entre son entrée et sa sortie. Quel débit d'eau ?</p>
+<p>Una válvula de Kvs 10 está totalmente abierta, con 0,25 bar entre su entrada y su salida. ¿Qué caudal de agua pasa?</p>
 <button type="button" data-right>5 m³/h</button>
 <button type="button">10 m³/h</button>
 <button type="button">2,5 m³/h</button>
-<p class="why">Le débit suit la racine de la pression : 10 × √0,25 = 10 × 0,5. Les 10 m³/h ne valent que sous 1 bar.</p>
+<p class="why">El caudal sigue la raíz de la presión: 10 × √0,25 = 10 × 0,5. Los 10 m³/h solo valen con 1 bar.</p>
 </div>
 <div class="quiz">
-<p>La voie A d'une vanne de mélange se ferme peu à peu. Que fait la voie B ?</p>
-<button type="button">Elle se ferme aussi</button>
-<button type="button" data-right>Elle s'ouvre en échange</button>
-<button type="button">Elle ne bouge pas</button>
-<p class="why">Une seule tige commande les deux : ce qu'elle retire à A, elle le donne à B.</p>
+<p>La vía A de una válvula mezcladora se cierra poco a poco. ¿Qué hace la vía B?</p>
+<button type="button">También se va cerrando</button>
+<button type="button" data-right>Se abre a cambio</button>
+<button type="button">No se mueve nada</button>
+<p class="why">Un solo vástago manda las dos: lo que le quita a A se lo da a B.</p>
 </div>
 <div class="quiz">
-<p>Une vanne de Kvs 4 est grande ouverte, avec 4 bar entre son entrée et sa sortie. Quel débit d'eau ?</p>
+<p>Una válvula de Kvs 4 está totalmente abierta, con 4 bar entre su entrada y su salida. ¿Qué caudal de agua pasa?</p>
 <button type="button">4 m³/h</button>
 <button type="button" data-right>8 m³/h</button>
 <button type="button">16 m³/h</button>
-<p class="why">Débit = Kv × √Δp = 4 × √4 = 4 × 2. Le Kvs n'est pas un débit maximal : au-dessus de 1 bar, il passe davantage.</p>
+<p class="why">Caudal = Kv × √Δp = 4 × √4 = 4 × 2. El Kvs no es un caudal máximo: por encima de 1 bar, pasa más.</p>
 </div>
 <div class="quiz">
-<p>Vanne de mélange à mi-course, partage moitié-moitié : départ à 60 °C en A, retour à 30 °C en B. Quelle température sort par AB ?</p>
+<p>Válvula mezcladora a media carrera, reparto mitad y mitad: impulsión a 60 °C en A, retorno a 30 °C en B. ¿Qué temperatura sale por AB?</p>
 <button type="button">30 °C</button>
 <button type="button">90 °C</button>
 <button type="button" data-right>45 °C</button>
-<p class="why">Moitié de chaque eau : la sortie est à mi-chemin entre les deux, (60 + 30) ÷ 2 = 45 °C.</p>
+<p class="why">Mitad de cada agua: la salida queda a medio camino entre las dos, (60 + 30) ÷ 2 = 45 °C.</p>
 </div>
 <div class="quiz">
-<p>Il faut passer 3 m³/h, vanne grande ouverte, avec 0,25 bar de différence de pression. Quel Kvs choisir ?</p>
+<p>Hay que hacer pasar 3 m³/h, con la válvula totalmente abierta y 0,25 bar de diferencia de presión. ¿Qué Kvs eliges?</p>
 <button type="button" data-right>Kvs 6</button>
 <button type="button">Kvs 3</button>
 <button type="button">Kvs 1,5</button>
-<p class="why">√0,25 = 0,5, donc débit = Kvs × 0,5. Pour 3 m³/h il faut un Kvs de 6 ; un Kvs 3 ne passerait que 1,5 m³/h.</p>
+<p class="why">√0,25 = 0,5, así que caudal = Kvs × 0,5. Para 3 m³/h hace falta un Kvs de 6; un Kvs 3 solo dejaría pasar 1,5 m³/h.</p>
 </div>
 <div class="quiz">
-<p>Une vanne 2 voies se referme devant une batterie. Qu'est-ce qui change pour la batterie ?</p>
-<button type="button">Même débit, température plus basse</button>
-<button type="button">Moins de débit, eau refroidie</button>
-<button type="button" data-right>Moins de débit, même température</button>
-<p class="why">Une 2 voies étrangle le passage : c'est le débit qui baisse, et l'eau arrive toujours à la température du départ. Changer la température à débit constant, c'est le mélange d'une 3 voies.</p>
+<p>Una válvula de 2 vías se va cerrando delante de una batería. ¿Qué cambia para la batería?</p>
+<button type="button">Mismo caudal, temperatura más baja</button>
+<button type="button">Menos caudal, agua más fría</button>
+<button type="button" data-right>Menos caudal, la misma temperatura</button>
+<p class="why">Una válvula de 2 vías estrangula el paso: lo que baja es el caudal, y el agua sigue llegando a la temperatura de impulsión. Cambiar la temperatura con caudal constante es la mezcla de una de 3 vías.</p>
 </div>
 <div class="quiz">
-<p>Vanne 3 voies en mélange, tige en bout de course : A fermée, B grande ouverte. Que reçoit la batterie ?</p>
-<button type="button" data-right>Sa propre eau de retour</button>
-<button type="button">Toute l'eau chaude du départ</button>
-<button type="button">Plus aucune eau du tout</button>
-<p class="why">L'eau continue de circuler, mais elle tourne en rond par B : plus rien n'arrive du départ. Le débit reste, la chaleur s'arrête.</p>
+<p>Válvula de 3 vías en mezcla, vástago al final de la carrera: A cerrada, B totalmente abierta. ¿Qué recibe la batería?</p>
+<button type="button" data-right>Su propia agua de retorno</button>
+<button type="button">Toda el agua de impulsión</button>
+<button type="button">Ya nada de agua caliente</button>
+<p class="why">El agua sigue circulando, pero da vueltas por B: ya no llega nada de la impulsión. El caudal se mantiene, el calor se detiene.</p>
 </div>
 <div class="quiz">
-<p>Une vanne de Kvs 10 est à moitié refermée, sous 1 bar. Quel débit laisse-t-elle passer ?</p>
-<button type="button">Toujours 10 m³/h, pile</button>
-<button type="button" data-right>Moins de 10 m³/h</button>
-<button type="button">Plus de 10 m³/h</button>
-<p class="why">Le Kvs vaut pour la vanne grande ouverte. Dès qu'elle se referme, son Kv descend sous le Kvs, et le débit avec.</p>
+<p>Una válvula de Kvs 10 está medio cerrada, con 1 bar. ¿Qué caudal deja pasar?</p>
+<button type="button">Exactamente los 10 m³/h</button>
+<button type="button" data-right>Menos de 10 m³/h</button>
+<button type="button">Más de 10 m³/h</button>
+<p class="why">El Kvs vale para la válvula totalmente abierta. En cuanto se cierra un poco, su Kv baja por debajo del Kvs, y el caudal con él.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

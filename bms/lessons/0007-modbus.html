@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="fr">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Modbus : un maître interroge · Learning</title>
+<title>Modbus: un maestro pregunta · Learning</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../../assets/scene.css">
@@ -13,95 +13,95 @@
 <main class="canvas">
 
 <p class="crumb"><a href="../../index.html">Learning</a> · BMS · Protocols: Modbus</p>
-<h1>Modbus : un maître interroge</h1>
-<p class="lede">Ce que tu gagnes : lire une question et une réponse Modbus octet par octet, dire qui a le droit de parler sur le bus, et savoir où chercher le sens du nombre reçu.</p>
+<h1>Modbus: un maestro pregunta</h1>
+<p class="lede">Lo que ganas: leer una pregunta y una respuesta Modbus byte a byte, decir quién tiene derecho a hablar en el bus y saber dónde buscar el sentido del número recibido.</p>
 
 <div id="scene"></div>
 
 <div class="after">
 <section class="panel keep">
-<h2>À retenir</h2>
+<h2>Para recordar</h2>
 <ul>
-<li>Un seul <b>maître</b> (<i>master</i>) pose les questions. Les <b>esclaves</b> (<i>slaves</i>) ne parlent que pour répondre, jamais d'eux-mêmes ni entre eux.</li>
-<li>Chaque esclave a une <b>adresse</b> de 1 à 247. L'adresse 0 s'adresse à tous à la fois (<i>broadcast</i>), et personne n'y répond.</li>
-<li>Une question : adresse, <b>code fonction</b> (03 lire des registres, 06 en écrire un, 01 lire des bits), premier registre, nombre de registres, <b>CRC</b>.</li>
-<li>Un <b>registre</b> est une case de 16 bits. Dans le message, les cases se comptent à partir de 0.</li>
-<li>Modbus transporte des nombres nus. L'unité, l'échelle et le numéro du registre viennent de la <b>table de registres du fabricant</b>, différente pour chaque appareil.</li>
-<li>Pas de réponse avant le délai (<i>time-out</i>) : le maître note l'erreur et passe au suivant.</li>
+<li>Un solo <b>maestro</b> (<i>master</i>) hace las preguntas. Los <b>esclavos</b> (<i>slaves</i>) solo hablan para responder, nunca por iniciativa propia ni entre ellos.</li>
+<li>Cada esclavo tiene una <b>dirección</b> de 1 a 247. La dirección 0 se dirige a todos a la vez (<i>broadcast</i>), y nadie responde.</li>
+<li>Una pregunta: dirección, <b>código de función</b> (03 leer registros, 06 escribir uno, 01 leer bits), primer registro, número de registros, <b>CRC</b>.</li>
+<li>Un <b>registro</b> es una casilla de 16 bits. En el mensaje, las casillas se cuentan desde 0.</li>
+<li>Modbus transporta números sin más. La unidad, la escala y el número del registro vienen de la <b>tabla de registros del fabricante</b>, distinta para cada equipo.</li>
+<li>Sin respuesta antes del tiempo límite (<i>time-out</i>): el maestro anota el error y pasa al siguiente.</li>
 </ul>
-<p class="cite">Source à lire : les <a href="https://www.modbus.org/modbus-specifications">spécifications Modbus</a> de la Modbus Organization (le protocole d'application : codes fonction, registres de 16 bits envoyés octet de poids fort en premier, numérotation à partir de 0 ; la liaison série : adresses 1 à 247, adresse 0 de diffusion, esclaves qui ne parlent jamais sans question, CRC, délai de réponse). Les textes récents disent aussi <i>client</i> et <i>server</i> pour maître et esclave.</p>
-<p class="cite">La trame suit ces spécifications. Les trois appareils, leurs adresses, le registre n° 100 et sa valeur 215 sont un exemple inventé.</p>
+<p class="cite">Fuente para leer: las <a href="https://www.modbus.org/modbus-specifications">especificaciones Modbus</a> de la Modbus Organization (el protocolo de aplicación: códigos de función, registros de 16 bits enviados con el byte más significativo primero, numeración desde 0; la línea serie: direcciones 1 a 247, dirección 0 de difusión, esclavos que nunca hablan sin pregunta, CRC, tiempo de respuesta). Los textos recientes también dicen <i>client</i> y <i>server</i> por maestro y esclavo.</p>
+<p class="cite">La trama sigue esas especificaciones. Los tres equipos, sus direcciones, el registro n.º 100 y su valor 215 son un ejemplo inventado.</p>
 </section>
 <section class="panel">
-<h2>Vérifie, sans regarder la scène</h2>
+<h2>Comprueba, sin mirar la escena</h2>
 <div class="quiz">
-<p>Un esclave Modbus détecte un défaut. Peut-il prévenir de lui-même ?</p>
-<button type="button">Oui, vers le maître seulement</button>
-<button type="button">Oui, vers tous les appareils</button>
-<button type="button" data-right>Non, il attend une question</button>
-<p class="why">Un esclave ne parle jamais sans qu'on lui demande. Le maître ne verra le défaut qu'en venant lire le registre qui le contient.</p>
+<p>Un esclavo Modbus detecta un fallo. ¿Puede avisar por iniciativa propia?</p>
+<button type="button">Sí, solo al maestro</button>
+<button type="button">Sí, a cualquier equipo</button>
+<button type="button" data-right>No, espera una pregunta</button>
+<p class="why">Un esclavo nunca habla sin que le pregunten. El maestro solo verá el fallo cuando venga a leer el registro que lo contiene.</p>
 </div>
 <div class="quiz">
-<p>Dans un message Modbus, la première case demandée vaut 00 63, soit 99. Quel registre le maître lit-il ?</p>
-<button type="button">Le registre numéro 99</button>
-<button type="button" data-right>Le registre numéro 100</button>
-<button type="button">Le registre numéro 63</button>
-<p class="why">Le message compte à partir de 0 : la case 99 est le centième registre. C'est le décalage d'un cran qui piège le plus souvent.</p>
+<p>En un mensaje Modbus, la primera casilla pedida vale 00 63, es decir, 99. ¿Qué registro lee el maestro?</p>
+<button type="button">El registro número 99</button>
+<button type="button" data-right>El registro número 100</button>
+<button type="button">El registro número 63</button>
+<p class="why">El mensaje cuenta desde 0: la casilla 99 es el registro número cien. Es el desfase de uno en el que se cae más a menudo.</p>
 </div>
 <div class="quiz">
-<p>Le maître reçoit 215. Comment sait-il que c'est 21,5 °C ?</p>
-<button type="button" data-right>Par la table du fabricant</button>
-<button type="button">Par un octet du message</button>
-<button type="button">Par le CRC du message</button>
-<p class="why">Le message ne porte ni unité ni virgule. Seule la documentation de l'appareil dit ce que vaut chaque registre.</p>
+<p>El maestro recibe 215. ¿Cómo sabe que son 21,5 °C?</p>
+<button type="button" data-right>Por la tabla del fabricante</button>
+<button type="button">Por un byte del mensaje</button>
+<button type="button">Por el CRC del mensaje</button>
+<p class="why">El mensaje no lleva ni unidad ni coma. Solo la documentación del equipo dice qué significa cada registro.</p>
 </div>
 <div class="quiz">
-<p>La table du fabricant place une température au registre n° 50. Que doit écrire le maître comme première case, en hexadécimal ?</p>
+<p>La tabla del fabricante sitúa una temperatura en el registro n.º 50. ¿Qué debe escribir el maestro como primera casilla, en hexadecimal?</p>
 <button type="button" data-right>00 31</button>
 <button type="button">00 32</button>
 <button type="button">00 50</button>
-<p class="why">Le message compte à partir de 0 : le registre n° 50 est la case 49, et 49 s'écrit 31 en hexadécimal (3 × 16 + 1). 00 32 vaut 50 : ce serait le registre n° 51.</p>
+<p class="why">El mensaje cuenta desde 0: el registro n.º 50 es la casilla 49, y 49 se escribe 31 en hexadecimal (3 × 16 + 1). 00 32 vale 50: sería el registro n.º 51.</p>
 </div>
 <div class="quiz">
-<p>Le maître demande 3 registres avec le code 03. Combien d'octets de valeurs l'esclave renvoie-t-il ?</p>
-<button type="button">3 octets</button>
-<button type="button" data-right>6 octets</button>
-<button type="button">48 octets</button>
-<p class="why">Un registre fait 16 bits, soit deux octets : 3 × 2 = 6. Les 48, ce sont des bits.</p>
+<p>El maestro pide 3 registros con el código 03. ¿Cuántos bytes de valores devuelve el esclavo?</p>
+<button type="button">3 bytes</button>
+<button type="button" data-right>6 bytes</button>
+<button type="button">48 bytes</button>
+<p class="why">Un registro tiene 16 bits, es decir, dos bytes: 3 × 2 = 6. Los 48 son bits.</p>
 </div>
 <div class="quiz">
-<p>Un esclave répond 00 C8, et la table du fabricant dit « dixièmes de degré ». Quelle température ?</p>
+<p>Un esclavo responde 00 C8, y la tabla del fabricante dice «décimas de grado». ¿Qué temperatura es?</p>
 <button type="button">200 °C</button>
 <button type="button">12,8 °C</button>
 <button type="button" data-right>20 °C</button>
-<p class="why">En hexadécimal C vaut 12 : 12 × 16 + 8 = 200. En dixièmes de degré, 200 fait 20 °C.</p>
+<p class="why">En hexadecimal, C vale 12: 12 × 16 + 8 = 200. En décimas de grado, 200 son 20 °C.</p>
 </div>
 <div class="quiz">
-<p>Le maître envoie un ordre à l'adresse 0. Qui lui répond ?</p>
-<button type="button" data-right>Aucun esclave ne répond</button>
-<button type="button">Tous les esclaves répondent</button>
-<button type="button">Seul le premier répond</button>
-<p class="why">L'adresse 0 s'adresse à tous à la fois (<i>broadcast</i>) et personne n'y répond : si tous répondaient ensemble, les messages se mélangeraient.</p>
+<p>El maestro envía una orden a la dirección 0. ¿Quién le responde?</p>
+<button type="button" data-right>No responde ningún esclavo</button>
+<button type="button">Responden todos los esclavos</button>
+<button type="button">Responde solo el primero</button>
+<p class="why">La dirección 0 se dirige a todos a la vez (<i>broadcast</i>) y nadie responde: si todos respondieran juntos, los mensajes se mezclarían.</p>
 </div>
 <div class="quiz">
-<p>Un esclave refait le calcul du CRC et ne trouve pas celui du message. Qu'en conclut-il ?</p>
-<button type="button">L'adresse n'est pas la sienne</button>
-<button type="button">Le registre demandé n'existe pas</button>
-<button type="button" data-right>Le message a été abîmé</button>
-<p class="why">Le CRC est calculé à partir de tout le message. Un résultat différent veut dire qu'un octet a changé en route.</p>
+<p>Un esclavo repite el cálculo del CRC y no obtiene el del mensaje. ¿Qué concluye?</p>
+<button type="button">La dirección no es suya</button>
+<button type="button">El registro pedido no existe</button>
+<button type="button" data-right>El mensaje se ha dañado</button>
+<p class="why">El CRC se calcula a partir de todo el mensaje. Un resultado distinto significa que algún byte ha cambiado por el camino.</p>
 </div>
 <div class="quiz">
-<p>Le maître Modbus interroge à tour de rôle un compteur, un variateur et une sonde. Le compteur est débranché. Que devient la tournée du maître ?</p>
-<button type="button">Il s'arrête jusqu'au retour du compteur</button>
-<button type="button" data-right>Il attend le délai, puis continue</button>
-<button type="button">La sonde répond à sa place</button>
-<p class="why">Sans réponse avant le <i>time-out</i>, le maître note l'erreur et interroge le suivant. Un esclave muet ne bloque pas les autres.</p>
+<p>El maestro Modbus pregunta por turnos a un contador, un variador y una sonda. El contador está desconectado. ¿Qué pasa con la ronda del maestro?</p>
+<button type="button">Se para hasta que vuelva el contador</button>
+<button type="button" data-right>Espera el tiempo límite y luego sigue</button>
+<button type="button">La sonda responde en lugar del contador</button>
+<p class="why">Sin respuesta antes del <i>time-out</i>, el maestro anota el error y pregunta al siguiente. Un esclavo mudo no bloquea a los demás.</p>
 </div>
 </section>
 </div>
 
 <div class="onward"></div>
-<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>bms</code> et pose ta question : il repart de cette leçon.</p>
+<p class="ask">¿Algo no queda claro? Abre Claude en la carpeta <code>bms</code> y haz tu pregunta: parte de esta lección.</p>
 
 </main>
 <script src="../../assets/course.js"></script>

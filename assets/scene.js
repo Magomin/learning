@@ -551,12 +551,13 @@
       try {
         if (!document.createElement('canvas').getContext('webgl2')) return
         const [{ start }, own] = await Promise.all([import(new URL('3d/scene3d.js', HERE)), cfg.machine && import(new URL(cfg.machine.file, location))])
-        const bar3d = html('div', 'scene-view', stage), hint = html('span', '', bar3d, 'Glisse pour tourner'), flip = html('button', '', bar3d)
+        const es = document.documentElement.lang === 'es'
+        const bar3d = html('div', 'scene-view', stage), hint = html('span', '', bar3d, es ? 'Arrastra para girar' : 'Glisse pour tourner'), flip = html('button', '', bar3d)
         const made = start({ root, stage, picture, cfg, ids, kind, size, place, centre, nodeEl, labelEl, links, legend, flows, flat: FLAT, models: MODELS, colors: COLORS, height: HEIGHT, machine: own, failed: () => show(false) })
         const show = (on) => {
           solid = on ? made : null
           root.classList.toggle('is-3d', on); if (!on) root.classList.remove('on-machine')
-          flip.textContent = on ? 'À plat' : 'En 3D'; hint.hidden = !on
+          flip.textContent = on ? (es ? 'En plano' : 'À plat') : 'En 3D'; hint.hidden = !on
           go(current)
         }
         flip.addEventListener('click', () => { const on = !solid; try { localStorage.setItem('learning:3d', on ? 'on' : 'off') } catch {} show(on) })
