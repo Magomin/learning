@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLIP puis SigLIP : du softmax à la sigmoid · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Multimodal AI</p>
+<h1>CLIP puis SigLIP : du softmax à la sigmoid</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main les deux loss qui apprennent à un modèle à rapprocher une image de sa légende, et expliquer pourquoi la seconde, une question par case, a remplacé la première dans les grands entraînements.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un batch de N paires (image, légende) donne une table N × N de cosines : N vraies paires sur la diagonale, N² − N <i>négatifs</i> gratuits autour. Plus le batch est grand, plus le tri est dur et le signal fort.</li>
+<li>La <i>température</i> τ divise chaque cosine avant la loss. Petite, elle fait trancher le modèle et concentre l'effort sur les <i>hard negatives</i>, les fausses paires qui ressemblent le plus à la vraie.</li>
+<li><b>InfoNCE</b> (CLIP) : un softmax par ligne et par colonne, −ln de la probabilité de la vraie paire, en moyenne. Chaque case dépend de toute sa ligne, donc chaque machine attend les vecteurs de toutes les autres.</li>
+<li><b>Loss sigmoid</b> (SigLIP) : z = cosine / τ + b, p = σ(z), et −ln(p) pour une vraie paire, −ln(1 − p) pour une fausse. Chaque case se calcule seule. Le biais b, négatif, compense le grand nombre de « non ».</li>
+<li>Le reste du dépôt, en une ligne : le <i>zero-shot</i> (une phrase par classe, on garde le plus grand cosine) et la moyenne de plusieurs tournures de prompt ; le <i>linear probe</i> (une seule couche entraînée sur l'encodeur gelé) fait mieux que le zero-shot sur ton domaine ; ALIGN, OpenCLIP et EVA-CLIP sont la même idée avec d'autres données ; SigLIP 2 ajoute les langues et les images de toute forme.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/12-multimodal-ai/02-clip-contrastive-pretraining">AI Engineering from Scratch, « CLIP and Contrastive Vision-Language Pretraining »</a> (phase 12, leçon 02). La table divisée par τ, InfoNCE dans les deux sens, la température de départ 0,07, les batchs de 32 768 paires, la loss sigmoid avec son biais et l'argument de l'all-gather en viennent. Inventés ici : la table 3 × 3, τ = 0,1 et b = −5 ; toutes les valeurs sont recalculées. Le code du dépôt divise la loss sigmoid par le nombre de cases, sa formule par le nombre de paires : la leçon s'arrête donc à la somme.</p>
+<p class="cite">Cette leçon complète <a href="0089-clip-vision-a-vocabulaire-ouvert.html">CLIP : la vision à vocabulaire ouvert</a>, qui montre les deux encodeurs, le zero-shot et la loss d'une ligne. Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2303.15343">Zhai et al., « Sigmoid Loss for Language Image Pre-Training » (arXiv:2303.15343)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une ligne de la table de CLIP : cosine 0,4 pour la bonne légende, 0,3 et 0,1 pour les deux autres. Température τ = 0,1, donc le softmax lit 4, 3 et 1. Avec e⁴ ≈ 54,6, e³ ≈ 20,1 et e¹ ≈ 2,7, quelle probabilité reçoit la bonne légende ?</p>
+<button type="button">0,50</button>
+<button type="button">0,26</button>
+<button type="button" data-right>0,71</button>
+<p class="why">54,6 / (54,6 + 20,1 + 2,7) = 54,6 / 77,4 = 0,71. Le 0,50 divise les cosines entre eux (0,4 / 0,8) sans passer par e ; le 0,26 est la part de la légende à 0,3.</p>
+</div>
+<div class="quiz">
+<p>Loss sigmoid : une case a un cosine de 0,7, la température vaut τ = 0,1 et le biais b = −6. On calcule z = cosine / τ + b, puis p = 1 / (1 + e<sup>−z</sup>). Avec e<sup>−1</sup> ≈ 0,37, que répond la case ?</p>
+<button type="button" data-right>0,73</button>
+<button type="button">0,27</button>
+<button type="button">1,00</button>
+<p class="why">z = 0,7 / 0,1 − 6 = 1, et 1 / (1 + 0,37) = 0,73. Le 0,27 se trompe de signe sur z ; le 1,00 oublie le biais (z = 7).</p>
+</div>
+<div class="quiz">
+<p>Un batch est réparti sur 8 machines. Avec la loss sigmoid, une machine peut calculer la loss de ses cases sans attendre les vecteurs de toutes les autres ; avec le softmax d'InfoNCE, non. Pourquoi ?</p>
+<button type="button">La sigmoid ignore les négatifs</button>
+<button type="button" data-right>Chaque case se calcule seule</button>
+<button type="button">Le biais remplace les négatifs</button>
+<p class="why">Le softmax divise chaque case par la somme de toute sa ligne : il lui faut toutes les cases. La sigmoid ne lit que le z de sa propre case. Les négatifs comptent toujours, un par un, avec −ln(1 − p).</p>
+</div>
+<div class="quiz">
+<p>Un modèle de type CLIP, jamais entraîné, donne le même cosine à toutes les cases. Sa loss InfoNCE vaut alors ln(N), N étant le nombre de paires du batch. Avec ln(2) = 0,693, que vaut-elle pour un batch de 1024 paires (1024 = 2¹⁰) ?</p>
+<button type="button">0,69</button>
+<button type="button" data-right>6,93</button>
+<button type="button">10,24</button>
+<p class="why">ln(1024) = 10 × ln(2) = 6,93. C'est la loss de celui qui tire au hasard parmi 1024 légendes : plus le batch est grand, plus ce point de départ est haut. Le 0,69 est ln(2), un batch de 2 paires.</p>
+</div>
+<div class="quiz">
+<p>Loss sigmoid : une <b>fausse</b> paire reçoit z = 2, donc p = 0,88. La loss d'une fausse paire est −ln(1 − p). Avec ln(0,12) = −2,12 et ln(0,88) = −0,13, combien vaut-elle ?</p>
+<button type="button" data-right>2,12</button>
+<button type="button">0,13</button>
+<button type="button">0,88</button>
+<p class="why">−ln(1 − 0,88) = −ln(0,12) = 2,12 : la case répond « oui » à 88 % pour une paire qui ne va pas ensemble, et le paie cher. Le 0,13 serait sa loss si la paire était vraie.</p>
+</div>
+<div class="quiz">
+<p>Un batch de 100 paires (image, légende) donne une table de 100 × 100 cases. Avec la loss sigmoid, chaque case répond « oui » ou « non ». Combien de cases doivent répondre « non » ?</p>
+<button type="button">100</button>
+<button type="button">10000</button>
+<button type="button" data-right>9900</button>
+<p class="why">100 × 100 = 10000 cases, dont les 100 de la diagonale sont les vraies paires : 10000 − 100 = 9900 « non ». Ce déséquilibre, 99 non pour 1 oui, est ce que le biais négatif compense.</p>
+</div>
+<div class="quiz">
+<p>Tu démarres un entraînement à loss sigmoid avec un biais b = 0. Les cosines sont tous proches de 0, donc chaque case répond p = 0,5, et la loss est énorme, presque toute due aux fausses paires. Quel réglage vise cette cause ?</p>
+<button type="button">Une température beaucoup plus grande</button>
+<button type="button" data-right>Un biais négatif au départ</button>
+<button type="button">Un batch nettement plus petit</button>
+<p class="why">Avec b négatif, un cosine nul donne un z négatif, donc un p proche de 0 : les fausses paires, de loin les plus nombreuses, partent déjà sur « non ». Une température plus grande rapprocherait z de 0 et laisserait p à 0,5.</p>
+</div>
+<div class="quiz">
+<p>Une ligne a deux cosines : 0,6 pour la bonne légende et 0,4 pour l'autre. Avec τ = 0,1 le softmax lit 6 et 4 et donne 0,88 à la bonne. Tu baisses τ à 0,01 : il lit 60 et 40. Que devient sa réponse ?</p>
+<button type="button">Il devient presque uniforme</button>
+<button type="button">Il ne change pas</button>
+<button type="button" data-right>Il tranche encore plus</button>
+<p class="why">L'écart entre les deux notes passe de 2 à 20 : la bonne légende prend presque 1. Une température plus basse durcit le softmax ; c'est une température plus haute qui le rendrait uniforme.</p>
+</div>
+<div class="quiz">
+<p>Loss sigmoid sur un batch de 2 paires. Les z des 4 cases : 2 et 1 pour les deux vraies paires, −1 et −3 pour les deux fausses. Une vraie paire à z coûte −ln σ(z), une fausse −ln σ(−z). On donne −ln σ(1) = 0,31, −ln σ(2) = 0,13 et −ln σ(3) = 0,05. Quelle est la somme des 4 loss ?</p>
+<button type="button" data-right>0,80</button>
+<button type="button">0,44</button>
+<button type="button">0,36</button>
+<p class="why">Vraies paires : 0,13 + 0,31. Fausses paires : −ln σ(1) + −ln σ(3) = 0,31 + 0,05. Total : 0,80. Le 0,44 ne compte que la diagonale, le 0,36 que les fausses paires : la loss sigmoid additionne toutes les cases.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0230-clip-puis-siglip-du-softmax-a-la-sigmoid.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
