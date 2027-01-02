@@ -447,8 +447,8 @@
       for (const id in sliders) { sliders[id].input.value = tried[id]; sliders[id].value.textContent = `${String(tried[id]).replace('.', ',')} ${sliders[id].unit || ''}` }
       for (const name in metrics) if (tiles[name]) tiles[name].textContent = metrics[name]
       if (tags) step.machine.tags = { ...step.machine.tags, ...tags }
-      // one slider while he reads, all of them when he is asked to find something
-      Object.values(sliders).forEach(({ row }, n) => { row.hidden = n > 0 && !step.machine.goal })
+      // one slider while he reads (the first, or the step's own `slider`), all of them when he is asked to find something
+      for (const id in sliders) sliders[id].row.hidden = !step.machine.goal && id !== (step.machine.slider || cfg.machine.controls[0].id)
       const aim = step.machine.goal, met = aim?.test(tried)
       goal.textContent = aim ? (met ? `✓ ${aim.done}` : aim.text) : ''
       goal.classList.toggle('met', Boolean(met))

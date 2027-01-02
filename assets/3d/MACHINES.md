@@ -15,7 +15,7 @@ Every lesson turns in 3D by itself (`scene3d.js`). A machine goes further: the t
 ## How
 
 - `NNNN-name.3d.js` exports `view` and `build(kit)`, which returns `{ group, tags, update(dt, params) }`. y is up. `update` is called at each frame: allocate nothing in it, use an `InstancedMesh` for many things, and under 300 meshes in all. `dt` is 0 for a reader who asked for less motion: the picture must be right without it.
-- `NNNN-name.js` gets `machine: { file, start, controls, read }`, then `machine: { set, tags, goal, zoom, target }` on the steps that show it. A step without `machine` keeps the ordinary scene: keep it where that one explains better.
+- `NNNN-name.js` gets `machine: { file, start, controls, read }`, then `machine: { set, tags, goal, zoom, target, slider }` on the steps that show it (`slider` is the id of the one shown while reading, the first by default). A step without `machine` keeps the ordinary scene: keep it where that one explains better.
 - The existing texts, figures and quizzes stay, unless the machine shows one is wrong: then say so in the report. A new step goes after the one that teaches what it asks; `preview` in `subject.js` counts from 0 and must still point at the same step (report the new number, do not edit `subject.js`).
 - `scene3d.js`, `scene.js`, `scene.css` and every file outside your lesson are not yours: a need there goes in the report.
 - French in the lesson (Spanish in BMS, see `bms/NOTES.md`), the words of the lesson. Public knowledge only: no client, no private note.

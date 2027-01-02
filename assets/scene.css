@@ -25,7 +25,7 @@
 .scene .tile { flex: 1; min-width: 0; padding: 12px 20px; }
 .scene .tile + .tile { border-left: 1px solid var(--s-line); }
 .scene .tile small { display: block; font-size: 12px; line-height: 16px; color: var(--s-muted); }
-.scene .tile b { font-size: 24px; line-height: 32px; font-weight: 400; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.scene .tile b { font-size: 24px; line-height: 32px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .scene .tile.bad b { color: var(--s-bad); }
 .scene .tile.good b { color: var(--s-good); }
 
