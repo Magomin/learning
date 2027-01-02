@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG avancé : réparer chaque étage · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>RAG avancé : réparer chaque étage</h1>
+<p class="lede">Ce que tu gagnes : quand un RAG ramène des chunks proches mais inutiles, savoir quel étage ajouter (HyDE, filtre, recherche hybride, reranker), chiffrer ce qu'il coûte, et mesurer avec Recall@k et faithfulness où est la panne.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un chunk peut ressembler à la question sans y répondre. Le RAG avancé ajoute un étage pour chaque raté du RAG simple (retrouver k chunks, les coller dans le prompt).</li>
+<li><b>Avant la recherche</b> : réécrire la question, ou chercher avec une réponse imaginée (<i>HyDE</i>, un appel au LLM de plus) ; filtrer par <i>metadata</i> (catégorie, date, source).</li>
+<li><b>Pendant</b> : vecteurs et mots-clés ensemble, fusionnés par <i>RRF</i>, 1 / (60 + rang) additionné sur les deux listes. BM25 et RRF sont détaillés dans <a href="0113-recherche-d-information-bm25-et-hybride.html">Recherche d'information : BM25, dense, fusion</a>.</li>
+<li><b>Après</b> : un <i>cross-encoder</i> relit les 50 meilleurs pour en garder 5. Il est trop lent pour la base entière : chaque étage, plus cher, travaille sur moins de chunks.</li>
+<li>Deux mesures : <i>Recall@k</i> pour la recherche (chunks utiles retrouvés / chunks utiles, en moyenne sur les questions), <i>faithfulness</i> pour la réponse (phrases appuyées par les chunks / phrases). Celle qui est basse dit l'étage à réparer.</li>
+<li>Le reste du dépôt en une ligne : le <i>parent-child chunking</i> (chercher sur un petit chunk, rendre le grand, vu dans <a href="0122-decouper-un-document-en-chunks.html">Découper un document en chunks</a>), l'exactitude de la réponse de bout en bout comme troisième mesure, et le réglage <i>alpha</i> des bases qui font l'hybride toutes seules (0 = mots-clés seuls, 1 = vecteurs seuls).</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/07-advanced-rag">AI Engineering from Scratch, « Advanced RAG (Chunking, Reranking, Hybrid Search) »</a> (phase 11, leçon 07). Les étages, la formule RRF et ses deux cas (0,0318 et 0,0320, recalculés ici), « 50 puis 5 », « 100 à 1 000 fois plus lent », le coût de HyDE et la définition des deux mesures en viennent. La question, les chunks, les cosinus, les angles, les 40 000 chunks filtrés, les 20 ms par paire, les questions de test et la réponse notée sont un exemple inventé.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2310.11511">Asai et al., « Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection » (ICLR 2024)</a>, que le dépôt donne comme la suite de ce pipeline fixe : un RAG qui évalue lui-même ce qu'il retrouve et ce qu'il écrit.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>RRF : chaque liste donne 1 / (60 + rang) à ses chunks, et on additionne. Chunk A : 2<sup>e</sup> et 10<sup>e</sup>. Chunk B : 4<sup>e</sup> et 5<sup>e</sup>. Lequel passe devant ?</p>
+<button type="button">A, avec 0,0304</button>
+<button type="button" data-right>B, avec 0,0310</button>
+<button type="button">A, avec 0,0161</button>
+<p class="why">A : 1/62 + 1/70 = 0,0161 + 0,0143 = 0,0304. B : 1/64 + 1/65 = 0,0156 + 0,0154 = 0,0310. B passe devant : deux places moyennes battent une bonne place et une mauvaise. Le 0,0161 ne compte que le meilleur rang de A.</p>
+</div>
+<div class="quiz">
+<p>Un cross-encoder met 30 ms pour noter une paire question-chunk. Combien de temps pour reclasser 200 candidats ?</p>
+<button type="button" data-right>6 secondes</button>
+<button type="button">0,6 seconde</button>
+<button type="button">60 secondes</button>
+<p class="why">200 × 30 ms = 6 000 ms = 6 secondes. C'est déjà long pour une réponse en direct : voilà pourquoi on ne lui donne que quelques dizaines de candidats, pas la base.</p>
+</div>
+<div class="quiz">
+<p>Sur tes questions de test, Recall@5 vaut 0,95. Pourtant une réponse contient un chiffre qui n'est dans aucun des chunks retrouvés. Quel étage corriger ?</p>
+<button type="button">La recherche et sa fusion</button>
+<button type="button">Le découpage en petits chunks</button>
+<button type="button" data-right>La génération et son prompt</button>
+<p class="why">Un recall de 0,95 dit que les bons chunks arrivent presque toujours dans le prompt. Le chiffre ajouté vient du modèle : c'est une faute de faithfulness, qui se règle dans la consigne ou le choix du modèle, pas dans la recherche.</p>
+</div>
+<div class="quiz">
+<p>Recall@5 d'une question = chunks utiles présents dans le top-5 / chunks utiles. Trois questions : 2 sur 2, 1 sur 4, 1 sur 1. Recall@5 moyen ?</p>
+<button type="button" data-right>0,75</button>
+<button type="button">0,57</button>
+<button type="button">0,67</button>
+<p class="why">Par question : 1 ; 0,25 ; 1. Moyenne : 2,25 / 3 = 0,75. Le 0,57 met tout dans le même sac (4 trouvés sur 7) : ce n'est pas la moyenne par question. Le 0,67 compte seulement les questions parfaites, 2 sur 3.</p>
+</div>
+<div class="quiz">
+<p>Une réponse compte 5 phrases. Deux affirment des faits absents des chunks placés dans le prompt. Que vaut sa faithfulness ?</p>
+<button type="button">0,4</button>
+<button type="button">0,5</button>
+<button type="button" data-right>0,6</button>
+<p class="why">Phrases appuyées / phrases : 3 / 5 = 0,6. Le 0,4 est la part des phrases inventées, 2 / 5.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi HyDE cherche-t-il avec une réponse imaginée par un LLM plutôt qu'avec la question elle-même ?</p>
+<button type="button">Le modèle connaît déjà la réponse</button>
+<button type="button" data-right>Une réponse ressemble aux vrais passages</button>
+<button type="button">Une réponse est toujours plus courte</button>
+<p class="why">Les documents sont écrits comme des réponses, pas comme des questions : le vecteur d'une réponse, même fausse, tombe plus près du bon passage. Le modèle ne connaît pas la réponse, et ce qu'il imagine ne sert qu'à chercher, jamais à répondre.</p>
+</div>
+<div class="quiz">
+<p>Un contrôle automatique dit qu'une phrase est « appuyée » si au moins la moitié de ses mots sont dans les chunks. Chunk : « remboursement possible sous 60 jours ». Réponse : « remboursement possible sous 90 jours ». Son verdict ?</p>
+<button type="button" data-right>Appuyée, alors qu'elle est fausse</button>
+<button type="button">Inventée, car 90 est absent</button>
+<button type="button">Ignorée, car elle est courte</button>
+<p class="why">4 mots sur 5 sont dans le chunk : 0,8, au-dessus de 0,5, donc « appuyée ». Le seul mot qui change est celui qui compte. Un contrôle par mots communs laisse passer un chiffre faux : il faut vérifier le fait, pas le vocabulaire.</p>
+</div>
+<div class="quiz">
+<p>La question contient le code « E-4021 ». La recherche par vecteurs ramène des chunks sur les erreurs en général, jamais celui qui cite ce code. Qu'ajoutes-tu ?</p>
+<button type="button">Un modèle d'embedding plus gros</button>
+<button type="button" data-right>Une recherche par mots, BM25</button>
+<button type="button">Des chunks bien plus longs</button>
+<p class="why">Un code est une suite de caractères sans sens pour un modèle d'embedding ; une recherche par mots-clés le retrouve au caractère près. On garde les deux et on fusionne leurs classements.</p>
+</div>
+<div class="quiz">
+<p>Une base de 8 000 chunks. Le filtre « catégorie = sécurité » en garde 10 %, la fusion des deux recherches retient 50 candidats, le reranker en garde 5. Combien de paires le cross-encoder lit-il ?</p>
+<button type="button">800</button>
+<button type="button">5</button>
+<button type="button" data-right>50</button>
+<p class="why">Le cross-encoder ne lit que ce que la fusion lui passe : 50 paires question-chunk. Les 800 chunks filtrés sont triés par les deux recherches rapides ; 5 est ce qu'il rend, pas ce qu'il lit.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0218-rag-avance-reparer-chaque-etage.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

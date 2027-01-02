@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Function calling : la fiche, l'appel, la vérification · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>Function calling : la fiche, l'appel, la vérification</h1>
+<p class="lede">Ce que tu gagnes : écrire la fiche d'un outil, vérifier à la main l'appel qu'un modèle en fait, et savoir quoi renvoyer quand l'outil échoue.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le modèle n'exécute rien : il écrit un <i>tool call</i> en JSON (nom, arguments, identifiant). Ton code vérifie, exécute, et renvoie le résultat avec le même identifiant.</li>
+<li>La fiche d'un outil est du JSON Schema : nom, description, et par argument son type, son enum, s'il est obligatoire. La description sert de prompt : vague, elle fait choisir le mauvais outil.</li>
+<li>Avant d'exécuter, quatre contrôles : outil connu, arguments obligatoires présents, types justes, valeurs dans l'enum.</li>
+<li>Un échec revient comme un résultat lisible (un code, un message, une piste) : le modèle se corrige. Plusieurs appels peuvent partir dans la même réponse, ce qui épargne des allers-retours.</li>
+<li>Le reste du dépôt en une ligne : <i>tool choice</i> (laisser le modèle décider, l'obliger à appeler un outil, ou lui en imposer un), une liste fermée d'outils, un plafond de tours, des résultats nettoyés de tout secret, et MCP quand le même outil doit servir plusieurs applications.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/09-function-calling">AI Engineering from Scratch, « Function Calling &amp; Tool Use »</a> (phase 11, leçon 09). En viennent : la question sur Tokyo, l'outil get_weather et sa fiche, l'ordre des contrôles, les résultats 18 °C et 12 °C de sa table, les codes CITY_NOT_FOUND, UNKNOWN_TOOL et FORBIDDEN, le plafond de 5 tours. Les identifiants c1 et c2, l'outil delete_user et le compte des appels au modèle sont inventés ici.</p>
+<p class="cite">Source à lire : <a href="https://docs.anthropic.com/en/docs/tool-use">Anthropic Tool Use Guide</a>, que la leçon du dépôt donne en lecture.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Fiche de l'outil get_weather : city est un texte obligatoire ; units est facultatif et vaut "celsius" ou "fahrenheit". Le modèle envoie { "units": "celsius" }. Que décide ta vérification ?</p>
+<button type="button" data-right>Refusé : city manque</button>
+<button type="button">Accepté : units valide</button>
+<button type="button">Refusé : units inconnu</button>
+<p class="why">units est correct, mais city est obligatoire et absent : l'appel est refusé avant toute exécution.</p>
+</div>
+<div class="quiz">
+<p>Le modèle répond par le tool call get_weather(city = "Oslo"). Qui interroge réellement le service météo ?</p>
+<button type="button">Le modèle, pendant l'écriture</button>
+<button type="button" data-right>Ton code, après vérification</button>
+<button type="button">Le fournisseur du modèle</button>
+<p class="why">Un tool call n'est que du JSON : une intention. C'est ton programme qui la lit, la vérifie et lance la vraie fonction.</p>
+</div>
+<div class="quiz">
+<p>On demande la météo de 4 villes. Sans appels parallèles, le modèle demande une ville par réponse, puis rédige. Avec, il demande les 4 dans une seule réponse, puis rédige. Combien d'appels au modèle dans chaque cas ?</p>
+<button type="button">4 puis 1</button>
+<button type="button">8 puis 2</button>
+<button type="button" data-right>5 puis 2</button>
+<p class="why">Sans : 4 réponses qui demandent un outil + 1 qui rédige = 5. Avec : 1 réponse qui demande les quatre + 1 qui rédige = 2. On oublie souvent l'appel final qui rédige.</p>
+</div>
+<div class="quiz">
+<p>Fiche de book_table : people est un entier obligatoire, date un texte obligatoire, zone facultatif et vaut "salle" ou "terrasse". Le modèle envoie { "people": "4", "date": "2027-03-02", "zone": "terrasse" }. Verdict ?</p>
+<button type="button">Refusé : zone inconnue</button>
+<button type="button" data-right>Refusé : mauvais type</button>
+<button type="button">Accepté : appel complet</button>
+<p class="why">"4" entre guillemets est un texte, pas un entier : le contrôle de type refuse. Rien ne manque et terrasse est bien dans l'enum.</p>
+</div>
+<div class="quiz">
+<p>Un outil météo connaît tokyo, london et sydney. Pour une ville inconnue, il renvoie une erreur et suggère les villes connues qui commencent par les 3 premières lettres reçues. Le modèle envoie « Sidney ». Que reçoit-il ?</p>
+<button type="button">Erreur, suggestion sydney</button>
+<button type="button">Météo de Sydney</button>
+<button type="button" data-right>Erreur, aucune suggestion</button>
+<p class="why">Les trois premières lettres sont « sid » ; sydney commence par « syd ». Aucune ville ne correspond : l'erreur revient sans suggestion, et le modèle devra corriger seul.</p>
+</div>
+<div class="quiz">
+<p>Un outil en panne renvoie une chaîne vide. Le modèle répond alors à l'utilisateur avec une température inventée. Quelle correction vise la cause ?</p>
+<button type="button" data-right>Renvoyer une erreur structurée</button>
+<button type="button">Autoriser plus de tours</button>
+<button type="button">Raccourcir la description d'outil</button>
+<p class="why">Devant un résultat vide, le modèle ne sait pas qu'il y a eu panne et comble le trou. Un résultat d'erreur (un code, un message) lui permet de réessayer ou de dire qu'il ne sait pas.</p>
+</div>
+<div class="quiz">
+<p>Le modèle émet deux appels du même outil : c1 pour Tokyo, c2 pour London. Les résultats reviennent dans l'ordre London puis Tokyo. Comment sait-on lequel répond à quoi ?</p>
+<button type="button">Par l'ordre d'arrivée des résultats</button>
+<button type="button">Par le nom de l'outil</button>
+<button type="button" data-right>Par l'id de chaque appel</button>
+<p class="why">Chaque résultat porte l'identifiant de son appel. L'ordre peut changer quand on exécute en parallèle, et le nom de l'outil est le même pour les deux.</p>
+</div>
+<div class="quiz">
+<p>Ton registre contient deux outils : get_weather et calculator. Le modèle émet send_email(to = "a@exemple.fr"), et une fonction Python send_email existe ailleurs dans ton programme. Que doit faire ton code ?</p>
+<button type="button" data-right>Refuser, outil non enregistré</button>
+<button type="button">Exécuter la fonction homonyme</button>
+<button type="button">Ignorer l'appel sans répondre</button>
+<p class="why">Seuls les outils enregistrés existent pour le modèle : on renvoie une erreur UNKNOWN_TOOL comme résultat. Exécuter une fonction par son nom ouvre tout le programme ; se taire laisse le modèle sans explication.</p>
+</div>
+<div class="quiz">
+<p>Deux outils, search_docs et search_web, ont la même description : « cherche ». Le modèle prend le mauvais une fois sur deux. Que corriger en premier ?</p>
+<button type="button">Renommer les deux arguments</button>
+<button type="button" data-right>Préciser les deux descriptions</button>
+<button type="button">Toujours imposer le premier</button>
+<p class="why">Le modèle choisit l'outil en lisant sa description : il faut y dire ce que chacun cherche, où, et ce qu'il renvoie. Imposer un outil supprime le choix au lieu de l'éclairer.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0220-function-calling-la-fiche-l-appel-la-verification.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
