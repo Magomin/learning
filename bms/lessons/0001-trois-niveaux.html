@@ -26,9 +26,11 @@
 <li><b>Automatización</b>: los controladores leen los sensores, ejecutan su programa y mandan sobre los actuadores de su instalación.</li>
 <li><b>Gestión</b>: la supervisión reúne los valores y las alarmas de todos los controladores, se los muestra al operador y les devuelve consignas y horarios.</li>
 <li>Entre el campo y el controlador viajan señales eléctricas; entre los controladores y la supervisión, mensajes por una red.</li>
+<li>Si la red se corta, los controladores siguen con su programa y la última consigna recibida.</li>
 </ul>
-<p class="cite">Fuente para leer: <a href="https://arxiv.org/abs/2210.11726">Li et al., A critical review of cyber-physical security for building automation systems</a> (la sección 2 describe los tres niveles, <i>management</i>, <i>automation</i> y <i>field</i>, qué contiene cada uno y qué protocolos se encuentran en él).</p>
-<p class="cite">Los valores de la escena (17 °C, 60 %, 650 ppm) son un ejemplo inventado para mostrar quién habla con quién, no mediciones.</p>
+<p class="cite">Fuentes para leer: <a href="https://arxiv.org/abs/2210.11726">Li et al., A critical review of cyber-physical security for building automation systems</a> (la sección 2 describe los tres niveles, <i>management</i>, <i>automation</i> y <i>field</i>, qué contiene cada uno y qué protocolos se encuentran en él; en inglés) y <a href="https://legacy.wbdg.org/node/3397">Whole Building Design Guide, Smart Controls</a> (qué muestra el puesto de supervisión, y los controladores de sistema, que pueden seguir funcionando solos si se pierde la comunicación con el nivel de gestión; en inglés).</p>
+<p class="cite">Los valores de la escena (17 °C, 60 %, 650 ppm) son un ejemplo inventado para mostrar quién habla con quién, no mediciones. También lo son el día de la sala (2 °C más por hora con la válvula al 60 %, algo de sol por la tarde) y la regla de la válvula (8,75 % por cada grado por encima de lo que tendría la sala sin calefacción).</p>
+<p class="cite">El edificio está simplificado: sondas, cuadros y cables se dibujan más grandes de lo que son; el agua tiene un solo tubo de ida y uno de vuelta, sin elementos de seguridad; la unidad de la cubierta solo impulsa aire. Cuando cambias la consigna, la sala llega al instante a su nueva temperatura: en la realidad tardaría horas. Y en muchos edificios algunos sensores y actuadores también hablan por un bus, no con un cable por señal: aquí se muestra el caso más sencillo.</p>
 </section>
 <section class="panel">
 <h2>Comprueba, sin mirar la escena</h2>
