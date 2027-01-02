@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speculative decoding : régler N, et EAGLE-3 · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Speculative decoding : régler N, et EAGLE-3</h1>
+<p class="lede">Ce que tu gagnes : calculer l'accélération d'un tour de speculative decoding à partir de α, N et du coût du brouillon, trouver la longueur de brouillon qui paie, et expliquer ce qu'EAGLE, EAGLE-2 et EAGLE-3 changent pour que le brouillon devine mieux.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La règle q ÷ p, le résidu et la preuve que le texte reste celui du grand modèle sont dans <a href="0160-speculative-decoding-brouillon-puis-verification.html">la première leçon sur le speculative decoding</a>. Ici on règle la machine.</li>
+<li><b>Accélération = (1 + α + … + α<sup>N</sup>) ÷ (1 + N × c)</b>. Le gain plafonne à 1 ÷ (1 − α) tokens par tour, le coût monte sans fin : il y a un meilleur N. Avec c = 0,05 : N = 4 pour α = 0,6 (1,92 fois), 8 pour 0,8 (3,09 fois), 13 pour 0,9 (4,67 fois).</li>
+<li>Le levier est α. EAGLE : un brouillon d'une ou deux couches qui lit le hidden state du grand modèle. EAGLE-2 : un arbre de candidats vérifié en une passe. EAGLE-3 : le brouillon est entraîné sur ses propres sorties (<i>training-time test</i>) et directement à prédire des tokens, sans plus devoir imiter les états internes.</li>
+<li>Après un rejet, le KV cache n'est pas effacé : sa longueur logique revient au dernier token gardé, et la suite est réécrite par-dessus.</li>
+<li>Le dépôt décrit aussi : Medusa (des têtes de sortie en plus sur le grand modèle), le lookahead decoding (aucun brouillon, 1,3 à 1,6 fois), le réglage dans vLLM (<code>num_speculative_tokens</code>, 5 dans son exemple), et un test sur 50 000 tirages qui vérifie que la sortie suit bien les probabilités du grand modèle.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/15-speculative-decoding-eagle3">AI Engineering from Scratch, « Speculative Decoding and EAGLE-3 »</a> (phase 10, leçon 15). Les deux formules, c = 0,05, les fourchettes de α et de gain par type de brouillon et la description d'EAGLE 1, 2 et 3 en viennent. Les accélérations et les meilleurs N sont recalculés ici ; ils s'écartent un peu du texte du dépôt, qui annonce 2,2 et 4,1 tokens par tour pour α = 0,6 et 0,9 à N = 5 là où sa formule donne 2,38 et 4,69. La phrase, l'arbre, les valeurs du hidden state, les parts gardées place par place et le cache de 15 lignes sont des exemples inventés.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2503.01840">Li et al., « EAGLE-3: Scaling up Inference Acceleration via Training-Time Test »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un tour de speculative decoding coûte 1 + N × c passes du grand modèle (N tokens de brouillon, c le coût d'un seul) et écrit en moyenne 1 + α + … + α<sup>N</sup> tokens (α : part des tokens gardés). Avec α = 0,5, N = 2 et c = 0,1, quelle accélération ?</p>
+<button type="button">1,75 fois</button>
+<button type="button" data-right>1,46 fois</button>
+<button type="button">1,25 fois</button>
+<p class="why">Tokens : 1 + 0,5 + 0,25 = 1,75. Coût : 1 + 2 × 0,1 = 1,2 passe. 1,75 ÷ 1,2 = 1,46. Le 1,75 oublie le coût du brouillon ; le 1,25 oublie le terme α².</p>
+</div>
+<div class="quiz">
+<p>Speculative decoding, brouillon gardé 6 fois sur 10 (α = 0,6), chaque token de brouillon coûtant 0,05 passe du grand modèle : un tour n'écrit jamais plus de 1 ÷ (1 − 0,6) = 2,5 tokens. Tu passes le brouillon de 4 à 12 tokens. Que devient la vitesse ?</p>
+<button type="button" data-right>Elle baisse d'un cinquième</button>
+<button type="button">Elle triple ou presque</button>
+<button type="button">Elle ne bouge plus</button>
+<p class="why">À N = 4 : 2,31 tokens pour 1,2 passe, 1,92 fois. À N = 12 : 2,50 tokens pour 1,6 passe, 1,56 fois. Le gain était déjà au plafond ; seul le coût a monté.</p>
+</div>
+<div class="quiz">
+<p>Speculative decoding : le KV cache a 20 lignes, la vérification en ajoute une par token du brouillon, soit 6. Le quatrième token est rejeté. Une ligne reste valide si son token est gardé dans le texte. Combien de lignes valides ?</p>
+<button type="button">26 lignes</button>
+<button type="button">24 lignes</button>
+<button type="button" data-right>23 lignes</button>
+<p class="why">20 + 3 tokens gardés = 23. La ligne 24 a été calculée pour le token rejeté, les lignes 25 et 26 pour des tokens écrits après lui : on ramène la longueur logique à 23 et la passe suivante réécrit par-dessus.</p>
+</div>
+<div class="quiz">
+<p>Un tour de speculative decoding écrit en moyenne 1 + α + … + α<sup>N</sup> tokens, où α est la part des tokens du brouillon gardés. Cette somme ne dépasse jamais 1 ÷ (1 − α). Que vaut ce plafond pour α = 0,75 ?</p>
+<button type="button" data-right>4 tokens</button>
+<button type="button">1,75 token</button>
+<button type="button">3 tokens</button>
+<p class="why">1 ÷ (1 − 0,75) = 1 ÷ 0,25 = 4. Le 1,75 est 1 + α, ce qu'écrit un tour avec un seul token de brouillon. Allonger le brouillon au-delà de ce que le plafond permet ne fait qu'ajouter du coût.</p>
+</div>
+<div class="quiz">
+<p>Un brouillon de type EAGLE (branché sur les états internes du grand modèle) voit son premier token gardé 9 fois sur 10, mais son cinquième seulement 6 fois sur 10. Quelle cause est la plus probable ?</p>
+<button type="button">Le grand modèle ralentit beaucoup</button>
+<button type="button">Son KV cache déborde déjà</button>
+<button type="button" data-right>Il relit ses propres sorties</button>
+<p class="why">Entraîné sur de vrais états du grand modèle, il repart en service de ses propres prédictions dès le deuxième token : l'erreur s'accumule. Le training-time test d'EAGLE-3 l'entraîne dans ces conditions-là.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi un brouillon EAGLE d'une seule couche devine-t-il mieux les tokens du grand modèle qu'un petit LLM séparé, pourtant bien plus gros que lui ?</p>
+<button type="button">Il écrit moins de tokens</button>
+<button type="button" data-right>Il lit les vecteurs internes</button>
+<button type="button">Il tourne sur deux GPU</button>
+<p class="why">Il reçoit le hidden state de la dernière couche du grand modèle : le calcul est presque fait, il ne lui reste qu'à le prolonger. Le petit LLM séparé ne voit que le texte et doit tout refaire avec moins de moyens.</p>
+</div>
+<div class="quiz">
+<p>Speculative decoding, brouillon de 2 tokens. Le premier est gardé 9 fois sur 10 ; le deuxième, quand il est examiné, 5 fois sur 10. Un tour écrit toujours un token de plus que les gardés. Combien en moyenne ?</p>
+<button type="button" data-right>2,35 tokens</button>
+<button type="button">2,4 tokens</button>
+<button type="button">2,71 tokens</button>
+<p class="why">1 + 0,9 + 0,9 × 0,5 = 2,35. Le deuxième n'est examiné que si le premier est gardé : les chances se multiplient. Le 2,4 les additionne ; le 2,71 suppose 0,9 aux deux places.</p>
+</div>
+<div class="quiz">
+<p>Le speculative decoding rapporte d'autant plus que le brouillon devine ce que le grand modèle aurait écrit. Sur laquelle de ces charges rapporte-t-il le plus ?</p>
+<button type="button">Sur un poème très libre</button>
+<button type="button" data-right>Sur du JSON très prévisible</button>
+<button type="button">Sur un modèle déjà minuscule</button>
+<p class="why">Code, JSON, SQL : la suite se devine, α dépasse 0,9. Un texte libre tiré à haute température fait chuter α, et face à un grand modèle déjà petit le brouillon n'est plus assez bon marché.</p>
+</div>
+<div class="quiz">
+<p>Speculative decoding : accélération = (1 + α + … + α<sup>N</sup>) ÷ (1 + N × c), α la part gardée, N la longueur du brouillon, c le coût d'un token de brouillon en passes du grand modèle. Avec α = 0,8 et c = 0,1, que donne N = 3 ?</p>
+<button type="button">2,95 fois</button>
+<button type="button">2 fois</button>
+<button type="button" data-right>2,27 fois</button>
+<p class="why">Tokens : 1 + 0,8 + 0,64 + 0,512 = 2,95. Coût : 1 + 3 × 0,1 = 1,3. 2,95 ÷ 1,3 = 2,27. Le 2,95 oublie de diviser par le coût ; le 2 compte 1 + 2 × 0,8 au lieu de la somme des puissances.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0202-speculative-decoding-regler-n-et-eagle-3.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
