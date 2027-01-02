@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLaVA-OneVision : un budget de tokens pour trois entrées · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Multimodal AI</p>
+<h1>LLaVA-OneVision : un budget de tokens pour trois entrées</h1>
+<p class="lede">Ce que tu gagnes : compter à la main les tokens visuels d'une image, de plusieurs images et d'une vidéo, et régler tuiles, frames et pooling pour tenir dans un budget.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Tout se compte en vues : une vue de 384 px en patchs de 14 px donne 27 × 27 = <b>729 tokens</b>.</li>
+<li>Une image : (9 tuiles + 1 vue d'ensemble) × 729 = 7 290. Douze images sans tuiles : 8 748. Une vidéo de 32 frames réduites à 14 × 14 = 196 tokens : 6 272. Trois totaux dans la même bande, 6 000 à 9 000.</li>
+<li>Le <i>pooling</i> moyenne les cases voisines de la grille : diviser le côté par 2 divise les tokens par 4 environ, par 3 les divise par 9.</li>
+<li>Avec un budget plus petit, tu choisis : moins de frames (moins de durée) ou un pooling plus fort (moins de détail par frame).</li>
+<li>L'ordre d'entraînement compte : images seules d'abord, puis le mélange, sans repartir de zéro. Le dépôt cite trois savoir-faire apparus sans avoir été entraînés : raisonner sur plusieurs caméras, suivre des repères numérotés posés sur l'image, préparer un clic sur une capture d'écran de téléphone.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/12-multimodal-ai/08-llava-onevision-single-multi-video">AI Engineering from Scratch, « LLaVA-OneVision: Single-Image, Multi-Image, Video in One Model »</a> (phase 12, leçon 08). Les comptes 729, 7 290, 8 748 et 6 272 en viennent et sont recalculés ici ; le budget de 4 096 et les parts par étape sont les exemples de son code. Les chiffres des questions ci-dessous sont inventés.</p>
+<p class="cite">Source à lire, parmi celles que donne le dépôt : <a href="https://arxiv.org/abs/2408.03326">Li et al., LLaVA-OneVision (arXiv:2408.03326)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Encoder en 336 px, patchs de 14 px : 24 patchs de côté. Une image est découpée en 4 tuiles plus une vue d'ensemble. Combien de tokens visuels ?</p>
+<button type="button" data-right>2880 tokens</button>
+<button type="button">2304 tokens</button>
+<button type="button">576 tokens</button>
+<p class="why">Une vue : 24 × 24 = 576 tokens. Cinq vues (4 tuiles + 1 vue d'ensemble) : 5 × 576 = 2 880. 2 304 oublie la vue d'ensemble.</p>
+</div>
+<div class="quiz">
+<p>Vidéo de 16 frames. Chaque frame donne une grille de 24 × 24 patchs, que le pooling réduit de moitié sur chaque côté. Combien de tokens pour la vidéo ?</p>
+<button type="button">9216 tokens</button>
+<button type="button">4608 tokens</button>
+<button type="button" data-right>2304 tokens</button>
+<p class="why">La grille devient 12 × 12 = 144 tokens par frame, et 16 × 144 = 2 304. La moitié sur chaque côté fait quatre fois moins de tokens, pas deux fois moins (4 608).</p>
+</div>
+<div class="quiz">
+<p>Pourquoi réduire par pooling les frames d'une vidéo, et pas les tuiles d'une image seule ?</p>
+<button type="button">La vidéo contient moins d'information</button>
+<button type="button" data-right>Beaucoup de frames, détail secondaire</button>
+<button type="button">L'encoder lit mal les frames</button>
+<p class="why">Une vidéo vaut par ce qui change d'une frame à l'autre : il en faut beaucoup, donc chacune doit coûter peu. Une image seule vaut par son détail, le petit texte surtout : on lui garde ses 729 tokens par vue.</p>
+</div>
+<div class="quiz">
+<p>Ton budget est de 4 096 tokens visuels et chaque frame en coûte 196. Combien de frames entières au maximum ?</p>
+<button type="button" data-right>20 frames</button>
+<button type="button">21 frames</button>
+<button type="button">32 frames</button>
+<p class="why">20 × 196 = 3 920, ça tient. 21 × 196 = 4 116, soit 20 de trop. On arrondit vers le bas.</p>
+</div>
+<div class="quiz">
+<p>Une frame donne une grille de 27 × 27 patchs. Tu la réduis à 9 × 9. Combien de fois moins de tokens ?</p>
+<button type="button">3 fois</button>
+<button type="button" data-right>9 fois</button>
+<button type="button">6 fois</button>
+<p class="why">27 × 27 = 729 et 9 × 9 = 81 ; 729 / 81 = 9. Le côté est divisé par 3, mais la grille a deux côtés : 3 × 3.</p>
+</div>
+<div class="quiz">
+<p>Un VLM entraîné dès le départ sur un mélange d'images, de groupes d'images et de vidéos distingue bien quelle image est laquelle, mais lit mal les petits textes. Cause la plus probable ?</p>
+<button type="button">Trop de tokens par image</button>
+<button type="button">Un pooling absent des vidéos</button>
+<button type="button" data-right>Pas d'étape images seules d'abord</button>
+<p class="why">Bien voir s'apprend sur des images seules en haute résolution. Sans cette première étape, le modèle apprend la structure (quelle image, quel ordre) sur une vue trop pauvre.</p>
+</div>
+<div class="quiz">
+<p>8 images, chacune découpée en 4 tuiles plus une vue d'ensemble, à 729 tokens par vue. Combien de tokens visuels au total ?</p>
+<button type="button">23328 tokens</button>
+<button type="button" data-right>29160 tokens</button>
+<button type="button">5832 tokens</button>
+<p class="why">5 vues par image, 40 vues : 40 × 729 = 29 160, plus de trois fois une bande de 9 000. C'est pourquoi plusieurs images entrent sans tuiles : 8 × 729 = 5 832.</p>
+</div>
+<div class="quiz">
+<p>Une image seule : 7 290 tokens visuels au plus. Douze images : 8 748. Une vidéo de 32 frames : 6 272. Pourquoi viser trois totaux si proches ?</p>
+<button type="button">Le LLM refuse les totaux différents</button>
+<button type="button">Cela réduit la taille du modèle</button>
+<button type="button" data-right>Aucune entrée ne déborde, coût prévisible</button>
+<p class="why">Avec des totaux voisins, aucune entrée ne remplit seule le contexte du LLM, chaque exemple coûte à peu près pareil, et aucune ne pèse plus que les autres à l'entraînement.</p>
+</div>
+<div class="quiz">
+<p>Pour passer de 729 à 196 tokens par frame, pourquoi moyenner les cases voisines de la grille plutôt que garder un token sur quatre dans la file ?</p>
+<button type="button" data-right>Les voisins restent voisins</button>
+<button type="button">On économise davantage encore</button>
+<button type="button">Le LLM l'exige ainsi</button>
+<p class="why">Sur la grille, chaque case réduite résume un petit coin de l'image, et deux cases voisines montrent deux coins voisins. Dans la file, un token sur quatre saute des morceaux entiers. L'économie est la même dans les deux cas.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0236-llava-onevision-un-budget-de-tokens-pour-trois-entrees.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

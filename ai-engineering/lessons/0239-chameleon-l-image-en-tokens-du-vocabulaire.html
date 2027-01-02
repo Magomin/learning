@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chameleon : l'image devient des tokens du vocabulaire · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Multimodal AI</p>
+<h1>Chameleon : l'image devient des tokens du vocabulaire</h1>
+<p class="lede">Ce que tu gagnes : changer à la main une image en numéros du même vocabulaire que les mots, et expliquer pourquoi un modèle bâti ainsi peut écrire une image alors qu'un modèle à pont, comme celui de la leçon <a href="0096-vlm-vit-mlp-llm.html">Vision-Language Models : ViT, MLP, LLM</a>, ne le peut pas.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>Quantifier</i> : un encodeur change chaque patch en vecteur, on cherche le vecteur le plus proche dans le <i>codebook</i> (somme des différences au carré), et le patch devient le <b>numéro</b> de ce code. C'est le codebook déjà croisé pour le son dans <a href="0141-codecs-audio-neuronaux-rvq.html">Codecs audio neuronaux</a> et pour l'image dans <a href="0175-var-predire-l-echelle-suivante.html">VAR</a>.</li>
+<li><i>Shared vocabulary</i> : mots, codes image et séparateurs dans une seule liste de numéros. Id d'un code = début de la plage image + code. Chez Chameleon, d'après le dépôt : 65 536 ids, dont 8192 codes image ; une image de 512 × 512 pixels = 1024 tokens.</li>
+<li><i>Early fusion</i> : une seule suite, un seul softmax sur tout le vocabulaire, une seule loss, −ln(probabilité du bon token). Comme les codes image ont un numéro, le modèle peut les <b>écrire</b> : texte et image sortent du même appel, dans l'ordre qu'il choisit.</li>
+<li>Le tokenizer est le plafond : ce que le code a arrondi ne revient pas. Le dépôt donne une fidélité de reconstruction (PSNR, en décibels : plus haut, plus fidèle) de 26 à 28 dB pour ce tokenizer, contre 32 et plus pour la diffusion. Besoin de générer des images : cette famille. Besoin de les lire seulement : un modèle à pont, plus simple, qui réutilise un LLM déjà entraîné.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : à grande échelle l'entraînement diverge sans réglages de stabilité, dont <i>QK-Norm</i> (normaliser <i>query</i> et <i>key</i> avant leur dot product dans l'attention) ; Fuyu donne les patches bruts au LLM, sans tokenizer, et ne génère donc pas d'image ; AnyGPT étend l'idée à la parole et à la musique.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/12-multimodal-ai/11-chameleon-early-fusion-tokens">AI Engineering from Scratch, « Chameleon and Early-Fusion Token-Only Multimodal Models »</a> (phase 12, leçon 11). Le mécanisme, la forme du vocabulaire et les chiffres de Chameleon (8192, 1024, 65 536, les PSNR) en viennent ; le codebook de 4 codes, les 4 patches, le vocabulaire de 12 ids et les probabilités sont un exemple inventé ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2405.09818">Chameleon Team, « Chameleon: Mixed-Modal Early-Fusion Foundation Models » (arXiv:2405.09818)</a>, l'article que cite le dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Codebook de 3 codes : code 0 = [0 ; 0], code 1 = [2 ; 0], code 2 = [0 ; 2]. Un patch donne le vecteur [1,2 ; 0,3]. On garde le code le plus proche (somme des différences au carré). Lequel ?</p>
+<button type="button">Le code 0</button>
+<button type="button" data-right>Le code 1</button>
+<button type="button">Le code 2</button>
+<p class="why">Code 0 : 1,2² + 0,3² = 1,53. Code 1 : 0,8² + 0,3² = 0,73. Code 2 : 1,2² + 1,7² = 4,33. Le plus petit écart est celui du code 1.</p>
+</div>
+<div class="quiz">
+<p>Vocabulaire partagé : les mots ont les ids 0 à 99, les 50 codes image viennent à la suite à partir de 100, et <code>&lt;image&gt;</code> vaut 150. Un patch tombe sur le code 37. Quel id entre dans la séquence ?</p>
+<button type="button">37</button>
+<button type="button">187</button>
+<button type="button" data-right>137</button>
+<p class="why">Id = début de la plage image + code = 100 + 37 = 137. Écrire 37 désignerait un mot ; 187 ajoute le code au séparateur, qui n'a rien à voir.</p>
+</div>
+<div class="quiz">
+<p>Un modèle à pont reçoit l'image comme des vecteurs projetés devant le texte. Pourquoi ne peut-il pas écrire une image, alors qu'un modèle à vocabulaire partagé le peut ?</p>
+<button type="button" data-right>Ses vecteurs image n'ont aucun id</button>
+<button type="button">Son encodeur d'image est trop petit</button>
+<button type="button">Sa fenêtre de contexte est pleine</button>
+<p class="why">Un LLM écrit en choisissant un id dans son vocabulaire. Si l'image n'y a aucun numéro, aucune sortie ne peut la désigner ; avec des codes numérotés, le softmax peut tomber dessus.</p>
+</div>
+<div class="quiz">
+<p>Un tokenizer d'image rend un token par carré de 16 × 16 pixels. Combien de tokens pour une image de 768 × 768 pixels ?</p>
+<button type="button" data-right>2304 tokens</button>
+<button type="button">48 tokens</button>
+<button type="button">36864 tokens</button>
+<p class="why">768 / 16 = 48 carrés par côté, donc 48 × 48 = 2304. 48 oublie que l'image a deux dimensions ; 36 864 divise les pixels par 16 au lieu de 16 × 16.</p>
+</div>
+<div class="quiz">
+<p>Une image de 256 × 256 pixels, 24 bits par pixel, devient 256 tokens pris dans un codebook de 1024 codes, soit 10 bits par token. Par combien le nombre de bits est-il divisé ?</p>
+<button type="button">Environ 6144 fois</button>
+<button type="button" data-right>Environ 614 fois</button>
+<button type="button">Environ 256 fois</button>
+<p class="why">256 × 256 × 24 = 1 572 864 bits ; 256 × 10 = 2560 bits ; rapport 614. 6144 oublie les 10 bits par token ; 256 compare des pixels à des tokens, pas des bits.</p>
+</div>
+<div class="quiz">
+<p>Deux patches différents, [3 ; 3,5] et [4,5 ; 4,5], tombent sur le même code, le vecteur [4 ; 4]. Que reçoit le décodeur pour ces deux patches ?</p>
+<button type="button">Chacun son vecteur de départ</button>
+<button type="button">La moyenne des deux patches</button>
+<button type="button" data-right>Le même vecteur, deux fois</button>
+<p class="why">Seul le numéro du code voyage. Le décodeur relit [4 ; 4] deux fois : ce qui distinguait les deux patches est perdu, et aucun modèle placé après ne peut le retrouver.</p>
+</div>
+<div class="quiz">
+<p>Loss = −ln(probabilité donnée au bon token). À un endroit le bon token est un code image, auquel le modèle donne 0,25. À un autre, c'est un mot, à 0,25 aussi. Les deux loss ?</p>
+<button type="button" data-right>1,39 et 1,39</button>
+<button type="button">1,39 et 0,25</button>
+<button type="button">0,75 et 0,75</button>
+<p class="why">−ln(0,25) = 1,39 dans les deux cas : avec un vocabulaire partagé, la même formule note un mot et un morceau d'image. 0,75 est 1 − p, pas −ln(p).</p>
+</div>
+<div class="quiz">
+<p>Les codes image ont les ids 6 à 9 (id = 6 + code), <code>&lt;image&gt;</code> = 10, <code>&lt;/image&gt;</code> = 11. Le modèle écrit 10, 8, 6, 9, 9, 11, 3, 4. Quels codes le programme passe-t-il au décodeur d'image ?</p>
+<button type="button">8, 6, 9, 9</button>
+<button type="button">10, 8, 6, 9</button>
+<button type="button" data-right>2, 0, 3, 3</button>
+<p class="why">Ce qui est entre 10 et 11 : 8, 6, 9, 9. On retire 6 pour retrouver les codes : 2, 0, 3, 3. Le 10 est un séparateur, et 3 et 4, après le 11, sont des mots.</p>
+</div>
+<div class="quiz">
+<p>Un très gros modèle à vocabulaire partagé diverge à l'entraînement : dans l'attention, les scores entre query et key grossissent sans limite à mesure qu'on empile les couches. Quel réglage vise cette cause ?</p>
+<button type="button">Agrandir encore le codebook</button>
+<button type="button" data-right>Normaliser query et key</button>
+<button type="button">Retirer les séparateurs d'image</button>
+<p class="why">C'est QK-Norm : query et key sont normalisées avant leur dot product, ce qui borne la taille des scores. Le codebook et les séparateurs ne touchent pas à l'attention.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0239-chameleon-l-image-en-tokens-du-vocabulaire.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
