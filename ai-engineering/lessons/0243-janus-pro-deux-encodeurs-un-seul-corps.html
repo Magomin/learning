@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Janus-Pro : deux encodeurs, un seul corps · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Multimodal AI</p>
+<h1>Janus-Pro : deux encodeurs, un seul corps</h1>
+<p class="lede">Ce que tu gagnes : montrer par le calcul pourquoi un seul encodeur d'image ne peut pas servir à la fois à comprendre et à générer, et suivre une demande sur la bonne route d'un modèle qui en a deux.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Comprendre une image et la générer ne demandent pas la même chose à l'encodeur. Comprendre veut le <b>sens</b> : deux chats différents doivent donner presque le même vecteur. Générer veut les <b>pixels</b> : il faut pouvoir les refaire.</li>
+<li>Un tokenizer <i>VQ</i> (des numéros pris dans un <i>codebook</i>, comme dans <a href="0175-var-predire-l-echelle-suivante.html">VAR : prédire l'échelle suivante</a>) redessine bien, mais ses codes disent la couleur, pas l'animal. Un encodeur sémantique comme SigLIP (<a href="0230-clip-puis-siglip-du-softmax-a-la-sigmoid.html">CLIP, puis SigLIP</a>) range par sens, mais a jeté ce qu'il faut pour redessiner.</li>
+<li>Janus et Janus-Pro gardent les deux. Comprendre : image → SigLIP → MLP → transformer → texte. Générer : texte → le même transformer → codes VQ → décodeur VQ → pixels. Le transformer, le corps partagé, n'a aucun poids réservé à une route.</li>
+<li>Janus-Pro est le même plan que Janus, en plus grand : d'après le dépôt, 1,3 → 7 milliards de paramètres, 26 → 72 millions de paires à l'étape qui mêle les deux métiers, et GenEval de 0,61 à 0,80. Le corps part d'un LLM déjà entraîné, ce qui lui apporte le raisonnement.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : JanusFlow remplace la sortie VQ par une génération continue (<i>rectified flow</i>) ; InternVL-U reprend les deux encodeurs dans un modèle plus large ; pour un produit qui ne fait que comprendre, ou que générer, un modèle à une seule route suffit.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/12-multimodal-ai/15-janus-pro-decoupled-encoders">AI Engineering from Scratch, « Janus-Pro: Decoupled Encoders for Unified Multimodal Models »</a> (phase 12, leçon 15). En viennent : le conflit entre sens et reconstruction, les deux routes et le corps partagé, le routeur à mots-clés de son code et ses prompts, et les chiffres 1,3 et 7 milliards, 26 et 72 millions, 0,61, 0,80 et 0,67. Les trois images de 4 pixels, le codebook, le motif p1 − p2 + p3 − p4 et tous les calculs faits dessus sont un exemple inventé ici : un vrai encodeur sort des centaines de nombres par morceau d'image, pas un seul.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2501.17811">Chen et al., « Janus-Pro » (arXiv:2501.17811)</a>, l'article que le dépôt donne en référence.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un encodeur jouet résume une image de 4 pixels par un seul nombre, le motif : p1 − p2 + p3 − p4. Image [3, 7, 3, 7]. Quel motif ?</p>
+<button type="button" data-right>−8</button>
+<button type="button">8</button>
+<button type="button">20</button>
+<p class="why">3 − 7 + 3 − 7 = −8. Le 8 oublie le sens des soustractions ; le 20 additionne les quatre pixels, ce qui mesure la luminosité et pas le motif.</p>
+</div>
+<div class="quiz">
+<p>Un encodeur sémantique donne exactement le même vecteur à la photo d'un chat sombre et à celle d'un chat clair. On branche un décodeur sur ce vecteur pour redessiner la photo. Que fait-il ?</p>
+<button type="button">Il rend la photo exacte</button>
+<button type="button">Il dessine plutôt un chien</button>
+<button type="button" data-right>Il doit deviner la luminosité</button>
+<p class="why">Le vecteur dit « chat » mais plus « sombre » ou « clair » : cette information a été jetée, le décodeur ne peut que la deviner. Le sens, lui, est gardé : il ne dessinera pas un chien.</p>
+</div>
+<div class="quiz">
+<p>Dans Janus-Pro, on demande « dessine un chat », sans donner d'image. Quelles pièces travaillent ?</p>
+<button type="button">SigLIP, puis le corps partagé</button>
+<button type="button" data-right>Le corps, puis décodeur VQ</button>
+<button type="button">SigLIP, puis le décodeur VQ</button>
+<p class="why">Générer : le transformer partagé lit le prompt et écrit des codes VQ, que le décodeur VQ change en pixels. SigLIP ne sert qu'à faire entrer une image qu'on veut comprendre.</p>
+</div>
+<div class="quiz">
+<p>Un tokenizer VQ a ce codebook : code 0 = 10, code 1 = 40, code 2 = 70. Il encode les pixels [12, 66, 45] en prenant à chaque fois la valeur la plus proche, puis le décodeur relit la table. Quels pixels ressortent ?</p>
+<button type="button">[12, 66, 45]</button>
+<button type="button" data-right>[10, 70, 40]</button>
+<button type="button">[0, 2, 1]</button>
+<p class="why">12 est le plus près de 10, 66 de 70, 45 de 40 : codes [0, 2, 1], que le décodeur relit en [10, 70, 40]. [0, 2, 1] sont les codes, pas les pixels ; [12, 66, 45] supposerait un codebook qui contient toutes les valeurs.</p>
+</div>
+<div class="quiz">
+<p>Trois images de 4 pixels : A = [2, 3, 2, 3], un chat ; B = [7, 8, 7, 8], un chat plus clair ; C = [3, 2, 3, 2], un chien. On compare pixel à pixel, en additionnant les écarts. Laquelle est la plus proche de A ?</p>
+<button type="button" data-right>C, écart de 4</button>
+<button type="button">B, écart de 20</button>
+<button type="button">B, écart de 0</button>
+<p class="why">A contre C : 1 + 1 + 1 + 1 = 4. A contre B : 5 + 5 + 5 + 5 = 20. Pixel à pixel, le chat ressemble plus au chien qu'à l'autre chat : c'est pourquoi des codes faits pour redessiner aident mal à comprendre.</p>
+</div>
+<div class="quiz">
+<p>Un routeur compte les mots-clés d'un prompt. Liste « comprendre » : describe, what, why, explain. Liste « générer » : draw, sketch, render, paint. La liste la plus forte gagne ; à égalité, c'est ambigu. Prompt : « Explain why the sketch looks odd ». Quelle route ?</p>
+<button type="button">Ambigu, 1 contre 1</button>
+<button type="button">Générer, 2 contre 1</button>
+<button type="button" data-right>Comprendre, 2 contre 1</button>
+<p class="why">Explain et why : 2 pour comprendre. Sketch : 1 pour générer. 2 contre 1, comprendre gagne. Ce routeur ne lit pas le sens : ici « sketch » est un nom, pas un ordre, et il compte quand même.</p>
+</div>
+<div class="quiz">
+<p>Un modèle unifié n'a qu'un tokenizer VQ pour les images. Il en génère de très nettes, mais répond mal aux questions sur une photo. Quelle cause est la plus probable ?</p>
+<button type="button" data-right>Ses codes décrivent les pixels</button>
+<button type="button">Son décodeur VQ est gelé</button>
+<button type="button">Son prompt est trop court</button>
+<p class="why">Des codes réglés pour redessiner rangent les images par couleur et par détail, pas par sens : le transformer doit retrouver seul ce que l'image montre. Le décodeur VQ ne sert qu'en sortie, il n'entre pas dans la compréhension.</p>
+</div>
+<div class="quiz">
+<p>Un produit doit seulement répondre à des questions sur des photos ; il ne générera jamais d'image. Que vaut pour lui une architecture à deux encodeurs comme Janus-Pro ?</p>
+<button type="button">Nécessaire, car VQ comprend mieux</button>
+<button type="button">Plus rapide, grâce aux codes</button>
+<button type="button" data-right>Trop lourde, VQ reste inutile</button>
+<p class="why">La route VQ ne sert qu'à générer. Sans génération, on paie un second encodeur à entraîner et à entretenir pour rien : un modèle à une seule route, encodeur sémantique puis LLM, suffit.</p>
+</div>
+<div class="quiz">
+<p>Un encodeur ne garde que le motif d'une image. Deux images de 2 pixels ont le même motif : [2, 4] et [8, 10]. Le décodeur, qui ne sait pas laquelle redessiner, rend leur moyenne. De combien se trompe-t-il sur chaque pixel de la première ?</p>
+<button type="button">0</button>
+<button type="button" data-right>3</button>
+<button type="button">6</button>
+<p class="why">La moyenne est [5, 7]. Contre [2, 4] : 5 − 2 = 3 et 7 − 4 = 3. Le 6 est l'écart entre les deux images ; le 0 suppose que le motif suffit à retrouver la luminosité.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0243-janus-pro-deux-encodeurs-un-seul-corps.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

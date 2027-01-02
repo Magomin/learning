@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vidéo : où poser les images, et noter une réponse en secondes · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Multimodal AI</p>
+<h1>Vidéo : où poser les images, et noter une réponse en secondes</h1>
+<p class="lede">Ce que tu gagnes : répartir à la main un budget d'images sur une vidéo selon ce qui y bouge, et noter la réponse d'un modèle à « à quelle seconde ? » avec un score que tu sais recalculer.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>Temporal grounding</i> : répondre à « quand ? » par un début et une fin en secondes, dans un format qu'un programme lit, par exemple {"event": "jump", "start": 4.1, "end": 4.7}.</li>
+<li>Des images également espacées ratent un geste plus court que leur écart. Le <i>dynamic FPS</i> partage le même budget selon le mouvement : images d'une seconde = budget × son mouvement ÷ mouvement total, au moins 1, au plus 4. Le « au moins 1 » et le « au plus 4 » font que le total peut s'écarter du budget.</li>
+<li>Des images inégalement espacées n'ont plus de sens par leur rang : il faut que chaque token porte l'heure de son image, ce que fait la position à trois numéros de <a href="0237-qwen-vl-trois-numeros-par-token-et-fps-dynamique.html">Qwen-VL</a>.</li>
+<li>Le score d'une réponse : IoU = temps commun ÷ temps couvert du début le plus tôt à la fin la plus tard. Une réponse compte à partir de 0,3 ; le <i>recall</i> est la part des moments trouvés. C'est l'IoU des boîtes de <a href="0077-detection-d-objets-yolo.html">la détection d'objets</a>, sur une ligne de temps. Plus le geste est court, plus le même décalage coûte.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : trois façons de réduire une vidéo (garder moins d'images ; résumer chaque image, 576 tokens → 64 ; un Q-Former, comme dans <a href="0231-blip-2-le-q-former-compresse-l-image.html">BLIP-2</a>, qui rend 32 tokens pour un clip de 16 images), trois modèles (Video-LLaMA en 2023, clips fixes de 8 secondes avec une branche audio ; Video-LLaVA, un seul encodeur pour images et vidéos ; Qwen2.5-VL, le temps en secondes), et quatre tests : VideoMME, TempCompass (l'ordre des évènements), EgoSchema (longues vidéos filmées à la première personne), Video-MMMU.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/12-multimodal-ai/17-video-language-temporal-grounding">AI Engineering from Scratch, « Video-Language Models: Temporal Tokens and Grounding »</a> (phase 12, leçon 17). La règle de partage selon le mouvement, les trois évènements et les trois réponses, l'IoU et son seuil de 0,3, les 64 tokens par image viennent d'elle et de son code, recalculés ici. Inventés ici : la vidéo du chat, ses notes de mouvement et le budget de 15 images. Les noms et les dates des modèles sont ceux que donne le dépôt.</p>
+<p class="cite">Source à lire, citée par la leçon du dépôt : <a href="https://arxiv.org/abs/2306.02858">Zhang et al., « Video-LLaMA » (arXiv:2306.02858)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Score d'une réponse en secondes : IoU = temps commun ÷ temps couvert du début le plus tôt à la fin la plus tard. Un évènement va de 12 à 16 s ; le modèle répond 10 à 14 s. Quel IoU ?</p>
+<button type="button" data-right>0,33</button>
+<button type="button">0,50</button>
+<button type="button">0,67</button>
+<p class="why">Commun : de 12 à 14, soit 2 s. Couvert : de 10 à 16, soit 6 s. 2 ÷ 6 = 0,33. Le 0,50 divise par la durée d'un seul intervalle (4 s) au lieu du temps couvert par les deux.</p>
+</div>
+<div class="quiz">
+<p>Règle : images d'une seconde = budget × son mouvement ÷ mouvement total, arrondi, au moins 1, au plus 4. Budget de 10 images, 4 secondes de vidéo, mouvement 0,1 ; 0,1 ; 0,6 ; 0,2. Combien d'images pour la troisième seconde ?</p>
+<button type="button">6</button>
+<button type="button">3</button>
+<button type="button" data-right>4</button>
+<p class="why">Total du mouvement : 1,0. 10 × 0,6 ÷ 1,0 = 6, mais la règle plafonne à 4 images par seconde. Le 6 oublie le plafond.</p>
+</div>
+<div class="quiz">
+<p>Une action dure 0,5 s dans une vidéo. Tu gardes une image toutes les 2 s, également espacées, et le modèle ne mentionne pas l'action du tout. Cause la plus probable ?</p>
+<button type="button">Le modèle lit trop de tokens</button>
+<button type="button" data-right>L'action est tombée entre deux images</button>
+<button type="button">Le seuil d'IoU est trop haut</button>
+<p class="why">Un geste de 0,5 s a trois chances sur quatre de tomber dans un trou de 2 s : aucune image ne le montre, le modèle ne peut pas le voir. Le seuil d'IoU ne sert qu'à noter une réponse déjà donnée.</p>
+</div>
+<div class="quiz">
+<p>Règle : images d'une seconde = budget × son mouvement ÷ mouvement total, arrondi, au moins 1, au plus 4. Budget de 20 images, 5 secondes, mouvement 0,5 ; 0,1 ; 0,1 ; 0,1 ; 0,2. Combien d'images gardées en tout ?</p>
+<button type="button">20 images</button>
+<button type="button" data-right>14 images</button>
+<button type="button">16 images</button>
+<p class="why">Total du mouvement : 1,0. Parts : 10 ; 2 ; 2 ; 2 ; 4. Le plafond ramène le 10 à 4 : 4 + 2 + 2 + 2 + 4 = 14. Le plafond fait que le budget de 20 n'est pas dépensé en entier.</p>
+</div>
+<div class="quiz">
+<p>IoU = temps commun ÷ temps couvert du début le plus tôt à la fin la plus tard. Un évènement va de 2,5 à 3,0 s ; le modèle répond 1,0 à 2,0 s. Quel IoU ?</p>
+<button type="button">0,50</button>
+<button type="button">0,25</button>
+<button type="button" data-right>0</button>
+<p class="why">Les deux intervalles ne se touchent pas : temps commun 0, donc IoU 0, quelle que soit la distance. Le 0,25 compare les deux durées (0,5 s et 2 s couverts), ce qui ne dit rien du recouvrement.</p>
+</div>
+<div class="quiz">
+<p>Une réponse compte si son IoU atteint 0,3. Sur quatre évènements, les IoU du modèle sont 0,62 ; 0,31 ; 0,28 ; 0,05. Quel <i>recall</i> (part des évènements trouvés) ?</p>
+<button type="button" data-right>0,50</button>
+<button type="button">0,75</button>
+<button type="button">0,25</button>
+<p class="why">0,62 et 0,31 atteignent 0,3 ; 0,28 et 0,05 non. 2 sur 4 = 0,50. Le 0,75 compte le 0,28 comme « presque bon » : le seuil ne connaît pas le presque.</p>
+</div>
+<div class="quiz">
+<p>Un modèle reçoit 16 images d'une vidéo, plus serrées là où ça bouge, et ne connaît de chacune que son rang (n° 1, n° 2…), pas son heure. On lui demande à quelle seconde une porte s'ouvre. Que peut-il donner au mieux ?</p>
+<button type="button">La seconde exacte du geste</button>
+<button type="button">Rien, pas même un ordre</button>
+<button type="button" data-right>Un ordre, pas une seconde</button>
+<p class="why">Le rang dit ce qui vient avant ou après, mais l'écart entre deux rangs change d'un endroit à l'autre de la vidéo : impossible d'en tirer des secondes. Il faut que chaque token porte l'heure de son image.</p>
+</div>
+<div class="quiz">
+<p>IoU = temps commun ÷ temps couvert, réponse comptée à partir de 0,3. Deux réponses ont la bonne durée mais sont décalées de 0,3 s vers la droite. L'évènement A dure 0,5 s, l'évènement B dure 3 s. Lesquelles comptent ?</p>
+<button type="button" data-right>B seulement</button>
+<button type="button">A seulement</button>
+<button type="button">Les deux</button>
+<p class="why">A : commun 0,2 s, couvert 0,8 s, IoU 0,25, raté. B : commun 2,7 s, couvert 3,3 s, IoU 0,82, compté. Le même décalage coûte bien plus sur un geste court.</p>
+</div>
+<div class="quiz">
+<p>Une recette filmée de 3 minutes, 64 tokens par image. On garde 1 image par seconde pendant 150 s calmes et 4 images par seconde pendant 30 s de gestes rapides. Combien de tokens ?</p>
+<button type="button">11 520</button>
+<button type="button" data-right>17 280</button>
+<button type="button">46 080</button>
+<p class="why">150 × 1 + 30 × 4 = 270 images ; 270 × 64 = 17 280. Le 11 520 est la vidéo entière à 1 image par seconde, le 46 080 la vidéo entière à 4 : on paie ici la moitié de plus que le premier, pour quatre fois plus de détail là où il en faut.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0245-video-ou-poser-les-images-et-noter-une-reponse-en-secondes.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

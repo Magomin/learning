@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Show-o : démasquer l'image en quelques passes · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Multimodal AI</p>
+<h1>Show-o : démasquer l'image en quelques passes</h1>
+<p class="lede">Ce que tu gagnes : dérouler à la main la génération d'une image par démasquage (prédire tout, garder les plus sûrs, recommencer), calculer avec le calendrier cosinus combien de codes fixer à chaque passe, et expliquer pourquoi une seule passe ne suffit pas.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>L'image est une grille de codes discrets, mais on ne les écrit pas un par un. On part de tout masqué ; à chaque passe le transformer prédit <b>toutes</b> les cases masquées, on fixe les plus sûres et on remasque le reste. Le dépôt appelle cela <i>masked discrete diffusion</i>, l'idée de MaskGIT.</li>
+<li>Le calendrier dit combien de cases laisser masquées : part masquée = cos(π × t / 2T). Peu de codes fixés au début, beaucoup à la fin. Le nombre de passes se choisit (une quinzaine d'après le dépôt) et ne dépend plus du nombre de codes.</li>
+<li>Une seule passe ne marche pas : les cases d'une même passe sont choisies sans se voir. Moins de passes, c'est plus vite et moins cohérent.</li>
+<li>Entraînement : masquer une part au hasard des codes d'une vraie image, cross-entropy sur les cases masquées, comme dans <a href="0150-bert-deviner-le-mot-masque.html">BERT : deviner le mot masqué</a>. La retouche d'une zone (<i>inpainting</i>) en découle sans rien entraîner de plus.</li>
+<li>Show-o met cette boucle dans un LLM : texte causal, image ouverte dans les deux sens, le même masque d'attention que <a href="0241-transfusion-deux-losses-un-transformer.html">Transfusion</a>, mais une seule sorte de loss (cross-entropy) au lieu de deux à peser. Un même modèle fait alors texte, questions sur une image, texte vers image et retouche. Le prix reste celui des codes discrets : le détail perdu par le tokenizer.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/12-multimodal-ai/14-show-o-discrete-diffusion-unified">AI Engineering from Scratch, « Show-o and Discrete-Diffusion Unified Models »</a> (phase 12, leçon 14). En viennent : la boucle prédire, garder les plus sûrs, remasquer ; le calendrier cosinus ; l'entraînement par masquage au hasard ; l'inpainting ; les ordres de grandeur de 1 024 à 4 096 passes contre environ 16. L'image de 16 cases, ses 8 codes, les confiances, leur hausse de 20 points par passe, T = 4 et l'arrondi vers le bas sont un exemple inventé ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2408.12528">Xie et al., « Show-o » (arXiv:2408.12528)</a>, l'article que le dépôt donne en première référence.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Une image de 64 codes est générée en 4 passes. Après la passe t, il doit rester 64 × cos(π × t / 8) cases masquées, arrondi vers le bas, et cos(π / 8) = 0,924. Combien de codes sont dévoilés à la passe 1 ?</p>
+<button type="button">59</button>
+<button type="button">16</button>
+<button type="button" data-right>5</button>
+<p class="why">64 × 0,924 = 59,1 : il reste 59 cases masquées, donc 64 − 59 = 5 codes dévoilés. 59 est ce qui reste, pas ce qu'on dévoile ; 16 serait un calendrier linéaire (64 / 4).</p>
+</div>
+<div class="quiz">
+<p>Un modèle génère une image en partant de cases toutes masquées. À la première passe il propose un code pour chaque case, mais on n'en garde que quelques-uns. Pourquoi ne pas tout garder ?</p>
+<button type="button">Le transformer manque de mémoire</button>
+<button type="button" data-right>Les cases sont choisies séparément</button>
+<button type="button">Le codebook est trop petit</button>
+<p class="why">Dans une même passe, chaque case choisit son code sans savoir ce que les autres choisissent : gardées toutes, elles ne s'accordent pas. En garder peu laisse la passe suivante lire ces choix avant de décider du reste.</p>
+</div>
+<div class="quiz">
+<p>Une image fait 1 024 codes. Un modèle autorégressif écrit un code par passe ; un modèle à masques la finit en 16 passes. Combien de fois moins de passes pour le second ?</p>
+<button type="button" data-right>64</button>
+<button type="button">16</button>
+<button type="button">1008</button>
+<p class="why">1 024 / 16 = 64 fois moins. 1 008 est la différence (1 024 − 16), pas le rapport.</p>
+</div>
+<div class="quiz">
+<p>Une grille de 16 codes est démasquée en 8 passes avec un calendrier linéaire : le même nombre de codes à chaque passe. Combien de cases restent masquées après la passe 3 ?</p>
+<button type="button">6</button>
+<button type="button">13</button>
+<button type="button" data-right>10</button>
+<p class="why">16 / 8 = 2 codes par passe. Après 3 passes : 16 − 3 × 2 = 10 cases encore masquées. 6 est le nombre de codes dévoilés.</p>
+</div>
+<div class="quiz">
+<p>Il reste 4 cases masquées. Le transformer propose un code pour chacune, avec les confiances 35 %, 80 %, 62 % et 41 %. Le calendrier demande qu'il reste 2 cases masquées après cette passe. Lesquelles sont fixées ?</p>
+<button type="button" data-right>80 % et 62 %</button>
+<button type="button">35 % et 41 %</button>
+<button type="button">80 % et 35 %</button>
+<p class="why">On fixe 4 − 2 = 2 cases, les plus sûres : 80 % et 62 %. Les deux autres sont remasquées et prédites à nouveau à la passe suivante.</p>
+</div>
+<div class="quiz">
+<p>Entraînement d'un modèle à masques : une image de 64 codes, et le ratio de masquage tiré au hasard vaut 0,25. Sur combien de cases la cross-entropy est-elle calculée ?</p>
+<button type="button">48</button>
+<button type="button" data-right>16</button>
+<button type="button">64</button>
+<p class="why">0,25 × 64 = 16 cases masquées, et la loss ne note que celles-là : les 48 autres sont données au modèle comme contexte.</p>
+</div>
+<div class="quiz">
+<p>Pour aller plus vite, on règle un modèle à masques sur 2 passes au lieu de 16. Les images sortent vite, mais les objets sont déformés et les cases voisines ne s'accordent pas. Cause la plus probable ?</p>
+<button type="button">Le masque causal est absent</button>
+<button type="button">Le codebook a trop d'entrées</button>
+<button type="button" data-right>Trop de codes fixés ensemble</button>
+<p class="why">Avec 2 passes, la moitié des cases est fixée d'un coup, chacune sans connaître le choix des autres. Plus de passes, c'est moins de codes par passe et plus de contexte pour chacun.</p>
+</div>
+<div class="quiz">
+<p>Un modèle entraîné à retrouver des codes masqués a généré une image. Tu veux refaire seulement un coin, sans réentraîner le modèle. Que fais-tu ?</p>
+<button type="button" data-right>Masquer ce coin, relancer la boucle</button>
+<button type="button">Masquer toute l'image, puis tout relancer</button>
+<button type="button">Ajouter du bruit sur ce coin</button>
+<p class="why">Le modèle a appris à remplir des cases masquées à partir des autres : on masque la zone, il la remplit en lisant le reste de l'image. C'est l'inpainting, sans entraînement de plus.</p>
+</div>
+<div class="quiz">
+<p>Une image de 100 codes est générée en 3 passes. Après la passe t, il reste 100 × cos(π × t / 6) cases masquées, arrondi vers le bas ; cos(π / 6) = 0,866, cos(2π / 6) = 0,5 et cos(3π / 6) = 0. Combien de codes sont dévoilés à la dernière passe ?</p>
+<button type="button">33</button>
+<button type="button" data-right>50</button>
+<button type="button">36</button>
+<p class="why">Il reste 86, puis 50, puis 0 cases masquées : la passe 3 dévoile les 50 dernières d'un coup. 36 est la passe 2 (86 − 50) ; 33 serait un calendrier linéaire (100 / 3).</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0242-show-o-demasquer-l-image-en-quelques-passes.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

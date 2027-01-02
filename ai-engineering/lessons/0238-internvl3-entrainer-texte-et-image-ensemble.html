@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InternVL3 : entraîner texte et image ensemble · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Multimodal AI</p>
+<h1>InternVL3 : entraîner texte et image ensemble</h1>
+<p class="lede">Ce que tu gagnes : dire ce qu'un VLM greffé après coup perd et ce qu'un VLM entraîné d'un seul tenant coûte, compter un mélange de données en pas d'entraînement, et chiffrer ce que rapportent un routeur de résolution et deux GPU séparés.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Greffe (<i>post-hoc</i>) : un LLM entraîné sur du texte seul, un ViT branché après. C'est la recette de <a href="0233-llava-le-pont-le-plus-simple.html">LLaVA</a>. Sa dette, selon le dépôt : du texte oublié (des points perdus sur les examens en texte seul), des réponses qui changent quand on reformule, une description juste suivie d'une réponse qui la contredit.</li>
+<li>Natif : une seule étape, où tous les poids apprennent sur du texte, des images et de la vidéo mélangés. InternVL3 part quand même d'un LLM et d'un ViT déjà entraînés ; ce qui change, c'est qu'on n'apprend plus un pont à part et que le texte seul reste dans le mélange. Le mélange du dépôt : 40 % texte, 35 % entrelacé, 20 % légendes, 5 % vidéo. Pas par sorte = total × part.</li>
+<li>Le prix du natif : environ dix fois plus d'heures de GPU d'après le dépôt s'il part de zéro, des documents entrelacés rares, et un LLM qu'on ne peut plus remplacer en ne réentraînant qu'un pont.</li>
+<li>ViR, le routeur de résolution : tokens moyens = somme des (part du trafic × tokens du palier). Gain = tokens du palier haut ÷ tokens moyens. Son risque : envoyer en basse résolution une image qui demandait la haute.</li>
+<li>DvD : ViT et LLM sur deux GPU. Gain = (calcul du ViT + calcul du LLM) ÷ le plus grand des deux : 2 au mieux, quand ils pèsent autant. Le reste de la leçon du dépôt, en une ligne : V2PE, qui fait avancer la position de moins de 1 par token visuel, à comparer au <a href="0237-qwen-vl-trois-numeros-par-token-et-fps-dynamique.html">M-RoPE de Qwen-VL</a> ; InternVL3.5 (la suite, qui apporte ViR et DvD) ; InternVL-U, qui ajoute la génération d'images.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/12-multimodal-ai/10-internvl3-native-multimodal">AI Engineering from Scratch, « InternVL3: Native Multimodal Pretraining »</a> (phase 12, leçon 10). La recette greffée et ses trois symptômes, les points perdus sur MMLU et GSM8K, le mélange 40 / 35 / 20 / 5 sur 500 000 pas, les 30 000 et 300 000 heures de GPU, les trois paliers du routeur et son trafic 50 / 30 / 20, les 300 et 8 × 128 unités de calcul viennent d'elle et de son code, recalculés ici. Ce sont les chiffres du dépôt, pas des mesures refaites ici ; une vraie greffe ou un vrai service donnera les siens. Trois points du dépôt sont corrigés ici d'après les articles : il dit InternVL3 entraîné à partir de zéro, l'article dit que le LLM et le ViT partent de poids déjà entraînés ; l'article annonce un quart de données de texte, pas 40 % ; ViR et DvD viennent d'<a href="https://arxiv.org/abs/2508.18265">InternVL3.5 (arXiv:2508.18265)</a>. Le dépôt dit aussi que DvD double à peu près le débit : son propre calcul donne 1,29. Seul le dessin des deux calendriers est inventé, et il n'est pas à l'échelle.</p>
+<p class="cite">Source à lire, citée par la leçon du dépôt : <a href="https://arxiv.org/abs/2504.10479">Zhu et al., « InternVL3 » (arXiv:2504.10479)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un routeur de résolution choisit, pour chaque image, un palier : 200, 600 ou 2 000 tokens. Sur le trafic d'un service, 60 % des images vont au palier bas, 30 % au palier moyen, 10 % au palier haut. Combien de tokens par image en moyenne ?</p>
+<button type="button">933</button>
+<button type="button" data-right>500</button>
+<button type="button">2000</button>
+<p class="why">0,6 × 200 + 0,3 × 600 + 0,1 × 2 000 = 120 + 180 + 200 = 500. Le 933 est la moyenne simple des trois paliers, comme si chacun recevait un tiers du trafic ; le 2000 est le coût sans routeur.</p>
+</div>
+<div class="quiz">
+<p>Un entraînement de 2 000 pas mélange 40 % de texte seul, 35 % de documents où texte et images sont entrelacés, 20 % de paires image-légende et 5 % de vidéo. Combien de pas contiennent une image ou une vidéo ?</p>
+<button type="button">800</button>
+<button type="button">700</button>
+<button type="button" data-right>1200</button>
+<p class="why">Tout sauf le texte seul : 35 + 20 + 5 = 60 %, et 60 % de 2 000 = 1 200 (700 + 400 + 100). Le 800 est la part du texte seul ; le 700 ne compte que l'entrelacé.</p>
+</div>
+<div class="quiz">
+<p>Une équipe branche un ViT sur un LLM déjà entraîné sur du texte, puis dégèle le LLM et l'entraîne sur des questions à propos d'images, sans texte seul dans les données. Ensuite, son score à un examen de maths en texte seul a baissé de 6 points. Quelle cause ?</p>
+<button type="button" data-right>Le LLM a oublié du texte</button>
+<button type="button">Le ViT lit mal les chiffres</button>
+<button type="button">Le projector est resté trop petit</button>
+<p class="why">L'examen est en texte seul : ni le ViT ni le projector n'y prennent part. Ce sont les poids du LLM qui ont bougé pendant l'entraînement sur les images, sans texte seul pour entretenir ce qu'ils savaient.</p>
+</div>
+<div class="quiz">
+<p>Sur un seul GPU, une requête l'occupe pour le calcul du ViT plus celui du LLM. Sur deux GPU séparés, le rythme est celui de la plus lourde des deux parts. Le ViT coûte 400 unités par image ; le LLM 10 unités par token écrit, pour 60 tokens. De combien séparer multiplie-t-il le débit ?</p>
+<button type="button" data-right>1,67 fois</button>
+<button type="button">2,5 fois</button>
+<button type="button">2 fois</button>
+<p class="why">LLM : 10 × 60 = 600. Ensemble : 400 + 600 = 1 000. Séparés : la plus lourde part, 600. 1 000 ÷ 600 = 1,67. Le 2,5 divise par la plus légère (400) ; le 2 suppose que deux GPU doublent toujours le débit.</p>
+</div>
+<div class="quiz">
+<p>Séparer le ViT et le LLM sur deux GPU multiplie le débit par (calcul du ViT + calcul du LLM) ÷ le plus grand des deux. Pour lequel de ces trois services la séparation rapporte-t-elle le moins ?</p>
+<button type="button">ViT 500, LLM 500</button>
+<button type="button" data-right>ViT 100, LLM 900</button>
+<button type="button">ViT 400, LLM 600</button>
+<p class="why">1 000 ÷ 900 = 1,11 pour le service où le LLM fait presque tout : le second GPU reste presque vide. 1 000 ÷ 600 = 1,67, et 1 000 ÷ 500 = 2, le maximum, quand les deux parts pèsent autant.</p>
+</div>
+<div class="quiz">
+<p>Tu entraînes d'un seul tenant un VLM destiné surtout à la vidéo, et tu veux monter la part de vidéo dans le mélange. Pourquoi garder quand même une grosse part de texte seul ?</p>
+<button type="button">Le texte coûte moins cher</button>
+<button type="button">Remplacer le ViT plus tard</button>
+<button type="button" data-right>Garder les compétences de texte</button>
+<p class="why">Répondre sur une vidéo, c'est encore raisonner et écrire : c'est le texte seul du mélange qui entretient ces compétences pendant que tous les poids bougent. Le prix du texte n'est pas la raison, et le mélange ne rend pas le ViT remplaçable.</p>
+</div>
+<div class="quiz">
+<p>Un service place devant son ViT un routeur qui choisit 256, 576 ou 2 048 tokens par image. Depuis, les réponses sur des photos simples restent bonnes, mais les montants lus sur des tickets de caisse scannés sont souvent faux. Quelle cause ?</p>
+<button type="button">Le LLM oublie tout</button>
+<button type="button" data-right>Routés en basse résolution</button>
+<button type="button">Deux GPU trop lents</button>
+<p class="why">Un ticket à petits caractères a besoin du palier haut. Un routeur qui le prend pour une photo simple l'encode en 256 tokens, trop peu pour lire les chiffres. Un LLM qui oublie raterait aussi les photos simples ; la lenteur ne change pas une réponse.</p>
+</div>
+<div class="quiz">
+<p>Un meilleur LLM sort. L'équipe A a un VLM greffé : un ViT, un petit pont, un LLM entraîné à part. L'équipe B a un VLM entraîné d'un seul tenant, texte et images ensemble. Qui peut adopter le nouveau LLM en ne réentraînant que le pont ?</p>
+<button type="button" data-right>Seulement l'équipe A</button>
+<button type="button">Seulement l'équipe B</button>
+<button type="button">Les deux équipes</button>
+<p class="why">Dans un VLM greffé, le LLM est une pièce à part : on la change et on réentraîne le pont. Dans un VLM natif, le texte et l'image ont été appris dans les mêmes poids : changer de LLM, c'est refaire tout l'entraînement commun.</p>
+</div>
+<div class="quiz">
+<p>Un routeur choisit 256, 576 ou 2 048 tokens par image. Un service de lecture de documents reçoit 20 % d'images au palier bas, 20 % au palier moyen et 60 % au palier haut. Par combien le routeur divise-t-il les tokens, face à tout encoder à 2 048 ?</p>
+<button type="button">2,88 fois</button>
+<button type="button">3,56 fois</button>
+<button type="button" data-right>1,47 fois</button>
+<p class="why">0,2 × 256 + 0,2 × 576 + 0,6 × 2 048 = 51,2 + 115,2 + 1 228,8 = 1 395,2 tokens en moyenne, et 2 048 ÷ 1 395,2 = 1,47. Le 2,88 est le gain d'un trafic 50 / 30 / 20 ; le 3,56 est 2 048 ÷ 576. Plus le trafic est fait de documents, moins le routeur rapporte.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0238-internvl3-entrainer-texte-et-image-ensemble.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
