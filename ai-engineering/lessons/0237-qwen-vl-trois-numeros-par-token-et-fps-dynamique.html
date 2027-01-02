@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qwen-VL : trois numéros par token, et un FPS qui s'adapte · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Multimodal AI</p>
+<h1>Qwen-VL : trois numéros par token, et un FPS qui s'adapte</h1>
+<p class="lede">Ce que tu gagnes : donner à un mot, à un patch d'image et à un patch de vidéo sa position à trois numéros et les angles qui vont avec, puis choisir combien d'images par seconde garder d'une vidéo pour qu'elle tienne dans un budget de tokens.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>M-RoPE</i> : la position d'un token est (t, h, w), l'image dans la vidéo, la ligne, la colonne. Le vecteur est coupé en trois bandes et chaque bande tourne de son numéro × un pas. Un mot est (rang, 0, 0), un patch d'image seule (0, h, w). Le principe de la rotation est dans <a href="0148-encodage-de-position-sinusoidal-rope-alibi.html">Encodage de position : sinusoïdal, RoPE, ALiBi</a>.</li>
+<li>Chaque bande ne lit que l'écart sur son axe : « une ligne plus bas » et « une image plus tard » s'écrivent dans deux bandes différentes, ce qu'un seul numéro par token ne permet pas.</li>
+<li>Depuis Qwen2.5-VL, t suit l'heure de l'image et non son rang : deux vidéos gardées à des rythmes différents donnent le même t au même instant, sans token en plus.</li>
+<li><i>Dynamic FPS</i> : tokens = durée × FPS × tokens par image. FPS maximal = budget ÷ (durée × tokens par image) ; on prend le plus haut d'une liste qui ne le dépasse pas, et la liste commence plus haut quand la vidéo bouge beaucoup.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : quatre générations (Qwen-VL en 2023 : 448 px et des boîtes écrites en texte pour montrer un objet ; Qwen2-VL en 2024 : M-RoPE, résolution libre, un simple MLP comme pont ; Qwen2.5-VL en 2025 : temps absolu, FPS dynamique, attention par fenêtres dans le ViT ; Qwen3-VL fin 2025 : un LLM plus gros, plus de données), et un modèle entraîné à répondre par un appel d'outil en JSON, par exemple {"tool": "click", "coords": [380, 220]}, qu'un programme lit sans deviner.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/12-multimodal-ai/09-qwen-vl-family-dynamic-fps">AI Engineering from Scratch, « Qwen-VL Family and Dynamic-FPS Video »</a> (phase 12, leçon 09). La position (t, h, w) et ses trois bandes, les positions (12, 0, 0), (0, 5, 7) et (3, 5, 7), le temps absolu, la règle du FPS et ses listes, les 81 tokens par image, le budget de 32 768 tokens et les trois vidéos viennent d'elle et de son code, recalculés ici. Inventés ici : la vidéo de 2 images de 3 × 4 patches, le vecteur de 6 nombres, le pas de 30° (la première paire d'un vrai modèle tourne de 1 radian par unité), les paires [1, 0] et la ligne de temps à 1 et 4 FPS. Les dates et les noms des modèles sont ceux que donne le dépôt.</p>
+<p class="cite">Cette leçon s'appuie sur <a href="0229-patch-tokens-compter-resumer-passer-au-llm.html">Patch tokens : compter, résumer, passer au LLM</a>. Source à lire, citée par la leçon du dépôt : <a href="https://arxiv.org/abs/2502.13923">Qwen Team, « Qwen2.5-VL Technical Report » (arXiv:2502.13923)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>M-RoPE donne à un token la position (t, h, w) et coupe son vecteur en trois bandes ; chaque bande tourne de son numéro × 20°. Un patch de vidéo est à l'image t = 3, ligne h = 2, colonne w = 6. De combien tournent les bandes t, h et w ?</p>
+<button type="button" data-right>60°, 40°, 120°</button>
+<button type="button">220°, 220°, 220°</button>
+<button type="button">120°, 40°, 60°</button>
+<p class="why">3 × 20° = 60°, 2 × 20° = 40°, 6 × 20° = 120°. Le 220° additionne les trois numéros (11 × 20°), comme s'il n'y avait qu'une position ; la dernière réponse échange t et w.</p>
+</div>
+<div class="quiz">
+<p>Règle : FPS maximal = budget ÷ (durée × tokens par image), puis on garde le FPS le plus haut de la liste qui ne le dépasse pas. Vidéo de 120 secondes, 64 tokens par image, budget de 16 000 tokens, liste 4 ; 2 ; 1 ; 0,5. Quel FPS ?</p>
+<button type="button">4 FPS</button>
+<button type="button" data-right>2 FPS</button>
+<button type="button">1 FPS</button>
+<p class="why">16 000 ÷ (120 × 64) = 16 000 ÷ 7 680 = 2,08. Le plus haut de la liste qui ne dépasse pas 2,08 est 2 : 240 images, 15 360 tokens. À 4 FPS il en faudrait 30 720 ; 1 FPS tient aussi, mais on jette des images sans raison.</p>
+</div>
+<div class="quiz">
+<p>Un modèle donne à chaque image gardée d'une vidéo son rang comme numéro de temps. La vidéo A est gardée à 2 images par seconde, la vidéo B à 0,5 image par seconde ; la première image est à la seconde 0 et porte le rang 0. À quelle seconde est l'image de rang 6 dans A, puis dans B ?</p>
+<button type="button">6 s, 6 s</button>
+<button type="button">12 s, 3 s</button>
+<button type="button" data-right>3 s, 12 s</button>
+<p class="why">Seconde = rang ÷ FPS : 6 ÷ 2 = 3 s dans A, 6 ÷ 0,5 = 12 s dans B. Le même rang désigne deux instants : c'est pourquoi Qwen2.5-VL règle le numéro de temps sur l'heure de l'image. La réponse « 12 s, 3 s » multiplie au lieu de diviser.</p>
+</div>
+<div class="quiz">
+<p>Un VLM reçoit une vidéo de 45 secondes, gardée à 4 images par seconde. Chaque image coûte 144 tokens. Combien de tokens pour la vidéo ?</p>
+<button type="button">6480</button>
+<button type="button" data-right>25920</button>
+<button type="button">180</button>
+<p class="why">45 × 4 = 180 images, et 180 × 144 = 25920 tokens. Le 6480 oublie le FPS (45 × 144) ; le 180 est le nombre d'images, pas de tokens.</p>
+</div>
+<div class="quiz">
+<p>Avec M-RoPE, chaque bande (t, h, w) tourne de son numéro × 15°, et le score entre deux tokens ne lit, dans chaque bande, que l'écart d'angle. Patch A : (t = 4, h = 3, w = 5). Patch B : (t = 4, h = 1, w = 5). Quelle bande voit un écart, et lequel ?</p>
+<button type="button">Bande t : 30°</button>
+<button type="button">Bande h : 15°</button>
+<button type="button" data-right>Bande h : 30°</button>
+<p class="why">Seul h diffère : 3 − 1 = 2 lignes, soit 2 × 15° = 30° dans la bande h. Les bandes t et w ont un écart de 0°. Le 15° compte une seule ligne d'écart.</p>
+</div>
+<div class="quiz">
+<p>M-RoPE donne à chaque token une position (t, h, w) : t pour l'image dans la vidéo, h pour la ligne, w pour la colonne. Tu donnes au modèle une seule photo, pas une vidéo. Quelle bande tourne du même angle pour tous ses patches ?</p>
+<button type="button" data-right>La bande t</button>
+<button type="button">La bande h</button>
+<button type="button">La bande w</button>
+<p class="why">Une photo n'a qu'un instant : tous ses patches ont t = 0, donc la bande t ne les distingue pas. Ce sont h et w, la ligne et la colonne, qui changent d'un patch à l'autre.</p>
+</div>
+<div class="quiz">
+<p>Règle : FPS maximal = budget ÷ (durée × tokens par image), puis le FPS le plus haut de la liste qui ne le dépasse pas. Vidéo de sport de 20 secondes, 256 tokens par image, budget de 24 000 tokens, liste 8 ; 4 ; 2 ; 1. Combien de tokens la vidéo consomme-t-elle ?</p>
+<button type="button">40 960</button>
+<button type="button">24 000</button>
+<button type="button" data-right>20 480</button>
+<p class="why">24 000 ÷ (20 × 256) = 4,69 : on garde 4 FPS, soit 80 images × 256 = 20 480 tokens. Le 40 960 est le coût à 8 FPS, qui dépasse ; le 24 000 est le budget, qu'on ne remplit pas forcément.</p>
+</div>
+<div class="quiz">
+<p>Une vidéo est gardée à 4 images par seconde. Le VLM répond « le but est marqué à la seconde 8 », alors qu'il l'est à la seconde 2. Quelle cause explique exactement ce chiffre ?</p>
+<button type="button" data-right>t compte les images</button>
+<button type="button">Le budget est dépassé</button>
+<button type="button">La bande w manque</button>
+<p class="why">À 4 images par seconde, la seconde 2 est l'image de rang 8. Un modèle dont le numéro de temps est le rang lit « 8 » ; réglé sur l'heure de l'image, il lirait 2. Un budget dépassé couperait la vidéo, il ne multiplierait pas l'instant par 4.</p>
+</div>
+<div class="quiz">
+<p>Un programme lit la réponse d'un VLM qui pilote un écran. Il essaie de lire tout le texte comme du JSON ; si cela échoue, il garde ce qui va de la première { à la dernière } et réessaie ; sinon il signale une erreur. Le modèle répond : Je clique ici {"tool": "click", "coords": [800, 400]} tout de suite. Que se passe-t-il ?</p>
+<button type="button">Lu au premier essai</button>
+<button type="button" data-right>Lu au second essai</button>
+<button type="button">Erreur, aucun appel lu</button>
+<p class="why">Le texte entier n'est pas du JSON (il y a des mots autour) : le premier essai échoue. Entre la première { et la dernière }, il reste un JSON complet : le second essai lit l'appel. L'erreur viendrait d'une accolade jamais refermée.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0237-qwen-vl-trois-numeros-par-token-et-fps-dynamique.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
