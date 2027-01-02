@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt engineering · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>Prompt engineering : préciser, puis mesurer</h1>
+<p class="lede">Ce que tu gagnes : transformer une demande vague en consigne précise, savoir où ranger chaque morceau, et décider entre deux prompts par un score sur plusieurs essais plutôt qu'à l'œil.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le modèle suit la consigne à la lettre, et tout ce qu'elle ne dit pas, il le tire au sort. Un prompt précis donne le <b>rôle</b>, la <b>tâche</b> avec ses faits, le <b>public</b>, le <b>format</b> et la longueur, ce qu'il faut <b>exclure</b>, et si possible un exemple.</li>
+<li><i>System message</i> : ce qui vaut pour toute la conversation. <i>User message</i> : la tâche du moment. Si un programme lit la réponse : <i>structured outputs</i>, un schéma que l'API impose.</li>
+<li>Un prompt se <b>mesure</b> : des contrôles simples sur la réponse, leur moyenne comme score, et plusieurs essais par prompt. Un essai seul peut être un coup de chance.</li>
+<li>Pas deux règles qui se contredisent, et une règle de plus seulement quand un test échoue. Pour commencer : moins de 500 tokens de system message.</li>
+<li>Le reste du dépôt, en une ligne : dix patrons de prompt (persona, gabarit à remplir, exemples, raisonnement pas à pas, garde-fous…) ; beaucoup de modèles récents ne laissent plus régler la température, on les pilote par le prompt, l'effort de raisonnement et les structured outputs ; contre la <i>prompt injection</i> (une consigne glissée dans le texte de l'utilisateur), aucune parade n'est sûre à 100 % ; un prompt se teste sur plusieurs modèles.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/01-prompt-engineering">AI Engineering from Scratch, « Prompt Engineering: Techniques &amp; Patterns »</a> (phase 11, leçon 01). Ce qu'il faut préciser, le system message et ses noms selon l'API, les structured outputs, le score en moyenne de contrôles, les essais répétés, les règles contradictoires et le budget de 500 tokens en viennent. La tâche, les deux prompts, toutes les réponses, leurs scores et les barres de l'étape 4 sont inventés ici : aucun modèle n'a été lancé.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://www.promptingguide.ai/">DAIR.AI Prompt Engineering Guide</a> : le catalogue des techniques de prompt, avec des exemples.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Tu notes une réponse par trois contrôles : tient-elle en 50 mots (1 ou 0), quelle part des mots exigés contient-elle, évite-t-elle les formules interdites (1 ou 0). Le score est leur moyenne. Une réponse fait 45 mots, contient 2 des 4 mots exigés et une formule interdite. Son score ?</p>
+<button type="button">0,75</button>
+<button type="button">0,167</button>
+<button type="button" data-right>0,5</button>
+<p class="why">(1 + 2/4 + 0) ÷ 3 = 0,5. 0,75, c'est oublier le contrôle raté dans la moyenne ; 0,167, c'est compter la longueur comme ratée alors que 45 tient en 50.</p>
+</div>
+<div class="quiz">
+<p>« Résume cet article. » te rend tantôt un paragraphe de 50 mots, tantôt 500 mots, tantôt dix puces. Quelle correction s'attaque à la cause ?</p>
+<button type="button" data-right>Préciser format, longueur et public</button>
+<button type="button">Relancer jusqu'à une bonne réponse</button>
+<button type="button">Prendre un modèle plus gros</button>
+<p class="why">Le prompt laisse ouverts le format, la longueur et le public : le modèle les tire au sort à chaque fois. Relancer rejoue les dés sans en retirer ; un modèle plus gros devinera aussi.</p>
+</div>
+<div class="quiz">
+<p>Ton system message contient « Sois concis » et, plus bas, « Détaille chaque cas limite ». Les réponses font tantôt trois lignes, tantôt trois pages. La cause la plus probable ?</p>
+<button type="button">Une température réglée trop bas</button>
+<button type="button" data-right>Deux règles qui se contredisent</button>
+<button type="button">Un context window trop petit</button>
+<p class="why">Les deux consignes ne peuvent pas être suivies ensemble : le modèle en choisit une, pas toujours la même. Une température basse rendrait les réponses plus semblables, pas moins.</p>
+</div>
+<div class="quiz">
+<p>Tu compares deux prompts sur cinq essais chacun, score de 0 à 1. Prompt A : 0,5 ; 0,5 ; 0,75 ; 0,5 ; 0,75. Prompt B : 0,25 ; 1 ; 0,25 ; 0,25 ; 0,25. Lequel gardes-tu ?</p>
+<button type="button">B, un essai parfait</button>
+<button type="button" data-right>A, moyenne de 0,6</button>
+<button type="button">Aucun, il faut relancer</button>
+<p class="why">Moyenne de A : 3 ÷ 5 = 0,6. Moyenne de B : 2 ÷ 5 = 0,4. L'essai à 1 de B est un coup de chance : quatre fois sur cinq il rend 0,25.</p>
+</div>
+<div class="quiz">
+<p>Quatre contrôles, score = leur moyenne : JSON valide (1 ou 0), 100 mots au plus (1 ou 0), part des mots exigés trouvés, aucune formule interdite (1 ou 0). Une réponse : JSON invalide, 90 mots, 1 des 2 mots exigés, rien d'interdit. Son score ?</p>
+<button type="button" data-right>0,625</button>
+<button type="button">0,833</button>
+<button type="button">0,875</button>
+<p class="why">(0 + 1 + 0,5 + 1) ÷ 4 = 0,625. 0,833, c'est sortir le JSON raté de la moyenne ; 0,875, c'est compter les mots exigés pour 1 alors qu'il en manque la moitié.</p>
+</div>
+<div class="quiz">
+<p>Ton system message a grossi jusqu'à 2000 mots de règles. Le modèle applique maintenant partout une règle écrite pour un seul cas rare. Que fais-tu d'abord ?</p>
+<button type="button">Ajouter une règle pour l'exception</button>
+<button type="button">Répéter la règle en majuscules</button>
+<button type="button" data-right>Retirer les règles sans test</button>
+<p class="why">Les modèles récents suivent les consignes de près : une règle de trop est appliquée partout. On ne garde une règle que si un test échoue sans elle, et on dit pourquoi elle existe.</p>
+</div>
+<div class="quiz">
+<p>Tu vises un system message de 500 tokens au plus pour commencer. Le tien : un rôle de 40 tokens, un format de 60 tokens et 12 règles de 50 tokens chacune. De combien dépasses-tu ?</p>
+<button type="button" data-right>200 tokens</button>
+<button type="button">100 tokens</button>
+<button type="button">700 tokens</button>
+<p class="why">40 + 60 + 12 × 50 = 700 tokens, soit 200 de trop. 700 est le total, pas le dépassement. Les règles pèsent 600 à elles seules : c'est là qu'il faut couper.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi « Tu es ingénieur backend senior, spécialisé dans les systèmes de paiement » donne-t-il de meilleures réponses que « Tu es un assistant utile » ?</p>
+<button type="button">Il débloque des connaissances cachées ailleurs</button>
+<button type="button" data-right>Il oriente vers des textes experts</button>
+<button type="button">Il rallonge le prompt, donc l'attention</button>
+<p class="why">Le modèle a lu des textes d'amateurs et d'experts. Un rôle précis penche ses tirages vers ceux du métier nommé. Trop pointu, le rôle n'a presque aucun texte derrière lui et le modèle invente avec aplomb.</p>
+</div>
+<div class="quiz">
+<p>Un programme lit la réponse du modèle comme du JSON. Une fois sur vingt, le modèle écrit une phrase avant l'accolade et le programme plante. Quelle correction est la plus sûre ?</p>
+<button type="button">Répéter trois fois la consigne JSON</button>
+<button type="button">Baisser la température à zéro pile</button>
+<button type="button" data-right>Demander des structured outputs à l'API</button>
+<p class="why">Avec des structured outputs, l'API impose le schéma JSON : la phrase en trop ne peut plus sortir. Une consigne répétée reste une consigne, et une température de 0 réduit la variation sans rien garantir.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0212-prompt-engineering-preciser-puis-mesurer.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

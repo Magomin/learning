@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Few-shot, chain-of-thought et vote · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>Few-shot, chain-of-thought et vote</h1>
+<p class="lede">Ce que tu gagnes : faire raisonner un modèle par le seul prompt, du cran le moins cher au plus cher (un exemple, un brouillon, un vote de cinq chemins, un arbre), et compter ce que chaque cran coûte en appels.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>Few-shot</i> : des exemples résolus dans le prompt fixent la forme de la réponse. <i>Chain-of-thought</i> (CoT) : le modèle écrit son calcul avant sa réponse, et chaque ligne écrite sert à écrire la suivante. Un appel dans les deux cas.</li>
+<li><i>Self-consistency</i> : N appels au même prompt, à température supérieure à 0, puis un vote sur la réponse finale. La part de voix du gagnant sert de confiance. À température 0 les N chemins seraient identiques (le tirage : <a href="0040-sampling-temperature-top-k-top-p.html">Sampling : température, top-k, top-p</a>).</li>
+<li>Le vote efface les erreurs rares et indépendantes. Il aggrave une erreur que le modèle fait plus d'une fois sur deux.</li>
+<li><i>Tree-of-thought</i> (ToT) : plusieurs débuts de solution, notés par le modèle lui-même, les meilleurs prolongés. Chaque pensée coûte un appel pour l'écrire et un pour la noter : à garder pour les problèmes de recherche. Au jeu de 24, le dépôt donne 7,3 % de réussite pour GPT-4 avec un prompt simple, 4,0 % en CoT et 74 % en ToT.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : un modèle « à raisonnement » (o4-mini, DeepSeek-R1) fait déjà son CoT en interne, lui demander de penser pas à pas ne sert à rien ; ReAct alterne pensée et outil (c'est <a href="0008-boucle-agent.html">la boucle d'un agent</a>) ; des balises XML séparent les parties d'un long prompt ; le <i>prompt chaining</i> découpe une tâche en plusieurs prompts à la suite.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/02-few-shot-cot">AI Engineering from Scratch, « Few-Shot, Chain-of-Thought, Tree-of-Thought »</a> (phase 11, leçon 02). Le problème des 48 pommes et ses cinq chemins, l'exemple des rouleaux, la forme « The answer is … », les chiffres de GSM8K et du jeu de 24, la règle d'escalade (confiance 0,8) et les notes 0,8 · 0,3 · 0,9 · 0,7 · 0,95 de l'arbre en viennent. Inventés ici : la réponse directe « 27 » des deux premières étapes, les quatre autres notes du bas de l'arbre, et le compte de l'étape 7 (chemins indépendants, justes 7 ou 4 fois sur 10), dont tous les pourcentages sont recalculés. Les 18 appels de l'arbre sont comptés sur le code du dépôt (3 pensées par niveau, 2 gardées, 2 niveaux).</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2203.11171">Wang et al. (2023), « Self-Consistency Improves Chain of Thought Reasoning in Language Models »</a>, que le dépôt donne en lecture.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Tu envoies le même prompt 5 fois. Les cinq réponses finales sont 18, 18, 21, 18, 20. Que rend le vote ?</p>
+<button type="button">18, confiance 0,8</button>
+<button type="button" data-right>18, confiance 0,6</button>
+<button type="button">21, confiance 0,2</button>
+<p class="why">18 a 3 voix sur 5 réponses : 3 / 5 = 0,6. La confiance est la part de voix du gagnant, pas le nombre de réponses différentes.</p>
+</div>
+<div class="quiz">
+<p>Un modèle se trompe sur un problème à quatre calculs quand il répond d'un jet, et réussit quand il écrit ses calculs d'abord. Pourquoi ?</p>
+<button type="button" data-right>Chaque ligne écrite nourrit la suivante</button>
+<button type="button">Le modèle devient alors plus gros</button>
+<button type="button">Un prompt long est mieux noté</button>
+<p class="why">Un modèle écrit un morceau à la fois et relit tout ce qui précède. Le résultat d'un calcul, une fois écrit, est sous ses yeux pour le calcul d'après. Le modèle, lui, ne change pas.</p>
+</div>
+<div class="quiz">
+<p>Tu lances une self-consistency à 5 chemins, température 0. Les cinq textes sont identiques, mot pour mot. Quelle est la cause ?</p>
+<button type="button">Le prompt contient beaucoup trop d'exemples</button>
+<button type="button">Le modèle a mémorisé ce problème</button>
+<button type="button" data-right>Sans hasard, un seul chemin possible</button>
+<p class="why">À température 0 le modèle prend à chaque pas le token le plus probable : même prompt, même texte. Le vote ne vaut rien sans chemins différents ; le code du dépôt tire à 0,7.</p>
+</div>
+<div class="quiz">
+<p>Règle : un appel à température 0, puis 5 chemins tirés ; la réponse est acceptée si la confiance atteint 0,8 et si l'appel unique donne la réponse du vote. L'appel unique dit 42 ; les chemins disent 42, 42, 40, 42, 42. Combien d'appels au modèle en tout ?</p>
+<button type="button">5</button>
+<button type="button">24</button>
+<button type="button" data-right>6</button>
+<p class="why">Confiance 4 / 5 = 0,8 et 42 = 42 : la réponse est acceptée sans aller plus loin. 1 appel unique + 5 chemins = 6.</p>
+</div>
+<div class="quiz">
+<p>Règle : la réponse du vote est acceptée si sa confiance atteint 0,8 et si l'appel à température 0 donne la même. L'appel unique dit 42 ; les cinq chemins disent 42, 42, 42, 40, 41. Que fait le programme ?</p>
+<button type="button" data-right>Il passe au tree-of-thought</button>
+<button type="button">Il rend 42, accepté</button>
+<button type="button">Il rend 40, prudemment</button>
+<p class="why">42 gagne le vote, mais avec 3 voix sur 5 : confiance 0,6, sous le seuil de 0,8. Les chemins ne sont pas assez d'accord, on monte au cran suivant.</p>
+</div>
+<div class="quiz">
+<p>Un tree-of-thought écrit 2 pensées de départ, garde les 2 meilleures et prolonge chacune de 2 façons, une seule fois. Chaque pensée coûte un appel pour l'écrire et un appel pour la noter. Combien d'appels ?</p>
+<button type="button">6</button>
+<button type="button" data-right>12</button>
+<button type="button">8</button>
+<p class="why">Départ : 2 écrites + 2 notées = 4. Suites : 2 × 2 = 4 écrites + 4 notées = 8. Total 12. Compter 6, c'est oublier que chaque pensée est aussi notée.</p>
+</div>
+<div class="quiz">
+<p>Chaque chemin est juste 8 fois sur 10, sans lien avec les autres. Tu fais voter 3 chemins. Dans quelle part des cas la majorité est-elle juste ?</p>
+<button type="button">80 %</button>
+<button type="button">51,2 %</button>
+<button type="button" data-right>89,6 %</button>
+<p class="why">Trois justes : 0,8³ = 0,512. Deux justes sur trois : 3 × 0,8² × 0,2 = 0,384. Total 0,896. 51,2 % ne compte que le cas où les trois sont justes.</p>
+</div>
+<div class="quiz">
+<p>Sur un type de problème, chaque chemin d'un modèle n'est juste que 4 fois sur 10, et les chemins faux tombent sur la même mauvaise réponse. Que fait un vote à 5 chemins ?</p>
+<button type="button" data-right>Il baisse la réussite</button>
+<button type="button">Il monte la réussite</button>
+<button type="button">Il ne change rien</button>
+<p class="why">La mauvaise réponse est majoritaire plus souvent que la bonne : la majorité n'est juste que dans 31,7 % des cas, contre 40 % pour un seul chemin. Le vote efface les erreurs rares, pas une erreur habituelle.</p>
+</div>
+<div class="quiz">
+<p>Au jeu de 24 (atteindre 24 avec quatre nombres), GPT-4 réussit 7,3 % des parties avec un prompt simple, 4,0 % en chain-of-thought et 74 % en tree-of-thought. Pourquoi le chain-of-thought fait-il pire que le prompt simple ?</p>
+<button type="button">Le brouillon dépasse la fenêtre</button>
+<button type="button" data-right>Un seul chemin, jamais abandonné</button>
+<button type="button">La température est trop haute</button>
+<p class="why">Il y a beaucoup de combinaisons à essayer. Un brouillon linéaire s'engage sur la première et la suit jusqu'au bout ; l'arbre en essaie plusieurs, les note et abandonne les mauvaises.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0213-few-shot-chain-of-thought-et-vote.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
