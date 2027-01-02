@@ -89,7 +89,7 @@ COURSE.push({
     ] },
     { name: "Protocolo Modbus", lessons: [
       { file: "0007-modbus", title: "Modbus: un maestro pregunta", pitch: "Leer una pregunta y una respuesta Modbus byte a byte, y saber dónde encontrar el sentido del número recibido.", preview: 5 },
-      { file: "0017-modbus-quatre-tables", title: "Modbus: las cuatro tablas", pitch: "Ante una línea de un mapa de registros, decir en cuál de las cuatro tablas Modbus está y qué function code la lee o la escribe.", preview: 5 },
+      { file: "0017-modbus-quatre-tables", title: "Modbus: las cuatro tablas", pitch: "Ante una línea de una tabla de registros, decir en cuál de las cuatro tablas Modbus está y qué código de función la lee o la escribe.", preview: 5 },
     ], planned: [
       "Leer el mapa de registros de un fabricante",
       "Números de 32 bits, coma flotante y orden de los bytes",
