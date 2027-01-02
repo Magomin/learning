@@ -25,12 +25,13 @@
 <li>Cada equipo es un <b>dispositivo</b> (<i>device</i>), con un número de instancia único en toda la red.</li>
 <li>Un dispositivo lo ordena todo en <b>objetos</b>: un objeto <i>Device</i> para sí mismo y uno por punto (<i>Analog Input</i>, <i>Analog Output</i>, <i>Binary Input</i>…).</li>
 <li>Un objeto es una lista de <b>propiedades</b> con nombres fijados por la norma. <i>Present_Value</i> lleva el valor del momento; <i>Units</i>, su unidad.</li>
-<li><b>Who-Is</b> pregunta a todos quién está ahí; cada dispositivo responde <b>I-Am</b> con su número de instancia.</li>
+<li><b>Who-Is</b> pregunta a todos quién está ahí; cada dispositivo responde <b>I-Am</b> con su número de instancia. Con un rango de instancias, solo responden los que están dentro.</li>
 <li><b>ReadProperty</b> lee una propiedad de un objeto de un dispositivo. Es el servicio que todo dispositivo debe saber atender.</li>
 <li>A diferencia de Modbus, el propio equipo dice qué son sus valores: no hace falta la tabla del fabricante para conocer el nombre y la unidad.</li>
 </ul>
-<p class="cite">Fuente para leer: <a href="https://bacnet.org/wp-content/uploads/sites/4/2022/06/The-Language-of-BACnet-1.pdf">The Language of BACnet</a>, publicado en bacnet.org (los objetos y sus propiedades, el número de instancia único del objeto Device, los servicios Who-Is e I-Am, y ReadProperty, obligatorio para todo dispositivo).</p>
-<p class="cite">Los tipos de objetos, los nombres de propiedades y los servicios son los de BACnet. Los dos controladores, sus números de instancia (1001, 1002), el nombre T_Sala y el valor 21,5 °C son un ejemplo inventado.</p>
+<p class="cite">Fuentes para leer: <a href="https://bacnet.org/wp-content/uploads/sites/4/2022/06/The-Language-of-BACnet-1.pdf">The Language of BACnet</a>, publicado en bacnet.org (los objetos y sus propiedades, el número de instancia único del objeto Device, los servicios Who-Is e I-Am, el rango de instancias, y ReadProperty, obligatorio para todo dispositivo); y <a href="https://docs.chipkin.com/protocols/bacnet/services/who-is/">BACnet Who-Is Service</a>, de Chipkin (los límites de un Who-Is: fuera del rango, el dispositivo calla).</p>
+<p class="cite">Los tipos de objetos, los nombres de propiedades y los servicios son los de BACnet. Los cuatro equipos, sus números de instancia (1001 a 1004), los nombres de sus objetos (T_Sala, V_Mezcla…) y sus valores (21,5 °C, 65 %…) son un ejemplo inventado.</p>
+<p class="cite">Lo que la maqueta simplifica: un mensaje tarda milisegundos, no segundos. Las fichas son una imagen: un controlador guarda sus objetos en su memoria, y cada uno tiene más propiedades que las cuatro que se ven (un Analog Input, hasta unas veinticinco). Las unidades viajan como un código fijado por la norma; aquí se ven ya escritas. La dirección de un equipo también puede anotarse a mano, sin Who-Is. En «La respuesta» hay dos lecturas: primero Present_Value, después Units.</p>
 </section>
 <section class="panel">
 <h2>Comprueba, sin mirar la escena</h2>

@@ -99,7 +99,7 @@ COURSE.push({
       "Diagnosticar un esclavo mudo",
     ] },
     { name: "Protocolo BACnet", lessons: [
-      { file: "0008-bacnet", title: "BACnet: dispositivos, objetos, propiedades", pitch: "Cómo un equipo BACnet se describe, se deja descubrir con Who-Is y responde a ReadProperty.", preview: 6 },
+      { file: "0008-bacnet", title: "BACnet: dispositivos, objetos, propiedades", pitch: "Cómo un equipo BACnet se describe, se deja descubrir con Who-Is y responde a ReadProperty.", preview: 7 },
       { file: "0018-bacnet-tableau-de-priorites", title: "BACnet: la tabla de prioridades", pitch: "Cuando varios programas y personas mandan sobre la misma salida, decir quién tiene el mando y cómo devolverlo.", preview: 6 },
       { file: "0019-bacnet-mstp", title: "BACnet MS/TP: el testigo en RS-485", pitch: "Decir quién tiene derecho a hablar en un bus BACnet MS/TP y qué ajustes (direcciones MAC, Max_Master, Max_Info_Frames) lo ralentizan.", preview: 3 },
     ], planned: [
