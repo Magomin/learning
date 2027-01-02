@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brouillon en arbre : le tree attention mask · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Brouillon en arbre : le tree attention mask</h1>
+<p class="lede">Ce que tu gagnes : écrire à la main le masque qui laisse le grand modèle vérifier tout un arbre de brouillons en une passe, lire son verdict, et chiffrer ce que l'arbre rapporte et ce qu'il coûte.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>La règle de tirage au hasard (garder, rejeter, remplacer) est dans <a href="0160-speculative-decoding-brouillon-puis-verification.html">la première leçon sur le speculative decoding</a>, le réglage de la longueur du brouillon et la famille EAGLE dans <a href="0202-speculative-decoding-regler-n-et-eagle-3.html">la deuxième</a>. Ici : comment un arbre de brouillons tient dans une seule passe.</li>
+<li>À température 0, la règle se réduit à : garder le token du brouillon s'il est le préféré du grand modèle ; sinon écrire le préféré et s'arrêter.</li>
+<li><b>Tree attention mask</b> : chaque candidat regarde lui-même, ses ancêtres et le texte déjà écrit, rien d'autre. Deux candidats rivaux ne se voient jamais.</li>
+<li>Après la passe, on descend l'arbre : à chaque étage, si le préféré du grand modèle est parmi les candidats, on le garde et on continue sous lui. Une passe écrit en moyenne 1 + α + … + α<sup>K</sup> tokens, α étant la chance qu'un étage passe et K le nombre d'étages.</li>
+<li>Plus de candidats par étage monte α, mais le nombre de positions à vérifier grossit vite : rentable quand le GPU a du calcul libre, pas sur un serveur saturé ni sur un texte très libre (haute température), où le brouillon devine mal.</li>
+<li>Le dépôt décrit aussi la distillation du brouillon (on l'entraîne à imiter les probabilités du grand modèle, pas le vrai mot suivant), la réutilisation des états internes par EAGLE, et les têtes Medusa.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/25-speculative-decoding">AI Engineering from Scratch, « Speculative Decoding and EAGLE »</a> (phase 10, leçon 25). La règle à température 0, l'arbre à deux candidats sur deux étages, le masque « ses ancêtres seulement », la formule des tokens par passe et l'arbre 3, 2, 2 de son code en viennent. La phrase, les mots candidats, les choix du grand modèle et les chances 0,6 et 0,8 sont un exemple inventé ; le masque, les comptes de regards et de candidats et les moyennes sont calculés ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2401.15077">Li, Wei, Zhang, Zhang, 2024 — « EAGLE: Speculative Sampling Requires Rethinking Feature Uncertainty »</a>, l'article que le dépôt donne pour le brouillon en arbre.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Arbre de brouillons : une racine R ; sous R, deux candidats A et B ; sous A, deux candidats C et D ; sous B, un candidat E. Dans le tree attention mask, chaque nœud regarde lui-même et ses ancêtres. Combien de cases à 1 en tout ?</p>
+<button type="button">21</button>
+<button type="button" data-right>14</button>
+<button type="button">36</button>
+<p class="why">R : 1. A et B : 2 chacun (soi et R). C, D, E : 3 chacun (soi, le parent, R). 1 + 4 + 9 = 14. 21 est le masque causal habituel sur 6 positions ; 36 laisse tout le monde voir tout le monde.</p>
+</div>
+<div class="quiz">
+<p>Pour vérifier en une passe un arbre de brouillons posé à la suite (deux candidats rivaux par étage), pourquoi ne peut-on pas garder le masque causal habituel, où chaque token regarde tous ceux d'avant ?</p>
+<button type="button" data-right>Des candidats rivaux se verraient</button>
+<button type="button">Le préfixe deviendrait invisible partout</button>
+<button type="button">La passe coûterait six fois</button>
+<p class="why">Deux candidats du même étage sont deux suites possibles, jamais dans la même phrase. Avec le masque causal, le second lirait le premier, et le grand modèle jugerait une phrase qui n'existe pas. Le masque en arbre ne laisse voir que les ancêtres.</p>
+</div>
+<div class="quiz">
+<p>Température 0 : un token du brouillon est gardé s'il est le préféré du grand modèle. Premier étage : candidats A et B, le grand modèle préfère B. Sous B : candidats E et F, mais le grand modèle préfère Z. Combien de tokens cette passe écrit-elle ?</p>
+<button type="button">1 token</button>
+<button type="button">3 tokens</button>
+<button type="button" data-right>2 tokens</button>
+<p class="why">B est gardé. À l'étage suivant, ni E ni F n'est le préféré : on écrit Z, que la passe a déjà calculé sur la ligne de B, et on s'arrête. B puis Z : 2 tokens.</p>
+</div>
+<div class="quiz">
+<p>Un arbre de brouillons a 3 étages, et chaque étage passe avec la chance α = 0,9. Une passe écrit en moyenne 1 + α + α² + α³ tokens. Combien ?</p>
+<button type="button">2,44</button>
+<button type="button">3,7</button>
+<button type="button" data-right>3,44</button>
+<p class="why">1 + 0,9 + 0,81 + 0,729 = 3,439. 2,44 oublie le token toujours écrit (la correction ou le bonus) ; 3,7 compte 0,9 par étage sans voir qu'un étage n'est examiné que si les précédents ont passé.</p>
+</div>
+<div class="quiz">
+<p>Un arbre de brouillons propose 3 candidats au premier étage, puis 2 sous chaque candidat, puis encore 2 sous chacun de ceux-là. Combien de candidats le grand modèle vérifie-t-il dans sa passe ?</p>
+<button type="button">7 candidats</button>
+<button type="button" data-right>21 candidats</button>
+<button type="button">12 candidats</button>
+<p class="why">Étage 1 : 3. Étage 2 : 3 × 2 = 6. Étage 3 : 6 × 2 = 12. Total 3 + 6 + 12 = 21. 7 additionne les largeurs ; 12 ne compte que le dernier étage.</p>
+</div>
+<div class="quiz">
+<p>Le premier choix du brouillon est celui du grand modèle 5 fois sur 10, son deuxième 3 fois sur 10 de plus, son troisième 1 fois sur 10 de plus. Arbre à 3 candidats par étage, 2 étages. Tokens par passe, 1 + α + α² ?</p>
+<button type="button" data-right>2,71</button>
+<button type="button">1,75</button>
+<button type="button">2,8</button>
+<p class="why">Avec 3 candidats, un étage passe si l'un des trois est le bon : α = 0,5 + 0,3 + 0,1 = 0,9. 1 + 0,9 + 0,81 = 2,71. 1,75 ne compte que le premier choix (α = 0,5) ; 2,8 oublie que le second étage n'est examiné que si le premier a passé.</p>
+</div>
+<div class="quiz">
+<p>Tu actives le brouillon en arbre sur un serveur qui traite déjà un grand batch de requêtes à chaque passe. Le débit ne monte pas. Quelle cause est la plus probable ?</p>
+<button type="button" data-right>Le GPU n'a plus de calcul libre</button>
+<button type="button">Le masque en arbre fausse les probabilités</button>
+<button type="button">Le brouillon relit tout à chaque étage</button>
+<p class="why">Chaque candidat de l'arbre est une position de plus dans la passe. Sur un decode seul, le GPU attend sa mémoire et ce calcul est presque gratuit. Quand le batch remplit déjà le GPU, les candidats prennent la place de vraies requêtes.</p>
+</div>
+<div class="quiz">
+<p>Pour entraîner le petit modèle brouillon, pourquoi lui faire imiter les probabilités que donne le grand modèle plutôt que le vrai mot suivant du texte ?</p>
+<button type="button">Le vrai texte est trop rare</button>
+<button type="button">Les probabilités coûtent moins à stocker</button>
+<button type="button" data-right>C'est ce modèle qu'il doit deviner</button>
+<p class="why">Un token du brouillon n'est gardé que si le grand modèle l'aurait écrit. Ce qui compte n'est donc pas d'avoir raison sur le texte, mais de tomber d'accord avec le grand modèle, y compris là où il se trompe.</p>
+</div>
+<div class="quiz">
+<p>Arbre de brouillons posé dans l'ordre R, A, B, C, D : A et B sont sous R, C est sous A, D est sous B. Tree attention mask (1 = regarde, soi et ses ancêtres). Quelle est la ligne de D ?</p>
+<button type="button">1 1 1 1 1</button>
+<button type="button" data-right>1 0 1 0 1</button>
+<button type="button">0 0 1 0 1</button>
+<p class="why">D regarde R (colonne 1), son parent B (colonne 3) et lui-même (colonne 5). Ni A ni C : ils sont sur un autre chemin. « 1 1 1 1 1 » est le masque causal ; « 0 0 1 0 1 » oublie la racine.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0210-brouillon-en-arbre-le-tree-attention-mask.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
