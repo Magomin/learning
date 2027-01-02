@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Résolution native : patch-n'-pack et masque en blocs · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Multimodal AI</p>
+<h1>Résolution native : patch-n'-pack et masque en blocs</h1>
+<p class="lede">Ce que tu gagnes : compter les tokens d'une image à sa vraie taille, mettre un batch d'images de tailles différentes dans une seule suite avec son masque, et choisir entre taille native, tuiles AnyRes et carré selon la tâche.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Ramener toute image à un carré a trois défauts : l'écraser déforme le texte, la recadrer en jette une partie, la compléter par du vide gaspille des tokens (61 % pour un ticket de 600 × 1 500 px).</li>
+<li>À la taille native, une image coûte (hauteur ÷ 14) × (largeur ÷ 14) tokens, arrondis vers le bas : 42 × 107 = 4 494 pour ce ticket.</li>
+<li><i>Patch-n'-pack</i> (NaViT) : les suites des images d'un batch sont mises bout à bout, sans vide, et un masque en blocs n'autorise un token à regarder que ceux de sa propre image. Cases à 1 : la somme des carrés des longueurs. Flash Attention (<a href="0156-kv-cache-et-flash-attention.html">leçon KV cache et Flash Attention</a>) se passe de la grille et ne reçoit que les débuts, <i>cu_seqlens</i>.</li>
+<li>AnyRes, vu avec <a href="0233-llava-le-pont-le-plus-simple.html">LLaVA</a>, sert quand l'encodeur est figé sur une seule taille : (tuiles + 1) × 576 tokens, un compte qui explose sur les grandes images.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : M-RoPE (Qwen2-VL) donne à chaque patch une position (temps, ligne, colonne) par rotation, ce qui accepte n'importe quelle taille sans table de positions ; NaFlex (SigLIP 2) est un seul modèle qui sert 256, 729 ou 1 024 tokens au choix ; NaViT jette aussi la moitié des patches au hasard pendant l'entraînement ; <code>min_pixels</code> et <code>max_pixels</code> sont les deux bornes de Qwen2.5-VL.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/12-multimodal-ai/06-any-resolution-patch-n-pack">AI Engineering from Scratch, « Any-Resolution Vision: Patch-n'-Pack and NaFlex »</a> (phase 12, leçon 06). Les patches de 14 px, le ticket de 600 × 1 500 px, le batch de 576, 256 et 768 tokens et sa suite de 1 600, le petit exemple à 6 et 8 tokens et son masque de 100 cases, cu_seqlens, AnyRes et ses 2 880 tokens, les repères de budget par tâche en viennent. Le ticket complété jusqu'à 1 500 × 1 500 px, les suites allongées à 768 (2 304 tokens) et le ticket réduit à 392 × 980 px sont des exemples calculés ici.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2307.06304">Dehghani et al., « Patch n' Pack: NaViT » (arXiv:2307.06304)</a>, cité par la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un ViT coupe l'image en patches de 14 px de côté et rend un token par patch. Une vignette de 280 × 420 px lui est donnée à sa taille native, sans la ramener à un carré. Combien de tokens ?</p>
+<button type="button" data-right>600</button>
+<button type="button">576</button>
+<button type="button">50</button>
+<p class="why">280 / 14 = 20 et 420 / 14 = 30, donc 20 × 30 = 600 tokens. 576 est le compte d'un carré de 336 px, qu'on n'utilise pas ici ; 50 additionne 20 et 30 au lieu de les multiplier.</p>
+</div>
+<div class="quiz">
+<p>Un VLM ramène chaque image à un carré de 336 × 336 px avant son ViT. Il décrit bien les photos, mais lit mal des tickets de caisse de 600 × 1 500 px. Quelle cause est la plus probable ?</p>
+<button type="button">Le masque cache le texte</button>
+<button type="button">Le padding gaspille des tokens</button>
+<button type="button" data-right>Le carré écrase les lettres</button>
+<p class="why">La largeur est divisée par 1,8 et la hauteur par 4,5 : les lettres sont déformées et réduites avant même le ViT. Il n'y a ni padding ni masque en blocs dans ce montage.</p>
+</div>
+<div class="quiz">
+<p>Patch-n'-pack met bout à bout les tokens de deux images, 4 tokens pour l'une et 10 pour l'autre. Le masque vaut 1 quand deux tokens sont de la même image, 0 sinon. Combien de cases à 1 ?</p>
+<button type="button">196</button>
+<button type="button" data-right>116</button>
+<button type="button">40</button>
+<p class="why">Un bloc par image : 4 × 4 + 10 × 10 = 116. 196 est la grille entière (14 × 14), comme si tout le monde regardait tout le monde ; 40 = 4 × 10 compte un des blocs interdits.</p>
+</div>
+<div class="quiz">
+<p>Un batch contient quatre images de 256, 576, 729 et 1 024 tokens. Patch-n'-pack les met bout à bout dans une seule suite. Quelle est sa longueur ?</p>
+<button type="button">4 096</button>
+<button type="button" data-right>2 585</button>
+<button type="button">1 024</button>
+<p class="why">256 + 576 + 729 + 1 024 = 2 585. 4 096 est ce que coûterait d'allonger les quatre suites à la plus longue (4 × 1 024) ; 1 024 n'est que la plus longue.</p>
+</div>
+<div class="quiz">
+<p>AnyRes coupe une image en tuiles de 336 px, 576 tokens chacune, et ajoute une vue d'ensemble de 576 tokens. Une image de 672 × 1 008 px donne une grille de 2 × 3 tuiles. Combien de tokens ?</p>
+<button type="button" data-right>4 032</button>
+<button type="button">3 456</button>
+<button type="button">2 880</button>
+<p class="why">6 tuiles + 1 vue d'ensemble = 7 blocs de 576 : 4 032. 3 456 oublie la vue d'ensemble ; 2 880 est le compte d'une grille 2 × 2.</p>
+</div>
+<div class="quiz">
+<p>Tu mets bout à bout les patches de trois images dans une seule suite pour ton ViT, mais tu oublies le masque en blocs. Que se passe-t-il ?</p>
+<button type="button">La suite devient trop longue</button>
+<button type="button">Les patches perdent leur position</button>
+<button type="button" data-right>Chaque image regarde les autres</button>
+<p class="why">Sans masque, l'attention relie tous les tokens de la suite : les patches d'une image se mélangent à ceux des deux autres. La longueur de la suite et les positions des patches ne dépendent pas du masque.</p>
+</div>
+<div class="quiz">
+<p>Trois suites de 100, 300 et 500 tokens. Au lieu de les mettre bout à bout, tu allonges chacune avec du vide jusqu'à la plus longue. Combien de tokens de vide ajoutes-tu ?</p>
+<button type="button">400</button>
+<button type="button" data-right>600</button>
+<button type="button">900</button>
+<p class="why">3 × 500 = 1 500 tokens en tout, pour 100 + 300 + 500 = 900 utiles : 600 de vide. 900 est la longueur de la suite bout à bout ; 400 ne compte que le vide de la plus courte.</p>
+</div>
+<div class="quiz">
+<p>Ton encodeur d'images est figé et n'accepte que du 336 × 336 px. Tu dois pourtant lire des documents de 672 × 672 px sans perdre le détail. Quelle méthode convient ?</p>
+<button type="button" data-right>AnyRes, tuiles plus vue d'ensemble</button>
+<button type="button">Patch-n'-pack à la taille native</button>
+<button type="button">Un carré de 336 px</button>
+<p class="why">Chaque tuile de 336 px passe telle quelle dans l'encodeur figé, et la vue d'ensemble garde le contexte. La taille native demande un encodeur qui accepte d'autres tailles ; le carré divise chaque côté par 2 et perd le détail.</p>
+</div>
+<div class="quiz">
+<p>Un plan de 1 400 × 2 800 px, patches de 14 px : 100 × 200 = 20 000 tokens à sa taille native, trop pour ton budget. Tu divises chaque côté par 2 en gardant les proportions. Combien de tokens ?</p>
+<button type="button">10 000</button>
+<button type="button">2 500</button>
+<button type="button" data-right>5 000</button>
+<p class="why">700 × 1 400 px donne 50 × 100 = 5 000 tokens. Diviser chaque côté par 2 divise le compte par 4, pas par 2 (10 000) ni par 8 (2 500).</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0234-resolution-native-patch-n-pack-et-masque-en-blocs.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

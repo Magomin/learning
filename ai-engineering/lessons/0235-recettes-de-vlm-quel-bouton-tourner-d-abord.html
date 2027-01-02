@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recettes de VLM : quel bouton tourner d'abord · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Multimodal AI</p>
+<h1>Recettes de VLM : quel bouton tourner d'abord</h1>
+<p class="lede">Ce que tu gagnes : lire un tableau d'ablations, savoir lequel des cinq choix d'un VLM rapporte le plus, et choisir une recette en pesant les examens selon ton produit.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Une recette de VLM, c'est cinq choix : <i>encoder</i>, <i>connector</i>, LLM, données, résolution. Une <b>ablation</b> n'en change qu'un : si deux changent, l'écart ne dit rien sur aucun des deux.</li>
+<li>L'ordre à retenir, d'après les tableaux du dépôt : les données d'abord (descriptions humaines denses, +5,3), puis le LLM (+2 à 4 de 7B à 13B), puis l'encoder (+2,5 de CLIP à SigLIP), et loin derrière la forme du connector (moins de 1).</li>
+<li>Le connector se choisit pour le coût, pas pour la note : un Q-Former rend 32 à 64 tokens par image (voir <a href="0231-blip-2-le-q-former-compresse-l-image.html">BLIP-2</a>), un MLP rend tous les patchs (voir <a href="0233-llava-le-pont-le-plus-simple.html">LLaVA</a>).</li>
+<li>Un gain dépend de l'examen : DINOv2 donne +9 sur CV-Bench et −18 sur DocVQA. Le dépôt note que coller ses features à celles de SigLIP garde les deux (42 / 67 / 74), et que la résolution en tuiles rapporte 3 à 5 points sur les examens de lecture de texte.</li>
+<li>Pour choisir : score = somme des notes × le poids que ton produit donne à chaque examen.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/12-multimodal-ai/07-open-weight-vlm-recipes">AI Engineering from Scratch, « Open-Weight VLM Recipes: What Actually Matters »</a> (phase 12, leçon 07). Tous les scores de la scène sont ceux des tableaux condensés de son code et de son texte : des ordres de grandeur datés, repris tels quels et non remesurés ici. Seuls les chiffres des questions ci-dessous sont inventés.</p>
+<p class="cite">Source à lire, parmi celles que donne le dépôt : <a href="https://arxiv.org/abs/2405.02246">Laurençon et al., Idefics2 / What matters building VLMs (arXiv:2405.02246)</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Essai A : encoder CLIP, connector MLP, MMMU 38. Essai B : encoder SigLIP, connector Q-Former, MMMU 41. Même LLM, mêmes données. Que sais-tu du gain dû à l'encoder seul ?</p>
+<button type="button">Il vaut 3 points</button>
+<button type="button" data-right>On ne sait pas</button>
+<button type="button">Il vaut 1,5 point</button>
+<p class="why">Deux choix ont changé à la fois : les 3 points sont à partager entre encoder et connector, sans qu'on sache comment. Une ablation ne change qu'un choix.</p>
+</div>
+<div class="quiz">
+<p>Ton produit pèse les examens ainsi : MMMU × 0,5 et DocVQA × 1. Recette X : MMMU 44, DocVQA 70. Recette Y : MMMU 40, DocVQA 80. Laquelle prends-tu ?</p>
+<button type="button">X, score 114</button>
+<button type="button">Égalité des deux</button>
+<button type="button" data-right>Y, score 100</button>
+<p class="why">X : 0,5 × 44 + 70 = 92. Y : 0,5 × 40 + 80 = 100. 114 est la somme sans les poids, qui ferait croire que X égale presque Y (120).</p>
+</div>
+<div class="quiz">
+<p>Ton VLM passe 576 tokens visuels par image au LLM, par un MLP. Tu remplaces le MLP par un connector plus élaboré qui rend lui aussi 576 tokens. Quel gain attendre sur MMMU ?</p>
+<button type="button" data-right>Moins de 1 point</button>
+<button type="button">Environ 5 points gagnés</button>
+<button type="button">Autant qu'un LLM doublé</button>
+<p class="why">À nombre égal de tokens visuels, la forme du connector ne change presque rien. Ce sont les données, le LLM et l'encoder qui bougent la note.</p>
+</div>
+<div class="quiz">
+<p>Ton VLM décrit bien les photos mais se trompe sur les petits caractères des factures scannées. Tu as droit à un seul essai de plus : quel bouton tournes-tu ?</p>
+<button type="button">Changer la forme du connector</button>
+<button type="button" data-right>Monter la résolution, en tuiles</button>
+<button type="button">Réduire les tokens par image</button>
+<p class="why">Un petit caractère qui tient dans moins d'un patch est perdu avant le LLM. Découper l'image en tuiles rapporte 3 à 5 points sur les examens de lecture de texte ; moins de tokens ferait pire.</p>
+</div>
+<div class="quiz">
+<p>Un nouvel encoder, tout le reste fixé, donne : MMMU −1, perception visuelle +8, lecture de documents −15. Ton produit pèse MMMU × 0,4, perception × 0,3, documents × 1,2. Que fait ton score ?</p>
+<button type="button">Il monte de 8</button>
+<button type="button">Il baisse de 8</button>
+<button type="button" data-right>Il baisse de 16</button>
+<p class="why">−1 × 0,4 + 8 × 0,3 − 15 × 1,2 = −0,4 + 2,4 − 18 = −16. Sans les poids on trouverait −8 : ton produit lit des documents, la perte y compte plus.</p>
+</div>
+<div class="quiz">
+<p>Image de 336 px, patchs de 14 px : 24 × 24 patchs. Un MLP rend un token par patch, un Q-Former 32 tokens par image. Sur 10 images, combien de tokens le Q-Former épargne-t-il au LLM ?</p>
+<button type="button" data-right>5440 tokens</button>
+<button type="button">544 tokens</button>
+<button type="button">5760 tokens</button>
+<p class="why">MLP : 24 × 24 = 576 tokens par image, 5 760 pour 10. Q-Former : 10 × 32 = 320. Écart : 5 760 − 320 = 5 440. C'est un gain de coût, pas de note.</p>
+</div>
+<div class="quiz">
+<p>Deux VLM ont le même encoder et les mêmes données ; l'un a un LLM de 7B, l'autre de 70B. Pourquoi le petit plafonne-t-il plus bas sur les questions de raisonnement ?</p>
+<button type="button">Son encoder voit moins bien</button>
+<button type="button" data-right>C'est le LLM qui raisonne</button>
+<button type="button">Son connector perd des tokens</button>
+<p class="why">L'encoder et le connector ne font que nourrir le LLM en tokens visuels. Le raisonnement sur ce qui est vu est fait par le LLM : sa taille fixe le plafond.</p>
+</div>
+<div class="quiz">
+<p>Même encoder, même LLM. Avec des légendes du web : MMMU 38. En y ajoutant un million de descriptions écrites par un autre modèle : 39,5. Avec 700 000 descriptions humaines longues à la place : 42. De combien l'humain bat-il la distillation ?</p>
+<button type="button">4 points</button>
+<button type="button">1,5 point</button>
+<button type="button" data-right>2,5 points</button>
+<p class="why">42 − 39,5 = 2,5. Les 4 points comparent l'humain aux légendes du web, et 1,5 est le gain de la distillation seule (39,5 − 38).</p>
+</div>
+<div class="quiz">
+<p>Ton VLM raisonne correctement (MMMU stable) mais compte mal les objets et confond gauche et droite. Quel essai vise ce défaut ?</p>
+<button type="button" data-right>Ajouter DINOv2 à l'encoder</button>
+<button type="button">Prendre un LLM doublé</button>
+<button type="button">Changer MLP pour Q-Former</button>
+<p class="why">Compter et situer, c'est de la perception : l'examen CV-Bench. DINOv2 y gagne 9 points sur CLIP d'après le dépôt ; collé à SigLIP, on garde aussi la lecture de documents.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0235-recettes-de-vlm-quel-bouton-tourner-d-abord.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

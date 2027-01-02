@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLaVA : le pont le plus simple, et ses deux stages · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · Multimodal AI</p>
+<h1>LLaVA : le pont le plus simple, et ses deux stages</h1>
+<p class="lede">Ce que tu gagnes : compter ce qu'une image coûte en tokens à un VLM à la LLaVA, dire quels poids bougent à chacun de ses deux stages d'entraînement, et expliquer d'où viennent ses données d'instructions.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>LLaVA ne résume pas l'image : chaque patch du ViT passe par un petit MLP, le <i>projector</i>, et devient un token du LLM. 576 tokens pour une image de 336 px, posés à la place de &lt;image&gt; dans le prompt. Le calcul du projector lui-même est dans la leçon <a href="0096-vlm-vit-mlp-llm.html">Vision-Language Models : ViT, MLP, LLM</a>.</li>
+<li>Le prix se paie dans la fenêtre : 576 tokens sur 2 048, c'est 28 %. Avec AnyRes (tuiles + vue d'ensemble), compte (tuiles + 1) × 576 : 2 880 pour une grille 2 × 2.</li>
+<li>Deux stages, une seule loss (prédire le mot suivant). Stage 1 : ViT et LLM gelés, le projector seul apprend sur 558 000 légendes. Stage 2 : projector et LLM apprennent sur 158 000 tours d'instructions.</li>
+<li>Ces 158 000 tours ont été écrits par GPT-4 à partir du texte seul (5 légendes et les boîtes des objets), en trois sortes : conversation, description détaillée, raisonnement. Pas d'annotation humaine, mais des détails parfois inventés.</li>
+<li>Face au <a href="0231-blip-2-le-q-former-compresse-l-image.html">Q-Former</a> : 18 fois plus de tokens, mais un pont de 21 millions de poids au lieu de 188, et un LLM qu'on change en ne réentraînant que ce pont. Le reste de la leçon du dépôt, en une ligne : le premier LLaVA avait une seule couche linéaire, LLaVA-1.5 passe à deux et à 336 px, LLaVA-NeXT ajoute AnyRes, LLaVA-OneVision les images multiples et la vidéo.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/12-multimodal-ai/05-llava-visual-instruction-tuning">AI Engineering from Scratch, « LLaVA and Visual Instruction Tuning »</a> (phase 12, leçon 05). Les 576 patches de 1 024 nombres, le projector 1 024 → 4 096 → 4 096, le prompt, les 2 048 tokens, AnyRes et ses 2 880 tokens, les 32 tokens et les 188 millions du Q-Former, les 558 000 légendes, les 158 000 tours, la recette de GPT-4 et les durées d'entraînement en viennent. La question « Que vois-tu ? » et les 40 tokens de texte sont un exemple inventé ici ; le total de 20 979 712 poids est recalculé ici (le dépôt écrit « environ 22 millions »).</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2304.08485">Liu et al., « Visual Instruction Tuning » (arXiv:2304.08485)</a>, l'article de LLaVA, cité par la leçon du dépôt.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un VLM à la LLaVA remplace &lt;image&gt; par un token par patch. L'image fait 392 × 392 pixels, les patches 14 pixels de côté, et le texte du prompt compte 60 tokens. Combien de tokens le LLM lit-il ?</p>
+<button type="button">784</button>
+<button type="button" data-right>844</button>
+<button type="button">88</button>
+<p class="why">392 / 14 = 28 patches par côté, donc 28 × 28 = 784 tokens pour l'image, plus les 60 du texte : 844. 784 oublie le texte ; 88 compte 28 patches au lieu de 28 × 28.</p>
+</div>
+<div class="quiz">
+<p>Après son stage 1 (projector seul, entraîné sur des paires image-légende), un LLaVA décrit bien une image mais répond mal à « pourquoi cet homme court-il ? ». Que lui manque-t-il ?</p>
+<button type="button" data-right>Le stage 2, sur des instructions</button>
+<button type="button">Un ViT à plus grande résolution</button>
+<button type="button">Un projector avec davantage de couches</button>
+<p class="why">Le stage 1 n'apprend qu'à relier les tokens de l'image aux mots d'une légende. C'est le stage 2, sur des tours question-réponse, qui apprend au LLM à suivre une consigne à propos de l'image.</p>
+</div>
+<div class="quiz">
+<p>GPT-4 a écrit les 158 000 tours d'instructions de LLaVA à partir des légendes et des boîtes des objets de chaque image, sans jamais voir l'image. Quel défaut cela laisse-t-il dans les données ?</p>
+<button type="button">Des images de mauvaise qualité</button>
+<button type="button">Des réponses sans aucune question</button>
+<button type="button" data-right>Des détails plausibles mais inventés</button>
+<p class="why">GPT-4 ne connaît de l'image que son texte : ce qu'il ajoute au-delà des légendes est deviné. Les images, elles, ne changent pas, et chaque tour garde sa question et sa réponse.</p>
+</div>
+<div class="quiz">
+<p>Une image coûte 576 tokens à un VLM à la LLaVA. Sa fenêtre est de 4 096 tokens et le texte de ton prompt en prend 520. Combien de tokens reste-t-il pour la réponse ?</p>
+<button type="button" data-right>3 000</button>
+<button type="button">3 520</button>
+<button type="button">3 576</button>
+<p class="why">4 096 − 576 − 520 = 3 000. 3 520 oublie le texte, 3 576 oublie l'image : les deux occupent la même fenêtre.</p>
+</div>
+<div class="quiz">
+<p>AnyRes coupe une image en tuiles de 336 px, 576 tokens chacune, et ajoute une vue d'ensemble de 576 tokens. Pour une grille de 1 × 2 tuiles, combien de tokens visuels ?</p>
+<button type="button">1 152</button>
+<button type="button">2 880</button>
+<button type="button" data-right>1 728</button>
+<p class="why">2 tuiles + 1 vue d'ensemble = 3 blocs de 576 : 1 728. 1 152 oublie la vue d'ensemble ; 2 880 est le compte d'une grille 2 × 2.</p>
+</div>
+<div class="quiz">
+<p>Un Q-Former passe 32 tokens par image au LLM, un projector à la LLaVA en passe 576. Ton prompt contient 2 images. Combien de tokens visuels de plus avec LLaVA ?</p>
+<button type="button">1 152</button>
+<button type="button" data-right>1 088</button>
+<button type="button">1 216</button>
+<p class="why">Par image : 576 − 32 = 544 de plus. Pour 2 images : 1 088. 1 152 est le total de LLaVA (2 × 576), pas l'écart ; 1 216 additionne les deux au lieu de les soustraire.</p>
+</div>
+<div class="quiz">
+<p>Un LLaVA compte un ViT de 303 millions de poids, un projector de 21 millions et un LLM de 7 milliards. Au stage 1, seul le projector apprend. Quelle part des poids du modèle bouge ?</p>
+<button type="button" data-right>0,3 %</button>
+<button type="button">4 %</button>
+<button type="button">96 %</button>
+<p class="why">21 / (303 + 21 + 7 000) = 21 / 7 324 = 0,29 %. 4 % est la part du ViT, qui est gelé ; 96 % est la part qui bouge au stage 2, quand le LLM apprend aussi.</p>
+</div>
+<div class="quiz">
+<p>Tu remplaces le LLM d'un LLaVA par un autre, dont les mots sont des vecteurs de 3 072 nombres au lieu de 4 096. Le ViT ne change pas. Que faut-il réentraîner d'abord ?</p>
+<button type="button">Le ViT entier</button>
+<button type="button" data-right>Le projector seul</button>
+<button type="button">Rien du tout</button>
+<p class="why">La sortie du projector doit avoir la taille et l'espace des mots du nouveau LLM : on refait son alignement. Le ViT rend toujours les mêmes vecteurs ; sans rien réentraîner, les tailles ne collent même plus.</p>
+</div>
+<div class="quiz">
+<p>Un Q-Former résume chaque image en 32 tokens avant le LLM ; LLaVA lui passe un token par patch, 576 en tout. Sur une photo de facture, LLaVA lit mieux les petits chiffres. Quelle différence l'explique le mieux ?</p>
+<button type="button">Un LLM bien plus gros</button>
+<button type="button">Une loss faite pour lire</button>
+<button type="button" data-right>Aucun résumé avant le LLM</button>
+<p class="why">Ce qui ne tient pas dans 32 vecteurs est perdu avant que le LLM lise quoi que ce soit. Avec un token par patch, le détail arrive jusqu'à lui. La loss de LLaVA est la loss ordinaire d'un LLM, et la taille du LLM n'est pas la différence entre les deux ponts.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0233-llava-le-pont-le-plus-simple.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
