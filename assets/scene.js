@@ -444,7 +444,7 @@
     const goal = play && html('p', 'scene-goal', play)
     const tell = (step) => {
       const { metrics = {}, tags } = cfg.machine.read(tried)
-      for (const id in sliders) { sliders[id].input.value = tried[id]; sliders[id].value.textContent = `${tried[id]} ${sliders[id].unit || ''}` }
+      for (const id in sliders) { sliders[id].input.value = tried[id]; sliders[id].value.textContent = `${String(tried[id]).replace('.', ',')} ${sliders[id].unit || ''}` }
       for (const name in metrics) if (tiles[name]) tiles[name].textContent = metrics[name]
       if (tags) step.machine.tags = { ...step.machine.tags, ...tags }
       // one slider while he reads, all of them when he is asked to find something

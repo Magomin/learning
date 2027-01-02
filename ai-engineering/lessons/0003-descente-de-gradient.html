@@ -25,10 +25,11 @@
 <li>Toute la règle : <b>w ← w − learning rate × gradient</b>. On avance à l'opposé de la pente.</li>
 <li>Le pas rétrécit tout seul près du fond, parce que la pente s'y aplatit.</li>
 <li><i>Learning rate</i> trop grand : on saute par-dessus le fond, la loss rebondit ou explose. Trop petit : elle descend, mais en rampant.</li>
+<li>Avec plusieurs poids, le même learning rate sert à tous : le versant le plus raide limite sa taille, la pente la plus douce fait attendre.</li>
 <li>Il n'y a pas de formule pour le bon learning rate : on l'essaie. Le dépôt donne comme points de départ courants 0,001 pour Adam et 0,01 pour SGD avec momentum.</li>
 </ul>
-<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/08-optimization">AI Engineering from Scratch, « Optimization »</a> (phase 01, leçon 08). La règle et les trois régimes du learning rate en viennent ; la courbe (w − 3)² et ses chiffres sont un exemple inventé ici.</p>
-<p class="cite">Source à lire : <a href="https://d2l.ai/chapter_optimization/gd.html">Zhang, Lipton, Li et Smola, <i>Dive into Deep Learning</i>, section 9.1, « Landscapes and Gradient Descent »</a> : pourquoi un learning rate au-delà d'un seuil fait diverger.</p>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/01-math-foundations/08-optimization">AI Engineering from Scratch, « Optimization »</a> (phase 01, leçon 08). La règle et les trois régimes du learning rate en viennent ; la courbe (w − 3)² et ses chiffres sont un exemple inventé ici. Le relief à deux poids le prolonge : loss = (w₁ − 3)² + 0,25 × w₂², soit la même courbe quand w₂ = 0. On n'en voit qu'une moitié, l'autre est son reflet. La bille marque où en sont les poids : elle va de point en point, sans rouler ni prendre d'élan. Un vrai modèle a bien plus de deux poids ; on n'en dessine que deux directions.</p>
+<p class="cite">Source à lire : <a href="https://d2l.ai/chapter_optimization/gd.html">Zhang, Lipton, Li et Smola, <i>Dive into Deep Learning</i>, section 9.1, « Landscapes and Gradient Descent »</a> : pourquoi un learning rate au-delà d'un seuil fait diverger, sur une vallée à deux poids, l'un raide et l'autre doux.</p>
 </section>
 <section class="panel">
 <h2>Vérifie, sans regarder la scène</h2>

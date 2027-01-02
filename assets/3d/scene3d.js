@@ -332,14 +332,14 @@ export const start = (ctx) => {
     })
     flow(step)
     root.classList.toggle('on-machine', Boolean(onMachine()))
-    if (onMachine()) set(step.machine.set || {})
+    if (onMachine()) set({ ...cfg.machine.start, ...step.machine.set })
     turn.toAz = turn.toEl = 0 // each step is read from the front
     wake()
   }
   const set = (params) => { Object.assign(machine.params, params); wake() }
 
   picture.before(canvas, overlay); root.classList.add('is-3d')
-  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen) wake() }).observe(stage)
+  new IntersectionObserver((entries) => { seen = entries.at(-1).isIntersecting; if (seen) wake() }).observe(stage)
   new ResizeObserver(wake).observe(picture)
   document.addEventListener('visibilitychange', () => { if (document.hidden) asleep = true; else wake() })
   canvas.addEventListener('webglcontextlost', () => ctx.failed())
