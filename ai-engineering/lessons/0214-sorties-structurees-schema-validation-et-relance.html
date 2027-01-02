@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sorties structurées : schéma, validation, relance · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>Sorties structurées : schéma, validation, relance</h1>
+<p class="lede">Ce que tu gagnes : écrire le contrat d'une sortie (un JSON Schema), la valider à la main champ par champ, chiffrer ce qu'une relance rapporte et coûte, et savoir ce qu'aucun schéma ne vérifie.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <i>JSON Schema</i> est le contrat de la sortie : pour chaque champ son type, ses règles (minimum, liste de valeurs permises) et s'il est requis. Un validateur rend la liste de toutes les erreurs : champ requis manquant, mauvais type, règle non respectée.</li>
+<li>Quatre niveaux, du moins sûr au plus sûr : le demander dans le prompt (valide environ 9 fois sur 10 d'après le dépôt), le <i>JSON mode</i> (du JSON qui se lit, sans garantie sur tes champs), le <i>schema mode</i> (la sortie respecte ton schéma), obtenu par <i>constrained decoding</i>. Le masque qui le réalise est détaillé dans <a href="0119-sorties-structurees-et-constrained-decoding.html">Sorties structurées : le constrained decoding</a>.</li>
+<li>Sans garantie de l'API : valider, puis relancer en renvoyant les erreurs (ce que fait Instructor). Chaque relance est un appel de plus, et la nouvelle sortie peut contenir d'autres données que la première.</li>
+<li>Un schéma vérifie la forme, pas la vérité : un prix inventé mais positif passe partout. Seule une comparaison à des réponses écrites à la main le détecte.</li>
+<li>Un champ optionnel dont tu as besoin : rends-le requis et permets <code>null</code>, pour que le modèle écrive « je ne sais pas » au lieu de l'oublier. Et le <i>function calling</i> (ou <i>tool use</i>) est la même idée sous un autre nom : les arguments d'un outil sont décrits par un schéma, et le modèle choisit en plus quel outil appeler.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/03-structured-outputs">AI Engineering from Scratch, « Structured Outputs: JSON, Schema Validation, Constrained Decoding »</a> (phase 11, leçon 03). La phrase sur le Sony WH-1000XM5, le schéma du produit, les cas de test du validateur et ses messages, les 3 essais, les quatre niveaux et le prix inventé 299.99 en viennent. Inventés ici : le premier essai raté de l'étape 6, et le compte de l'étape 7 (essais indépendants, valides 9 fois sur 10), dont les chiffres sont recalculés.</p>
+<p class="cite">Source à lire : <a href="https://json-schema.org/">JSON Schema specification</a>, que le dépôt donne en lecture.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Schéma : name (string, requis), age (integer, minimum 0, requis), email (string, optionnel). Sortie du modèle : {"name": "Ana", "age": "31"}. Que dit le validateur ?</p>
+<button type="button">email : champ requis manquant</button>
+<button type="button" data-right>age : string, integer attendu</button>
+<button type="button">Rien : la sortie passe</button>
+<p class="why">"31" entre guillemets est un texte, pas un entier : mauvais type. email est optionnel, son absence n'est pas une erreur.</p>
+</div>
+<div class="quiz">
+<p>Tu actives le « JSON mode » d'une API, sans lui donner de schéma. La sortie est {"nom_produit": "Sony", "tarif": "348"} et ton code, qui lit le champ price, plante. Pourquoi le JSON mode ne l'a-t-il pas empêché ?</p>
+<button type="button" data-right>Il garantit la syntaxe seule</button>
+<button type="button">Il ignore les longs prompts</button>
+<button type="button">Il masque les mauvais chiffres</button>
+<p class="why">Le JSON mode promet une sortie qui se lit comme du JSON, rien de plus. Les noms des champs et leurs types ne sont garantis que si tu fournis un schéma (schema mode).</p>
+</div>
+<div class="quiz">
+<p>Le texte dit « $348 ». Le modèle rend {"product": "Sony WH-1000XM5", "price": 299.99, "in_stock": true}. Le schéma demande pour price un number, minimum 0. Que dit le validateur ?</p>
+<button type="button">Erreur : le prix diffère</button>
+<button type="button">Erreur : entier attendu ici</button>
+<button type="button" data-right>Rien : la forme convient</button>
+<p class="why">299.99 est un nombre et il est positif : la forme est bonne. Le validateur ne connaît pas le texte d'origine ; une valeur inventée passe, il faut la comparer à une réponse écrite à la main.</p>
+</div>
+<div class="quiz">
+<p>Chaque essai donne une sortie valide 8 fois sur 10, sans lien avec les autres essais. Tu autorises 3 essais. Quelle part des demandes finit avec une sortie valide ?</p>
+<button type="button" data-right>99,2 %</button>
+<button type="button">80 %</button>
+<button type="button">51,2 %</button>
+<p class="why">Rater trois fois de suite : 0,2 × 0,2 × 0,2 = 0,008. Donc 1 − 0,008 = 99,2 %. 51,2 % serait la chance que les trois essais soient tous valides.</p>
+</div>
+<div class="quiz">
+<p>Schéma : product (string), price (number, minimum 0), in_stock (boolean), tous les trois requis. Sortie : {"product": "X", "price": -3}. Combien d'erreurs le validateur rend-il ?</p>
+<button type="button">1</button>
+<button type="button" data-right>2</button>
+<button type="button">3</button>
+<p class="why">in_stock est requis et manque ; price vaut −3, sous le minimum 0. product est bien un texte. Le validateur ne s'arrête pas à la première faute : il rend les deux.</p>
+</div>
+<div class="quiz">
+<p>1 000 demandes. À chaque essai, la sortie est valide 9 fois sur 10. Une sortie invalide est relancée une seule fois. Combien d'appels au modèle en tout, et combien de demandes restent sans sortie valide ?</p>
+<button type="button">1 000 appels, 100 échecs</button>
+<button type="button">2 000 appels, 1 échec</button>
+<button type="button" data-right>1 100 appels, 10 échecs</button>
+<p class="why">100 demandes ratent le premier essai et sont relancées : 1 000 + 100 = 1 100 appels. Parmi ces 100, une sur dix rate encore : 10 échecs.</p>
+</div>
+<div class="quiz">
+<p>Ton prompt dit « réponds en JSON ». Une fois sur dix ton parseur plante : la sortie commence par « Here's the JSON: » ou arrive entourée de ```json. Que te manque-t-il ?</p>
+<button type="button">Une température plus haute</button>
+<button type="button">Un prompt plus long</button>
+<button type="button" data-right>Un mode JSON garanti</button>
+<p class="why">Une consigne dans le prompt n'oblige à rien : le modèle emballe parfois son JSON comme dans un chat. Le JSON mode ou le schema mode de l'API rendent cet emballage impossible.</p>
+</div>
+<div class="quiz">
+<p>Dans ton schéma, le champ categories est optionnel. Le modèle l'oublie souvent, alors que tu en as besoin pour ranger les produits. Comment déclarer ce champ ?</p>
+<button type="button" data-right>Requis, avec null permis</button>
+<button type="button">Optionnel, avec trois relances</button>
+<button type="button">Supprimé, puis deviné après</button>
+<p class="why">Un champ requis doit être écrit. En permettant null, le modèle dit « pas trouvé » noir sur blanc au lieu de sauter le champ, et il n'est pas poussé à inventer une valeur.</p>
+</div>
+<div class="quiz">
+<p>Un champ est limité à trois valeurs : "in_stock", "out_of_stock" ou "preorder". Le modèle écrit "available". Qu'est-ce qui rend cette sortie impossible, au lieu de la refuser après coup ?</p>
+<button type="button">Le validateur seul</button>
+<button type="button" data-right>Le constrained decoding</button>
+<button type="button">Le JSON mode</button>
+<p class="why">Le validateur ne voit la faute qu'une fois la sortie écrite, et le JSON mode ne connaît pas ta liste. Le constrained decoding interdit, token par token, tout ce qui sort des trois valeurs.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0214-sorties-structurees-schema-validation-et-relance.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

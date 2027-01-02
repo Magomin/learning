@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context engineering : le budget de la fenêtre · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>Context engineering : le budget de la fenêtre</h1>
+<p class="lede">Ce que tu gagnes : compter ce que chaque partie du contexte coûte en tokens, ranger les documents pour que les meilleurs tombent là où le modèle lit bien, et diviser la facture par deux en triant les outils, en filtrant les documents et en résumant l'historique.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le contexte est un budget : system prompt, outils, documents, historique, question, plus une réserve pour la réponse. Place pour le contexte = fenêtre − réserve. Tout est renvoyé à chaque appel.</li>
+<li>Le modèle lit mieux le début et la fin que le milieu (<i>lost in the middle</i>, mesuré dans <a href="0127-evaluer-un-long-contexte.html">la leçon sur le long contexte</a>). On range donc les meilleurs documents aux deux bouts : liste triée, rangs 1, 3, 5… devant, rangs pairs derrière et retournés.</li>
+<li>Trois gestes pour payer moins et mieux : n'envoyer que les outils qui vont avec la question, jeter les documents qui n'y répondent pas, remplacer les vieux tours par un résumé au-delà d'un seuil.</li>
+<li>Un contexte court et choisi bat souvent un contexte long et déversé : un mauvais document ne fait pas que prendre de la place, il égare le modèle.</li>
+<li>Le dépôt décrit aussi trois mémoires (la conversation en cours, dans la fenêtre ; les faits durables, rangés dans une base ou un fichier et relus au début de la session ; les épisodes passés, retrouvés par embeddings), le résumé par étages d'un très long document, et le RAG vu comme du context engineering.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/05-context-engineering">AI Engineering from Scratch, « Context Engineering »</a> (phase 11, leçon 5). Le budget de 22 700 tokens, les plages 85-90 % et 60-70 %, les cinq scores et leur réordonnancement, les dix outils et leurs coûts, la règle de résumé (5 000 tokens, 4 tours) et les ordres de grandeur « 8 000 → 1 000 » et « 3 morceaux sur 10 » en viennent ; les comptes sont refaits ici. Les tours de 600 tokens, le résumé de 60 tokens et les morceaux de 400 tokens sont des exemples inventés, et la courbe en pointillé entre les trois plages mesurées n'est qu'un guide pour l'œil.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2307.03172">Liu et al. (2023), « Lost in the Middle: How Language Models Use Long Contexts »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Fenêtre de 16 000 tokens, dont 2 000 réservés à la réponse. Le system prompt prend 600 tokens, les outils 3 000, l'historique 5 000, la question 400. Combien reste-t-il pour les documents ?</p>
+<button type="button">7 000 tokens</button>
+<button type="button" data-right>5 000 tokens</button>
+<button type="button">3 000 tokens</button>
+<p class="why">Place pour le contexte : 16 000 − 2 000 = 14 000. Déjà pris : 600 + 3 000 + 5 000 + 400 = 9 000. Reste 5 000. Le 7 000 oublie la réserve : le modèle n'aurait plus la place de finir sa réponse.</p>
+</div>
+<div class="quiz">
+<p>Cinq documents et leurs scores : V 0,9 ; W 0,3 ; X 0,7 ; Y 0,5 ; Z 0,1. Règle : on trie du meilleur au pire, les rangs 1, 3, 5 vont devant dans cet ordre, puis viennent le rang 4 et le rang 2. Quel ordre obtient-on ?</p>
+<button type="button" data-right>V, Y, Z, W, X</button>
+<button type="button">V, X, Y, W, Z</button>
+<button type="button">V, X, Z, W, Y</button>
+<p class="why">Trié : V, X, Y, W, Z. Rangs 1, 3, 5 : V, Y, Z. Puis rang 4 (W) et rang 2 (X). Les deux meilleurs, V et X, tiennent le début et la fin ; le pire, Z, est au milieu. « V, X, Y, W, Z » est le simple tri, qui donne la dernière place au pire.</p>
+</div>
+<div class="quiz">
+<p>Un modèle lit mieux le début et la fin de son contexte que le milieu. Tu ranges cinq documents du plus pertinent au moins pertinent. Quel est le défaut de cet ordre ?</p>
+<button type="button">Le début est mal lu</button>
+<button type="button">Le milieu reste alors vide</button>
+<button type="button" data-right>La fin sert au pire</button>
+<p class="why">La dernière place est une des deux mieux lues, et le tri simple la donne au document le moins pertinent, pendant que le deuxième meilleur part vers le milieu. D'où le réordonnancement : les meilleurs aux deux bouts.</p>
+</div>
+<div class="quiz">
+<p>Un assistant envoie à chaque appel la définition de ses 40 outils, 180 tokens chacune. Un tri selon la question n'en garde que 6. Combien de tokens économise-t-il par appel ?</p>
+<button type="button">1 080 tokens</button>
+<button type="button">7 200 tokens</button>
+<button type="button" data-right>6 120 tokens</button>
+<p class="why">Avant : 40 × 180 = 7 200. Après : 6 × 180 = 1 080. Économie : 7 200 − 1 080 = 6 120 tokens, à chaque appel. Le 1 080 est ce qui reste à payer, pas ce qu'on gagne.</p>
+</div>
+<div class="quiz">
+<p>Règle : tant que l'historique dépasse 2 000 tokens et compte plus de 4 tours, les 2 plus vieux tours sont remplacés par un résumé. L'historique a 9 tours de 300 tokens. Combien de tours restent entiers ?</p>
+<button type="button" data-right>5 tours</button>
+<button type="button">7 tours</button>
+<button type="button">4 tours</button>
+<p class="why">9 × 300 = 2 700, trop : on en résume 2. 7 × 300 = 2 100, encore trop : 2 de plus. 5 × 300 = 1 500, sous le seuil : on s'arrête à 5. Répondre 7, c'est ne faire qu'un passage alors que la règle se répète.</p>
+</div>
+<div class="quiz">
+<p>Un assistant reçoit 50 définitions d'outils, 8 000 tokens, à chaque appel. Pour une question de code, il appelle parfois un outil d'agenda. Quel réglage essayer d'abord ?</p>
+<button type="button">Agrandir la fenêtre du modèle</button>
+<button type="button" data-right>N'envoyer que les outils utiles</button>
+<button type="button">Allonger la description des outils</button>
+<p class="why">Un outil absent du contexte ne peut pas être choisi par erreur, et il ne coûte plus rien. Une fenêtre plus grande laisse les 50 outils en place ; des descriptions plus longues alourdissent encore chaque appel.</p>
+</div>
+<div class="quiz">
+<p>La fenêtre d'un modèle compte l'entrée et la sortie ensemble : 128 000 tokens. Tu lui envoies 128 000 tokens de contexte. Que se passe-t-il ?</p>
+<button type="button" data-right>Plus de place pour répondre</button>
+<button type="button">Le début est alors effacé</button>
+<button type="button">La réponse devient plus précise</button>
+<p class="why">La réponse se loge dans la même fenêtre que le contexte. Si le contexte la remplit, il ne reste aucun token pour écrire. C'est pourquoi on retire d'abord une réserve pour la réponse, puis on partage le reste.</p>
+</div>
+<div class="quiz">
+<p>Un fait utile est dans le 10e de 20 documents donnés au modèle, qui répond faux. Placé en 1er ou en 20e, le même fait donne une réponse juste. Que faire ?</p>
+<button type="button">Ajouter vingt documents de plus</button>
+<button type="button">Le couper en deux morceaux</button>
+<button type="button" data-right>Le déplacer vers un bout</button>
+<p class="why">C'est le lost in the middle : le milieu d'un long contexte est moins bien lu que ses deux bouts. On met le document qui compte au début ou à la fin. Ajouter des documents élargit encore le milieu.</p>
+</div>
+<div class="quiz">
+<p>Un historique pèse 9 000 tokens. On remplace ses 10 plus vieux tours, de 200 tokens chacun, par un résumé de 100 tokens. Combien pèse-t-il ensuite ?</p>
+<button type="button">7 000 tokens</button>
+<button type="button" data-right>7 100 tokens</button>
+<button type="button">8 900 tokens</button>
+<p class="why">On retire 10 × 200 = 2 000 tokens et on ajoute le résumé : 9 000 − 2 000 + 100 = 7 100. Le 7 000 oublie que le résumé lui-même prend de la place ; le 8 900 n'enlève que la taille du résumé.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0216-context-engineering-le-budget-de-la-fenetre.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

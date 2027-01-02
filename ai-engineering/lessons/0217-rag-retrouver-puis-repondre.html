@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG : retrouver, puis répondre · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>RAG : retrouver, puis répondre</h1>
+<p class="lede">Ce que tu gagnes : suivre une question à travers un RAG, de l'index à la réponse citée, choisir les chunks qui partent dans le prompt, et dire pourquoi on met à jour un index plutôt que de réentraîner le modèle.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Un <i>RAG</i> ne change pas le modèle : il change son contexte. À l'avance, l'<b>indexation</b> : découper en chunks, un vecteur par chunk, tout ranger dans un <i>vector store</i>. À chaque question : la changer en vecteur, retrouver les k chunks les plus proches, les coller dans le prompt, générer.</li>
+<li>La proximité se mesure au <b>cosinus</b> : la somme des produits case par case, divisée par les longueurs des deux vecteurs. Le calcul des vecteurs TF-IDF est dans <a href="0101-bag-of-words-et-tf-idf.html">Bag of words et TF-IDF</a>, le découpage dans <a href="0122-decouper-un-document-en-chunks.html">Découper un document en chunks</a>.</li>
+<li>Le top-k rend toujours k chunks, même hors sujet. Le prompt porte donc deux consignes : répondre seulement d'après le contexte, et dire « je ne sais pas » sinon. Numéroter les sources permet de vérifier la réponse.</li>
+<li>Un document change : on ré-indexe ses chunks, en quelques minutes. Le <i>fine-tuning</i> ne garde l'avantage que pour un style ou un ton, pas pour des faits.</li>
+<li>Les ordres de grandeur du dépôt : k de 5 à 10, chunks de 256 à 512 tokens, 2 500 à 5 000 tokens de contexte retrouvé par question. Il cite aussi les bases toutes faites (FAISS, Chroma, pgvector, Qdrant…) et la recherche approchée (HNSW) quand il y a des millions de vecteurs.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/06-rag">AI Engineering from Scratch, « RAG (Retrieval-Augmented Generation) »</a> (phase 11, leçon 06). Le pipeline, les deux consignes du prompt, la formule TF-IDF et les ordres de grandeur en viennent. Le wiki de la boutique, ses quatre chunks et les deux questions sont un exemple inventé ; leurs cosinus sont recalculés ici avec la formule du dépôt.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2004.04906">Karpukhin et al., « Dense Passage Retrieval for Open-Domain Question Answering » (EMNLP 2020)</a>, que le dépôt donne comme l'article qui a fixé la forme des recherches par vecteurs des RAG d'aujourd'hui.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un vector store contient 5 chunks. Leurs cosinus avec la question : A 0,12 ; B 0,71 ; C 0,40 ; D 0,66 ; E 0,05. Avec k = 3, lesquels partent dans le prompt ?</p>
+<button type="button">A, B, C</button>
+<button type="button" data-right>B, D, C</button>
+<button type="button">B, D, E</button>
+<p class="why">On trie par cosinus décroissant : B 0,71, D 0,66, C 0,40, puis on s'arrête à 3. « A, B, C » prend les trois premiers dans l'ordre du store, sans regarder les scores.</p>
+</div>
+<div class="quiz">
+<p>Dans le wiki, un délai passe de 60 à 90 jours. Le RAG répond encore « 60 jours ». Que faut-il refaire ?</p>
+<button type="button" data-right>Ré-indexer le chunk modifié</button>
+<button type="button">Réentraîner le modèle entier</button>
+<button type="button">Réécrire toute la consigne</button>
+<p class="why">Le modèle répond d'après le chunk qu'on lui apporte : tant que le store garde l'ancien texte et son vecteur, il lira « 60 jours ». On remplace le chunk et on recalcule son vecteur ; les poids du modèle ne savent rien du wiki.</p>
+</div>
+<div class="quiz">
+<p>Une question porte sur un sujet absent de tous les documents. Que rend une recherche top-k avec k = 3 ?</p>
+<button type="button">Aucun chunk, la liste vide</button>
+<button type="button">Une erreur, faute de réponse</button>
+<button type="button" data-right>Trois chunks, même hors sujet</button>
+<p class="why">Le top-k est un classement : il rend les 3 moins éloignés, quels que soient leurs scores. C'est pour ça que le prompt demande au modèle de dire « je ne sais pas » quand le contexte ne contient pas la réponse.</p>
+</div>
+<div class="quiz">
+<p>Un prompt de RAG contient k = 8 chunks de 400 tokens, plus 300 tokens pour la consigne et la question. Combien de tokens en tout ?</p>
+<button type="button" data-right>3 500 tokens</button>
+<button type="button">3 200 tokens</button>
+<button type="button">5 600 tokens</button>
+<p class="why">8 × 400 = 3 200 tokens de chunks, plus 300 une seule fois : 3 500. Le 3 200 oublie la consigne et la question ; le 5 600 les compte avec chaque chunk, 8 × 700.</p>
+</div>
+<div class="quiz">
+<p>Un fine-tuning coûte 2 000 $. Une question posée à un RAG coûte 0,04 $. Combien de questions pour le prix d'un seul entraînement ?</p>
+<button type="button">5 000</button>
+<button type="button">500 000</button>
+<button type="button" data-right>50 000</button>
+<p class="why">2 000 / 0,04 = 50 000 questions. Et l'entraînement serait à repayer à chaque changement du document, alors que le RAG ne refait que l'index.</p>
+</div>
+<div class="quiz">
+<p>Le cosinus de deux vecteurs de longueur 1 est la somme des produits case par case. Question (0,6 ; 0,8), chunk (0,8 ; 0,6). Que vaut-il ?</p>
+<button type="button">0,48</button>
+<button type="button" data-right>0,96</button>
+<button type="button">1</button>
+<p class="why">0,6 × 0,8 + 0,8 × 0,6 = 0,48 + 0,48 = 0,96. Le 0,48 s'arrête au premier produit. Ce n'est pas 1 : les deux vecteurs ont les mêmes nombres mais pas dans les mêmes cases, ils ne pointent pas dans la même direction.</p>
+</div>
+<div class="quiz">
+<p>Ton RAG répond « 30 jours ». Le chunk qui dit « 60 jours » est bien dans le store, entier, mais le prompt envoyé ne contient que des chunks sur la livraison. Quel étage a raté ?</p>
+<button type="button">La génération du modèle</button>
+<button type="button" data-right>La recherche des chunks</button>
+<button type="button">Le découpage du wiki</button>
+<p class="why">Le bon chunk existe et n'a pas été ramené : c'est la recherche (le retrieval). Le modèle n'a pas pu lire ce qu'on ne lui a pas donné, et le découpage a laissé la règle entière.</p>
+</div>
+<div class="quiz">
+<p>Un code découpe un texte en chunks de 50 mots avec un overlap de 10 mots : il avance donc de 40 mots à chaque chunk. Pour un document de 200 mots, combien de chunks à indexer ?</p>
+<button type="button">4 chunks</button>
+<button type="button">20 chunks</button>
+<button type="button" data-right>5 chunks</button>
+<p class="why">Les chunks commencent aux mots 0, 40, 80, 120 et 160 ; le dernier finit au mot 200. Donc 5 vecteurs à calculer et à ranger. Le 4 oublie l'overlap (200 / 50) ; le 20 divise par l'overlap.</p>
+</div>
+<div class="quiz">
+<p>Le prompt d'un RAG ne dit pas « réponds seulement d'après le contexte ». Les chunks retrouvés ne contiennent pas la réponse. Que fait le modèle ?</p>
+<button type="button" data-right>Il répond de mémoire, parfois faux</button>
+<button type="button">Il renvoie une erreur au programme</button>
+<button type="button">Il relance seul une autre recherche</button>
+<p class="why">Un LLM écrit toujours une suite plausible : sans consigne, il complète avec ce qu'il a appris à l'entraînement, juste ou non, et rien ne le signale. Il ne lance aucune recherche de lui-même : c'est le programme autour qui cherche.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0217-rag-retrouver-puis-repondre.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
