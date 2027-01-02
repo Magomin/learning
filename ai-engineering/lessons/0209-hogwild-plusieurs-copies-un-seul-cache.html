@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hogwild! : plusieurs copies, un seul cache · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Hogwild! : plusieurs copies, un seul cache</h1>
+<p class="lede">Ce que tu gagnes : expliquer comment plusieurs copies d'un même modèle se partagent un raisonnement en écrivant dans un seul KV cache, et calculer si ça vaut le coup pour une tâche donnée.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li><i>Hogwild! Inference</i> : N copies du même modèle (les <i>workers</i>) écrivent dans <b>un seul KV cache</b>. Chacune lit aussitôt ce que les autres ont écrit et se répartit le travail d'elle-même, sans vote, sans chef et sans réentraînement.</li>
+<li>Cela ne marche qu'avec un modèle qui raisonne pas à pas, et grâce à RoPE : le score ne dépend que de l'écart entre positions, donc un bloc du cache peut changer de place sans être recalculé (voir <a href="0148-encodage-de-position-sinusoidal-rope-alibi.html">la leçon sur RoPE</a> et <a href="0156-kv-cache-et-flash-attention.html">celle sur le KV cache</a>).</li>
+<li>Le compte : temps = T × ((1 − p) + p ÷ N) + c × N. La part en série (1 − p) borne le gain à 1 ÷ (1 − p) ; la coordination c × N finit par le manger quand N grandit.</li>
+<li>Gagnant sur un long raisonnement qui se découpe en cas ; perdant sur une réponse courte, une tâche d'un seul fil, ou plusieurs machines.</li>
+<li>Le dépôt cite aussi les autres montages (vote, <i>tree of thoughts</i>, multi-agent avec un chef), et note que Hogwild! se cumule avec le <a href="0160-speculative-decoding-brouillon-puis-verification.html">speculative decoding</a> : les deux gains se multiplient à peu près. La méthode reste un travail de recherche.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/22-async-hogwild-inference">AI Engineering from Scratch, « Async and Hogwild! Inference »</a> (phase 10, leçon 22). La formule, les 35 tokens par seconde et les trois cas chiffrés (10 000, 1 000 et 50 000 tokens) en viennent ; les résultats sont recalculés ici, ainsi que la courbe du gain selon N. Le problème « n² + n est pair », les lignes écrites par les workers et les angles de l'exemple RoPE (15° par position) sont inventés.</p>
+<p class="cite">Source à lire : <a href="https://arxiv.org/abs/2504.06261">Rodionov et al., <i>Hogwild! Inference: Parallel LLM Generation via Concurrent Attention</i> (arXiv:2504.06261)</a>, l'article que le dépôt donne pour la méthode et ses premières mesures.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Temps Hogwild! = T × ((1 − p) + p ÷ N) + c × N. Un worker seul met T = 20 000 pas ; part partageable p = 0,5 ; N = 2 workers ; coordination c = 100 pas par worker. Combien de pas ?</p>
+<button type="button" data-right>15 200 pas</button>
+<button type="button">15 000 pas</button>
+<button type="button">10 200 pas</button>
+<p class="why">En série : 20 000 × 0,5 = 10 000. Partagé : 10 000 ÷ 2 = 5 000. Coordination : 100 × 2 = 200. Total 15 200. 15 000 oublie la coordination ; 10 200 divise tout le travail par 2, même la part en série.</p>
+</div>
+<div class="quiz">
+<p>Plusieurs workers écrivent dans un même KV cache, et un même bloc n'a pas la même position pour chacun. Pourquoi, avec RoPE, ce bloc n'a-t-il pas à être recalculé ?</p>
+<button type="button">Le cache est recopié partout</button>
+<button type="button">Les positions sont apprises d'avance</button>
+<button type="button" data-right>Le score suit l'écart seul</button>
+<p class="why">RoPE fait tourner query et key d'un angle par position, et le score d'attention ne dépend que de l'écart entre les deux. Décaler tout un bloc garde les écarts : il suffit de régler l'angle de la query. Avec des positions apprises, chaque écriture d'un autre worker obligerait à recalculer.</p>
+</div>
+<div class="quiz">
+<p>Tu lances 2 workers Hogwild! sur un modèle de chat ordinaire, qui n'a pas appris à raisonner pas à pas. Gain mesuré : 0,9. Quelle cause est la plus probable ?</p>
+<button type="button">Le cache partagé est trop petit</button>
+<button type="button" data-right>Les workers refont le même travail</button>
+<button type="button">RoPE recalcule tout le cache partagé</button>
+<p class="why">Le partage du travail n'est pas programmé : il vient du modèle, qui lit le cache et remarque ce qui est déjà fait. Un modèle qui ne raisonne pas ne le remarque pas : deux workers écrivent la même chose, et on paie la coordination pour rien.</p>
+</div>
+<div class="quiz">
+<p>Temps Hogwild! = T × ((1 − p) + p ÷ N) + c × N. Réponse de chat : T = 1 000 pas seul, p = 0,3, N = 4, c = 200. Quel gain (T divisé par ce temps) ?</p>
+<button type="button" data-right>0,63</button>
+<button type="button">1,29</button>
+<button type="button">4</button>
+<p class="why">1 000 × (0,7 + 0,075) = 775, plus 200 × 4 = 800 de coordination : 1 575 pas. 1 000 ÷ 1 575 = 0,63 : plus lent que seul. 1,29 oublie la coordination ; 4 suppose que tout se partage sans rien coûter.</p>
+</div>
+<div class="quiz">
+<p>Temps Hogwild! = T × ((1 − p) + p ÷ N) + c × N. Long raisonnement : T = 50 000 pas seul, p = 0,8, N = 4, c = 500. Combien de pas ?</p>
+<button type="button">20 000 pas</button>
+<button type="button">14 500 pas</button>
+<button type="button" data-right>22 000 pas</button>
+<p class="why">50 000 × (0,2 + 0,2) = 20 000, plus 500 × 4 = 2 000 : 22 000 pas, gain 2,27. 20 000 oublie la coordination ; 14 500 divise les 50 000 par 4 comme si rien ne restait en série.</p>
+</div>
+<div class="quiz">
+<p>Temps Hogwild! = T × ((1 − p) + p ÷ N) + c × N, avec T = 8 000, p = 0,5 et c = 250. Lequel de ces réglages est le plus rapide ?</p>
+<button type="button">2 workers</button>
+<button type="button" data-right>4 workers</button>
+<button type="button">8 workers</button>
+<p class="why">À 2 : 4 000 + 2 000 + 500 = 6 500. À 4 : 4 000 + 1 000 + 1 000 = 6 000. À 8 : 4 000 + 500 + 2 000 = 6 500. Passé 4, chaque worker ajouté coûte plus en coordination qu'il ne rapporte.</p>
+</div>
+<div class="quiz">
+<p>Une tâche a une part partageable p = 0,6 ; le reste se fait forcément en série. Avec une coordination gratuite et autant de workers que tu veux, quel gain au mieux ?</p>
+<button type="button" data-right>Environ 2,5 fois</button>
+<button type="button">Environ 1,67 fois</button>
+<button type="button">Autant que N</button>
+<p class="why">Quand N devient très grand, p ÷ N tend vers 0 et il reste la part en série : 1 − 0,6 = 0,4 du temps. Gain au mieux : 1 ÷ 0,4 = 2,5. 1,67, c'est 1 ÷ 0,6 : la mauvaise part au dénominateur.</p>
+</div>
+<div class="quiz">
+<p>Le speculative decoding rend chaque worker 2,5 fois plus rapide ; Hogwild! à 4 workers donne un gain de 1,6 sur la tâche. Les deux se cumulent en se multipliant à peu près. Gain total ?</p>
+<button type="button">4,1 fois</button>
+<button type="button">2,5 fois</button>
+<button type="button" data-right>4 fois</button>
+<p class="why">2,5 × 1,6 = 4. L'un accélère chaque suite de tokens, l'autre répartit le travail entre plusieurs suites : deux axes différents, donc un produit. 4,1 est leur somme ; 2,5 ne garde que le plus grand.</p>
+</div>
+<div class="quiz">
+<p>Pourquoi Hogwild! demande-t-il que tous les workers tournent sur le même serveur, et pas sur plusieurs machines reliées par le réseau ?</p>
+<button type="button">Les poids diffèrent entre machines</button>
+<button type="button" data-right>Chaque écriture doit arriver aussitôt</button>
+<button type="button">RoPE échoue entre deux machines</button>
+<p class="why">Chaque worker lit, à chaque pas, tout ce que les autres viennent d'écrire dans le cache. Sur un même serveur c'est la même mémoire ; entre machines, il faudrait envoyer chaque token écrit par le réseau avant le pas suivant, et l'attente mangerait le gain.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0209-hogwild-plusieurs-copies-un-seul-cache.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>

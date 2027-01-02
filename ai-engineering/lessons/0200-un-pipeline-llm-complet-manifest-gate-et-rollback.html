@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un pipeline LLM complet : manifest, gate et rollback · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLMs from Scratch</p>
+<h1>Un pipeline LLM complet : manifest, gate et rollback</h1>
+<p class="lede">Ce que tu gagnes : lire le manifest d'un run de bout en bout, dire à la main quelles étapes refaire et pour combien quand l'une échoue, et rendre le verdict d'un eval gate, SHIP ou HOLD, à partir de ses seuils.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Quatre pièces, les mêmes pour un GPT de poche et pour un modèle géant : le <b>manifest</b> (version, seed, commit, une ligne par étape), l'<b>orchestrateur</b> qui le lit et lance les étapes, l'<b>artifact store</b> où chaque artefact est rangé sous son hash, et l'<b>eval gate</b>.</li>
+<li>Hash de sortie d'une étape = hash d'entrée de la suivante. Un écart, et le pipeline s'arrête. Un artefact déjà présent sous le bon hash n'est pas recalculé.</li>
+<li>Le gate : des seuils chiffrés écrits avant le run, tous à passer. Un seul raté donne HOLD, levé seulement par une dérogation signée et consignée. Deux seuils attrapent la plupart des désastres : pas de recul sur les benchmarks, et un plafond de KL.</li>
+<li>Rollback = l'étape ratée et toutes ses descendantes, rien d'autre. Plus la panne est en amont, plus elle coûte ; pour le pré-entraînement, on repart du dernier bon checkpoint.</li>
+<li>Le reste de la leçon du dépôt, en une ligne : un run est <i>reproductible</i> (mêmes scores) sans être bit à bit identique, car seules les étapes sans hasard de calcul (tokenizer, données) redonnent le même hash ; le coût se prévoit avant de lancer (6 × poids × tokens opérations pour un pré-entraînement) ; et un <i>tracker</i> (wandb, mlflow) garde les courbes pour les humains.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci accompagne : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/10-llms-from-scratch/13-building-complete-llm-pipeline">AI Engineering from Scratch, « Building a Complete LLM Pipeline »</a> (phase 10, leçon 13). Les douze étapes et ce que chacune lit, les coûts par étape (des valeurs de démonstration de son code, pas des prix réels), le budget, les six seuils et les valeurs mesurées en viennent ; les sommes, les ensembles à refaire et les débuts de hash ont été recalculés ici d'après sa recette.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://arxiv.org/abs/2407.21783">Dubey et al., 2024, « The Llama 3 Herd of Models »</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un pipeline : A → B → C, puis C → D et C → E, puis E → F (chaque flèche se lit « sa sortie est lue par »). L'étape C échoue. Combien d'étapes à refaire ?</p>
+<button type="button">1 étape</button>
+<button type="button" data-right>4 étapes</button>
+<button type="button">6 étapes</button>
+<p class="why">L'étape ratée et toutes ses descendantes : C, puis D et E qui la lisent, puis F qui lit E. A et B sont en amont : leurs artefacts restent valides et sont retrouvés par leur hash.</p>
+</div>
+<div class="quiz">
+<p>Un eval gate : score ≥ 70, KL ≤ 25, coût ≤ 10 000 $. Mesuré : score 74, KL 27, coût 8 000 $. Quel verdict ?</p>
+<button type="button" data-right>HOLD, KL trop haut</button>
+<button type="button">SHIP, deux sur trois</button>
+<button type="button">HOLD, coût trop haut</button>
+<p class="why">Tous les seuils doivent passer. Le score (74 ≥ 70) et le coût (8 000 ≤ 10 000) passent, mais 27 dépasse le plafond de 25 : un seul raté suffit pour HOLD.</p>
+</div>
+<div class="quiz">
+<p>Deux runs écrivent chacun un fichier nommé « latest.pt », et l'étape suivante lit « latest.pt ». Quel risque disparaît si l'artefact est rangé sous son hash ?</p>
+<button type="button">Payer deux fois l'étape</button>
+<button type="button">Perdre le fichier écrit</button>
+<button type="button" data-right>Lire la mauvaise version</button>
+<p class="why">Un nom ne dit pas quel contenu il désigne : le second run écrase le premier sans que rien ne le signale. Un hash est calculé sur le contenu, donc deux contenus différents ne peuvent pas porter la même adresse.</p>
+</div>
+<div class="quiz">
+<p>Cinq étapes en chaîne, avec leur coût : tokenizer 10 $, données 100 $, pré-entraînement 500 $, SFT 300 $, eval 40 $. Le SFT échoue. Combien repayer, les étapes d'avant étant retrouvées par leur hash ?</p>
+<button type="button" data-right>340 $</button>
+<button type="button">950 $</button>
+<button type="button">300 $</button>
+<p class="why">Le SFT et ce qui le lit : 300 + 40 = 340 $. 950 $ serait tout relancer, alors que les trois premières étapes sont en amont ; 300 $ oublie que l'eval a été faite sur un modèle qui n'existe plus.</p>
+</div>
+<div class="quiz">
+<p>Un collègue rejoue ton run avec le même manifest. Le hash de son tokenizer est identique au tien, celui de son checkpoint entraîné diffère, ses scores d'eval sont les mêmes. Que conclure ?</p>
+<button type="button">Checkpoint corrompu, à refaire</button>
+<button type="button" data-right>Run reproduit, c'est normal</button>
+<button type="button">Manifest incomplet, à corriger</button>
+<p class="why">Un entraînement distribué n'est pas bit à bit identique d'une fois à l'autre (ordre des additions, arrondis) : les poids diffèrent à la cinquième décimale, donc leur hash aussi. Il est reproduit quand les scores concordent. Le tokenizer, sans ce hasard, doit redonner le même hash.</p>
+</div>
+<div class="quiz">
+<p>Budget du run : 1 000 $. Après l'étape 5, le cumul est de 700 $. L'étape 6 coûte 350 $. Que fait un orchestrateur qui compare le cumul au budget après chaque étape ?</p>
+<button type="button">Il continue jusqu'au gate</button>
+<button type="button">Il saute l'étape suivante</button>
+<button type="button" data-right>Il arrête le run</button>
+<p class="why">700 + 350 = 1 050 $, au-dessus de 1 000 $ : le run est arrêté et le manifest note l'étape où le budget a été dépassé. On ne découvre pas le trou à la fin.</p>
+</div>
+<div class="quiz">
+<p>Douze étapes en chaîne, chacune lisant la sortie de la précédente. Tu changes une règle du tokenizer, l'étape 2. Quelles étapes gardent un artefact valide ?</p>
+<button type="button" data-right>La première, seule</button>
+<button type="button">Toutes sauf elle</button>
+<button type="button">Les dix dernières</button>
+<p class="why">Tout ce qui descend de l'étape 2 a été construit sur l'ancien tokenizer : les étapes 2 à 12 sont à refaire. Seule l'étape 1, en amont, n'est pas touchée.</p>
+</div>
+<div class="quiz">
+<p>L'étape 3 a écrit un artefact de hash 9f2c. Au moment de lancer l'étape 4, l'orchestrateur ne trouve sous ce nom qu'un artefact de hash 9f2d. Que fait-il ?</p>
+<button type="button">Il relance l'étape 4</button>
+<button type="button">Il ignore la différence</button>
+<button type="button" data-right>Il arrête le pipeline</button>
+<p class="why">Un seul caractère de différence veut dire un contenu différent : l'artefact a été corrompu ou remplacé. S'arrêter là coûte presque rien ; continuer ferait entraîner tout l'aval sur une entrée fausse.</p>
+</div>
+<div class="quiz">
+<p>Dans un pipeline, 06 est lue par 07 et par 08 ; 09 lit 07 et 08 ; 10 lit 09. L'étape 07 échoue. Lesquelles refaire ?</p>
+<button type="button">07, 08, 09, 10</button>
+<button type="button" data-right>07, 09 et 10</button>
+<button type="button">La 07 toute seule</button>
+<p class="why">Les descendantes de 07 sont 09, puis 10. L'étape 08 lit 06, pas 07 : elle est sur l'autre branche et son artefact reste valide.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0200-un-pipeline-llm-complet-manifest-gate-et-rollback.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
