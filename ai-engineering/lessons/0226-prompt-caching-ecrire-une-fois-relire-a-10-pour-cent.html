@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt caching : écrire une fois, relire à 10 % · Learning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../assets/scene.css">
+<link rel="stylesheet" href="../../assets/app.css">
+</head>
+<body>
+<main class="canvas">
+
+<p class="crumb"><a href="../../index.html">Learning</a> · AI Engineering · LLM Engineering</p>
+<h1>Prompt caching : écrire une fois, relire à 10 %</h1>
+<p class="lede">Ce que tu gagnes : calculer à la main ce que coûte un long prompt répété avec et sans cache, dire à partir de combien de requêtes le cache rapporte, et ranger un prompt pour que le cache serve vraiment.</p>
+
+<div id="scene"></div>
+
+<div class="after">
+<section class="panel keep">
+<h2>À retenir</h2>
+<ul>
+<li>Le <i>prompt caching</i> garde chez le fournisseur le calcul déjà fait sur le début d'un prompt (son KV cache, vu dans <a href="0156-kv-cache-et-flash-attention.html">KV cache et Flash Attention</a>). Chez Anthropic, d'après le dépôt : l'écriture coûte 1,25 fois le prix d'entrée, chaque lecture 0,1 fois, et le cache vit 5 minutes.</li>
+<li>Le compte : une écriture, puis des lectures. Coût de n requêtes = 1,25 + 0,1 × (n − 1), contre n sans cache. Le cache rapporte dès la deuxième requête.</li>
+<li>Seul un <b>préfixe</b> identique token pour token est reconnu. Le stable en haut (consignes, outils, exemples), le variable en bas (le message). Une heure, un identifiant ou des outils rangés dans un autre ordre en tête du prompt, et chaque requête est ratée, et repaie l'écriture.</li>
+<li>On vérifie dans <code>usage</code> : <code>cache_read_input_tokens</code> doit être au-dessus de 0 dès la deuxième requête identique. Un bloc trop court (moins de 1 024 tokens chez Anthropic pour Sonnet et Opus) n'est pas gardé, sans erreur.</li>
+<li>Le dépôt compare aussi les autres fournisseurs : OpenAI met en cache tout seul et facture moitié prix sans surcoût d'écriture ; Gemini fait créer un cache nommé, loué à l'heure, pour un gros corpus relu pendant des jours. Et Anthropic propose un cache d'une heure, à l'écriture plus chère. Ce cache ne reconnaît que le texte identique ; celui qui reconnaît une question de même sens est le cache sémantique, une autre pièce.</li>
+</ul>
+<p class="cite">Leçon du dépôt que celle-ci prépare : <a href="https://github.com/rohitg00/ai-engineering-from-scratch/tree/main/phases/11-llm-engineering/15-prompt-caching">AI Engineering from Scratch, « Prompt Caching and Context Caching »</a> (phase 11, leçon 15). Le cas des 15 000 tokens sur 20 tours à 3 $ le million, les tarifs 1,25 et 0,1, les 5 minutes, la moyenne de 0,675, l'ordre du prompt, le piège de l'heure et les compteurs de <code>usage</code> en viennent. Les totaux (14,175 cents, 84 %, 112,5 cents quand tout est raté) sont recalculés ici à partir de ces tarifs ; les tarifs eux-mêmes sont ceux que donne le dépôt et peuvent avoir changé.</p>
+<p class="cite">Source à lire, donnée par le dépôt : <a href="https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching">Anthropic — Prompt caching</a>.</p>
+</section>
+<section class="panel">
+<h2>Vérifie, sans regarder la scène</h2>
+<div class="quiz">
+<p>Un préfixe de 8 000 tokens est envoyé 10 fois en deux minutes, à 5 $ le million de tokens d'entrée. Avec le cache : écriture à 1,25 fois le prix, lecture à 0,1 fois. Combien coûte ce préfixe pour les 10 requêtes ?</p>
+<button type="button" data-right>8,6 cents</button>
+<button type="button">7,6 cents</button>
+<button type="button">40 cents</button>
+<p class="why">Une requête normale : 8 000 × 5 / 1 000 000 = 0,04 $ = 4 cents. Une écriture : 4 × 1,25 = 5. Neuf lectures : 9 × 0,4 = 3,6. Total 8,6 cents. 7,6 oublie le surcoût de l'écriture ; 40 cents est le prix sans cache.</p>
+</div>
+<div class="quiz">
+<p>Un prompt commence par « Heure : 15:30:02 », puis 15 000 tokens de consignes fixes, puis la marque de cache. L'heure change à chaque requête. Que paient ces consignes à chaque requête ?</p>
+<button type="button">Une lecture à chaque fois</button>
+<button type="button" data-right>Une écriture à chaque fois</button>
+<button type="button">Le prix normal, sans surcoût</button>
+<p class="why">Le cache compare depuis le tout premier token. L'heure diffère, donc tout ce qui suit est raté, et comme la marque est là, chaque requête réécrit le cache à 1,25 fois le prix : plus cher que sans cache.</p>
+</div>
+<div class="quiz">
+<p>Une écriture en cache coûte 1,25 fois une requête normale, une lecture 0,1 fois. Sans cache, chaque requête coûte 1. À partir de quelle requête le total avec cache passe-t-il sous le total sans cache ?</p>
+<button type="button">Dès la sixième requête</button>
+<button type="button">Dès la troisième requête</button>
+<button type="button" data-right>Dès la deuxième requête</button>
+<p class="why">Une requête : 1,25 contre 1, le cache perd. Deux requêtes : 1,25 + 0,1 = 1,35 contre 2, il gagne déjà. Le surcoût de 0,25 est remboursé par la première lecture, qui économise 0,9.</p>
+</div>
+<div class="quiz">
+<p>Un cache longue durée fait payer l'écriture 2 fois le prix d'une requête normale, et chaque lecture 0,1 fois. Combien de requêtes en tout faut-il pour que le cache coûte moins que sans cache ?</p>
+<button type="button">2 requêtes</button>
+<button type="button" data-right>3 requêtes</button>
+<button type="button">21 requêtes</button>
+<p class="why">Deux requêtes : 2 + 0,1 = 2,1 contre 2, le cache perd encore. Trois requêtes : 2 + 0,2 = 2,2 contre 3, il gagne. Il faut donc deux lectures après l'écriture.</p>
+</div>
+<div class="quiz">
+<p>Cinq requêtes partagent le même préfixe : une écriture en cache à 1,25 fois le prix normal, puis quatre lectures à 0,1 fois. Quel est le coût moyen du préfixe par requête, en multiple du prix normal ?</p>
+<button type="button" data-right>0,33 fois</button>
+<button type="button">0,10 fois</button>
+<button type="button">0,41 fois</button>
+<p class="why">Total : 1,25 + 4 × 0,1 = 1,65. Divisé par les 5 requêtes : 0,33. 0,41 divise par 4 en oubliant l'écriture dans le compte ; 0,10 oublie qu'il a fallu écrire une fois.</p>
+</div>
+<div class="quiz">
+<p>Des requêtes partent toutes les 10 secondes avec le même system prompt marqué pour le cache, qui vit 5 minutes. Dans chaque réponse : cache_creation_input_tokens = 15 023 et cache_read_input_tokens = 0. Quelle cause ?</p>
+<button type="button">Le cache a expiré entre deux</button>
+<button type="button">Le message de l'utilisateur change toujours</button>
+<button type="button" data-right>Le préfixe change à chaque requête</button>
+<p class="why">Une écriture à chaque requête et jamais de lecture : le début du prompt n'est jamais identique (une heure, un identifiant, des outils dans un autre ordre). 10 secondes, c'est bien en dessous des 5 minutes, et le message de l'utilisateur est après le préfixe : il ne gêne pas.</p>
+</div>
+<div class="quiz">
+<p>Un cache de prompt vit 5 minutes. Trois requêtes au préfixe identique partent à 14 h 00, 14 h 02 et 14 h 09. Combien d'écritures en cache sont facturées ?</p>
+<button type="button" data-right>2</button>
+<button type="button">1</button>
+<button type="button">3</button>
+<p class="why">14 h 00 écrit. 14 h 02 relit. À 14 h 09, plus de 5 minutes ont passé depuis la dernière requête : le cache a expiré, il faut réécrire. Deux écritures, une lecture.</p>
+</div>
+<div class="quiz">
+<p>Un prompt a trois parties : des consignes fixes, les définitions des outils (fixes), et la question de l'utilisateur. Quel ordre laisse le cache servir ?</p>
+<button type="button">Question, consignes, puis les outils</button>
+<button type="button" data-right>Consignes, outils, puis la question</button>
+<button type="button">Outils, question, puis les consignes</button>
+<p class="why">Le cache ne reconnaît qu'un début identique. Tout ce qui est placé après la question, qui change à chaque fois, est recalculé : elle va donc en dernier.</p>
+</div>
+<div class="quiz">
+<p>Chez Anthropic, d'après le dépôt, un bloc doit faire au moins 1 024 tokens pour être mis en cache sur Sonnet et Opus. Tu marques un bloc de 600 tokens. Que se passe-t-il ?</p>
+<button type="button">L'API refuse toute la requête</button>
+<button type="button">Il est gardé moins longtemps</button>
+<button type="button" data-right>Rien n'est gardé, sans erreur</button>
+<p class="why">Un bloc sous le plancher n'est simplement pas mis en cache, et rien ne le signale : seul <code>cache_read_input_tokens</code> resté à 0 le montre. D'où l'intérêt de lire ce compteur.</p>
+</div>
+</section>
+</div>
+
+<div class="onward"></div>
+<p class="ask">Un point pas clair ? Ouvre Claude dans le dossier <code>ai-engineering</code> et pose ta question : il repart de cette leçon.</p>
+
+</main>
+<script src="../../assets/course.js"></script>
+<script src="../../assets/scene.js"></script>
+<script src="0226-prompt-caching-ecrire-une-fois-relire-a-10-pour-cent.js"></script>
+<script>scene('#scene', SCENE)</script>
+<script src="../../assets/app.js"></script>
+</body>
+</html>
